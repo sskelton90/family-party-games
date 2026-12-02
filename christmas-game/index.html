@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-season="christmas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=f61fc80b"></script>
+<title>Christmas Party Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&family=Mountains+of+Christmas:wght@700&display=swap">
+<link rel="stylesheet" href="../shared/menu.css?v=0220bce0">
+<link rel="stylesheet" href="../shared/kit.css?v=b0816d5d">
+<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<style>:root { --hill: 14vh; }</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
+<div class="kit-land" aria-hidden="true"></div>
+<div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
+<div class="moon" aria-hidden="true"><i></i></div>
+  <h1>Christmas Party Games</h1>
+  <p id="lead">Open a game on the TV and tap Big screen, then scan the QR code with each phone.</p>
+  <div class="games">
+    <!-- One card per finished game, in the same order as SEASON.games in theme.js:
+    <a class="game" href="cracker.html" data-game="cracker"><span class="faces">🎉🎩🃏</span><span class="name">Cracker Pull</span><span class="what">Pull a cracker together. BANG!</span></a>
+    -->
+    <div class="game soon" id="soon"><span class="faces">⛄🐧🧝🦌</span><span class="name">Coming soon!</span><span class="what">The elves are still making the games</span></div>
+    <a class="game other" id="otherSeason" href="../halloween-game/"><span class="faces">🎃👻</span><span class="name">Halloween games</span><span class="what">Play last season's games</span></a>
+  </div>
+  <div class="status" id="status" hidden><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
+
+<script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
+<script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
+<script src="theme.js?v=07cd83f6"></script>
+<script src="../shared/net.js?v=73903b29"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const cards = [...document.querySelectorAll(".game[data-game]")];
+  // the "coming soon" card goes once there are games; the other-season link is only for picking by hand
+  if (cards.length) $("soon").remove();
+  if (Net.codeFromUrl() || Net.isTv()) $("otherSeason").remove();
+  const code = Net.codeFromUrl();
+
+  if (code) {
+    // A phone that followed the TV back here: pick the next game for everyone.
+    document.body.classList.add("phone");
+    $("lead").textContent = "Pick a game! It will start on the TV.";
+    $("status").hidden = false;
+    const link = Net.join("menu", code, {
+      onStatus: (s) => {
+        const ok = s === "open";
+        $("dot").classList.toggle("ok", ok);
+        $("statusText").textContent = ok ? "Connected to the TV" : "Looking for the TV…";
+      },
+    });
+    cards.forEach((c) => c.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (link.isOpen()) { link.send({ t: "pick", game: c.dataset.game }); $("statusText").textContent = "Starting…"; }
+      else location.href = `${c.dataset.game}.html?join=${code}`; // TV not on this page: try the game directly
+    }));
+  } else if (Net.isTv()) {
+    // The TV coming back from a game: keep the same code so phones follow.
+    $("lead").textContent = "Pick a game here, or on any phone.";
+    const tv = Net.host("menu", {
+      onReady: (c) => Net.joinCard(c),
+      onJoin: () => Net.setCount(tv.count()),
+      onLeave: () => Net.setCount(tv.count()),
+      onMessage: (m) => { if (m.t === "pick" && Net.GAMES.includes(m.game)) tv.goto(m.game); },
+    });
+    cards.forEach((c) => c.addEventListener("click", (e) => { e.preventDefault(); tv.goto(c.dataset.game); }));
+  }
+})();
+</script>
+</body>
+</html>

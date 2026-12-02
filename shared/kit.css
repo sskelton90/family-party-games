@@ -55,6 +55,19 @@ body.on-pad .kit-land { height: 8vh; }
 .kit-fog i:last-child { bottom: -10vh; animation-duration: 64s; animation-direction: alternate-reverse; opacity: .8; }
 @keyframes kit-drift { from { transform: translate3d(-18vw, 0, 0); } to { transform: translate3d(18vw, 0, 0); } }
 
+/* Falling snow (Christmas). Each layer is a tile of flakes sliding down by exactly one tile, so it
+   loops without a jump; the whole layer sways gently. Two layers is plenty on a weak TV. */
+body > .kit-snow { position: fixed; inset: 0 -40px; z-index: 0; pointer-events: none; overflow: hidden; will-change: transform;
+  animation: kit-sway 9s ease-in-out infinite alternate; }
+.kit-snow i { position: absolute; left: 0; right: 0; bottom: 0; top: -320px; background-repeat: repeat; will-change: transform;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='43' cy='271' r='3.3' opacity='0.70'/%3E%3Ccircle cx='159' cy='144' r='3.1' opacity='0.92'/%3E%3Ccircle cx='30' cy='9' r='3.4' opacity='0.77'/%3E%3Ccircle cx='244' cy='1' r='2.8' opacity='0.89'/%3E%3Ccircle cx='73' cy='302' r='3.5' opacity='0.61'/%3E%3Ccircle cx='8' cy='173' r='3.5' opacity='0.75'/%3E%3Ccircle cx='69' cy='135' r='2.2' opacity='0.69'/%3E%3Ccircle cx='140' cy='159' r='2.5' opacity='0.69'/%3E%3Ccircle cx='70' cy='147' r='2.6' opacity='0.61'/%3E%3Ccircle cx='268' cy='178' r='3.1' opacity='0.67'/%3E%3Ccircle cx='318' cy='275' r='2.4' opacity='0.73'/%3E%3Ccircle cx='231' cy='228' r='3.5' opacity='0.77'/%3E%3Ccircle cx='266' cy='214' r='2.6' opacity='0.84'/%3E%3Ccircle cx='282' cy='271' r='2.9' opacity='0.84'/%3E%3Ccircle cx='11' cy='78' r='3.3' opacity='0.77'/%3E%3Ccircle cx='55' cy='176' r='3.2' opacity='0.87'/%3E%3Ccircle cx='120' cy='140' r='2.9' opacity='0.91'/%3E%3Ccircle cx='167' cy='126' r='2.9' opacity='0.61'/%3E%3Ccircle cx='14' cy='225' r='3.6' opacity='0.84'/%3E%3Ccircle cx='126' cy='55' r='2.9' opacity='0.99'/%3E%3Ccircle cx='247' cy='173' r='3.4' opacity='0.69'/%3E%3Ccircle cx='164' cy='305' r='3.0' opacity='0.78'/%3E%3C/g%3E%3C/svg%3E"); animation: kit-fall-320 8s linear infinite; }
+.kit-snow i:nth-child(2) { top: -460px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='460' height='460'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='440' cy='436' r='3.9' opacity='0.63'/%3E%3Ccircle cx='384' cy='339' r='5.3' opacity='0.72'/%3E%3Ccircle cx='279' cy='279' r='5.1' opacity='0.66'/%3E%3Ccircle cx='198' cy='181' r='5.4' opacity='1.00'/%3E%3Ccircle cx='437' cy='250' r='4.8' opacity='0.71'/%3E%3Ccircle cx='17' cy='13' r='4.8' opacity='0.73'/%3E%3Ccircle cx='175' cy='410' r='5.0' opacity='0.82'/%3E%3Ccircle cx='109' cy='11' r='4.5' opacity='0.65'/%3E%3Ccircle cx='235' cy='459' r='5.3' opacity='0.67'/%3E%3Ccircle cx='411' cy='367' r='5.4' opacity='0.96'/%3E%3Ccircle cx='351' cy='363' r='4.6' opacity='0.99'/%3E%3Ccircle cx='442' cy='74' r='5.5' opacity='0.89'/%3E%3C/g%3E%3C/svg%3E"); animation: kit-fall-460 7.5s linear infinite; }
+.kit-snow i:nth-child(3) { top: -600px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cg fill='%23fff'%3E%3Ccircle cx='143' cy='327' r='7.1' opacity='0.84'/%3E%3Ccircle cx='375' cy='39' r='6.0' opacity='0.93'/%3E%3Ccircle cx='156' cy='141' r='9.0' opacity='0.79'/%3E%3Ccircle cx='502' cy='286' r='7.9' opacity='0.66'/%3E%3Ccircle cx='381' cy='521' r='7.6' opacity='0.90'/%3E%3Ccircle cx='403' cy='38' r='8.3' opacity='0.84'/%3E%3C/g%3E%3C/svg%3E"); animation: kit-fall-600 6s linear infinite; }
+@keyframes kit-fall-320 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 320px, 0); } }
+@keyframes kit-fall-460 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 460px, 0); } }
+@keyframes kit-fall-600 { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 600px, 0); } }
+@keyframes kit-sway { from { transform: translate3d(-24px, 0, 0); } to { transform: translate3d(24px, 0, 0); } }
+
 /* The moon: chunky outline and a soft halo */
 .moon { border: max(3px, .55vmin) solid var(--ink);
   box-shadow: 0 0 0 1.6vmin rgba(255, 240, 194, .09), 0 0 0 4vmin rgba(255, 240, 194, .05), 0 0 9vmin 3vmin rgba(255, 240, 194, .22); }
@@ -97,4 +110,7 @@ html body.on-screen .moon { display: block; width: min(12vmin, 110px); top: calc
 
 /* Calm mode: the TV is struggling, so the backdrop holds still */
 body.kit-calm .kit-stars i, body.kit-calm .kit-fog i { animation-play-state: paused; }
+body.kit-calm .kit-snow, body.kit-calm .kit-snow i { animation-play-state: paused; }
+body.kit-calm .kit-land::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .kit-stars i, .kit-fog i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kit-snow, .kit-snow i, .kit-land::after { animation: none; } }

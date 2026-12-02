@@ -21,11 +21,32 @@ export function pageUrl(season, game, query = "") {
 }
 
 // Fresh context with the fake PeerJS swapped in. `latency` (ms) delays every message.
-export async function newPartyContext(browser, { latency = 0 } = {}) {
+export async function newPartyContext(browser, { latency = 0, bridge = null } = {}) {
   const ctx = await browser.newContext();
+  if (bridge) await bridge.attach(ctx);
   await ctx.route(/peerjs\.min\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_PEER }));
   if (latency) await ctx.addInitScript((ms) => { window.__fakePeerLatency = ms; }, latency);
   return ctx;
+}
+
+// Links pages in *separate* browser contexts (separate renderer processes, like separate devices)
+// by relaying fake-PeerJS messages through the test runner. Used by the TV-speed check so that
+// slowing the TV's CPU doesn't also slow the phones.
+//   const bridge = makeBridge(); const tvCtx = await newPartyContext(browser, { bridge }); …
+export function makeBridge() {
+  const pages = new Set(), chains = new Map();
+  const deliver = (page, m) => {
+    const next = (chains.get(page) || Promise.resolve())
+      .then(() => page.evaluate((msg) => window.__fakePeerReceive && window.__fakePeerReceive(msg), m))
+      .catch(() => {});                                                    // page mid-navigation: drop, like a lost packet
+    chains.set(page, next);
+  };
+  return {
+    async attach(ctx) {
+      await ctx.exposeBinding("__fakePeerSend", ({ page }, m) => { for (const p of pages) if (p !== page) deliver(p, m); });
+      ctx.on("page", (p) => { pages.add(p); p.on("close", () => { pages.delete(p); chains.delete(p); }); });
+    },
+  };
 }
 
 // Collect page errors so a test can fail on any uncaught exception.

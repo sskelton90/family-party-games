@@ -46,7 +46,7 @@ body.phone .faces { font-size: 3.6rem; }
 /* Storybook backdrop and sticker cards for the list */
 .sky { position: fixed; inset: 0; z-index: 0; }
 body { background: var(--night); }
-body > :not(.sky, .moon, .kit-stars, .kit-land, .kit-fog, script) { position: relative; z-index: 1; }
+body > :not(.sky, .moon, .kit-stars, .kit-land, .kit-fog, .kit-snow, script) { position: relative; z-index: 1; }
 .moon { position: fixed; z-index: 0; top: calc(2.5vh + env(safe-area-inset-top, 0px)); right: max(2.5vw, env(safe-area-inset-right, 0px)); color: var(--ink);
   width: min(11vmin, 110px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
 .moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }

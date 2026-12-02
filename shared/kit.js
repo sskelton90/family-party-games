@@ -154,6 +154,32 @@ window.KIT = (() => {
       noise({ type: "highpass", f0: 7000, dur: 0.9, vol: v * 0.3, attack: 0.01, delay: end, echo: 1 });
       fx.sparkle(v * 0.55, 4, end + 0.12);
     },
+    // ----- Christmas -----
+    jingle(v = 0.18, shakes = 4, delay = 0) { // sleigh bells: each shake rattles a bunch of tiny bells
+      for (let k = 0; k < shakes; k++) {
+        const t = delay + k * 0.12 + (k % 2) * 0.025;            // a little swing, like a real shake
+        const lvl = v * (k === shakes - 1 ? 1 : 0.75);
+        for (let b = 0; b < 5; b++) {
+          const f = 2400 + Math.random() * 2600;
+          tone("triangle", f, f, 0.09 + Math.random() * 0.08, lvl * 0.35, t + Math.random() * 0.03);
+          tone("sine", f * 2.76, f * 2.76, 0.05, lvl * 0.08, t + Math.random() * 0.03);   // the tinny, not-quite-in-tune ring
+        }
+        noise({ type: "highpass", f0: 6500, dur: 0.08, vol: lvl * 0.4, delay: t, echo: 0.4, pan: (Math.random() - 0.5) * 0.5 });
+      }
+    },
+    bell(f, v = 0.2, dur = 0.9, delay = 0) { // one hand bell: a round strike with a bell's odd overtones
+      tone("triangle", f, f, dur, v, delay);
+      tone("sine", f * 2, f * 2, dur * 0.6, v * 0.25, delay);
+      tone("sine", f * 2.76, f * 2.76, dur * 0.35, v * 0.14, delay);
+      tone("sine", f * 0.5, f * 0.5, dur * 0.8, v * 0.18, delay);   // the hum underneath
+    },
+    bellFanfare(notes = [784, 988, 1175, 1568], v = 0.22, step = 0.15) { // a peal of bells, a ringing chord, sleigh bells and sparkles
+      const last = notes.length - 1, end = last * step;
+      notes.forEach((f, i) => { if (i < last) fx.bell(f, v * 0.8, 0.5, i * step); });
+      [1, 0.75, 0.5].forEach((k, j) => fx.bell(notes[last] * k, v * (j ? 0.55 : 1), 1.4, end));
+      fx.jingle(v * 0.8, 3, end + 0.05);
+      fx.sparkle(v * 0.55, 5, end + 0.25);
+    },
   };
   return fx;
 })();

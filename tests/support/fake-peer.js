@@ -16,7 +16,11 @@
   const CHANNEL = "fake-peerjs";
   const ASK_MS = 120;          // how long to wait for "is this id taken?" replies
   const CONNECT_MS = 1200;     // no answer by then means peer-unavailable
-  const bc = new BroadcastChannel(CHANNEL);
+  // Normally pages talk over BroadcastChannel (same browser context only). When the test runner
+  // provides window.__fakePeerSend, messages go through it instead, so pages in separate contexts
+  // (separate processes, like real separate devices) can link up: see makeBridge() in party.mjs.
+  const bridged = typeof window.__fakePeerSend === "function";
+  const bc = bridged ? { postMessage: (m) => { window.__fakePeerSend(m); } } : new BroadcastChannel(CHANNEL);
   const peers = new Map();     // id -> Peer living in this page
   const conns = new Map();     // connection id -> DataConnection in this page
   const pending = new Map();   // nonce -> callback for id checks
@@ -104,7 +108,7 @@
     }
   }
 
-  bc.onmessage = (ev) => {
+  const onMessage = (ev) => {
     const m = ev.data; if (!m || typeof m !== "object") return;
     const handle = () => {
       if (m.k === "who") { const p = peers.get(m.id); if (p && !p.destroyed) post({ k: "have", nonce: m.nonce }); }
@@ -130,6 +134,9 @@
     };
     const d = latency(); if (d) setTimeout(handle, d); else handle();
   };
+
+  if (bridged) window.__fakePeerReceive = (m) => onMessage({ data: m });
+  else bc.onmessage = onMessage;
 
   // A page going away closes its links, like a real tab closing.
   addEventListener("pagehide", () => { peers.forEach((p) => p.destroy()); });
