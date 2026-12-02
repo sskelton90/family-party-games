@@ -1,0 +1,63 @@
+/* ===== Games list page (each season's index.html): layout and the storybook game cards =====
+   Load before ../shared/kit.css. Uses the season tokens from theme.css. */
+[hidden] { display: none !important; }
+:root { color-scheme: dark; }
+html { min-height: 100%; }
+body {
+  margin: 0; color: var(--text); font-family: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  background: linear-gradient(180deg, var(--night), var(--dusk) 60%, var(--glow));
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; text-align: center;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box; -webkit-tap-highlight-color: transparent;
+}
+h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.6rem, 9vw, 6rem); line-height: 1; color: var(--candy); text-wrap: balance; }
+p { margin: 0; max-width: 38ch; font-size: 1.15rem; opacity: .9; }
+.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; width: 100%; max-width: 1100px; }
+.game {
+  flex: 1 1 260px; text-decoration: none; color: inherit; border-radius: 28px; border: 2px solid var(--glass-line); background: var(--glass);
+  padding: 1.4rem 1rem; display: flex; flex-direction: column; align-items: center; gap: .3rem; transition: transform .12s;
+  font-family: inherit; cursor: pointer;
+}
+.game:active { transform: scale(.96); }
+.game:focus-visible { outline: 4px solid var(--slime); outline-offset: 4px; }
+.faces { font-size: 3rem; line-height: 1; }
+.name { font-size: 1.8rem; font-weight: 800; }
+.what { font-size: 1rem; opacity: .85; }
+.status { display: flex; align-items: center; gap: .5rem; font-size: 1rem; opacity: .9; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
+.dot.ok { background: var(--slime); }
+body.phone .game { flex-basis: 100%; padding: 1.6rem 1rem; }
+body.phone .faces { font-size: 3.6rem; }
+/* Phones: compact cards with the pictures beside the words, so all three fit on screen */
+@media (max-width: 600px) {
+  body { gap: 1rem; padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
+  h1 { font-size: clamp(2.2rem, 11vw, 3rem); }
+  p { font-size: 1rem; }
+  .games { gap: .75rem; }
+  .game, body.phone .game { flex-basis: 100%; display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); column-gap: .9rem; row-gap: .1rem;
+    align-items: center; text-align: left; padding: .9rem 1rem; border-radius: 22px; }
+  .faces, body.phone .faces { grid-row: 1 / span 2; font-size: 1.9rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+  .name { font-size: 1.4rem; line-height: 1.1; }
+  .what { font-size: .95rem; line-height: 1.25; }
+}
+@media (prefers-reduced-motion: reduce) { .game { transition: none; } }
+
+/* Storybook backdrop and sticker cards for the list */
+.sky { position: fixed; inset: 0; z-index: 0; }
+body { background: var(--night); }
+body > :not(.sky, .moon, .kit-stars, .kit-land, .kit-fog, script) { position: relative; z-index: 1; }
+.moon { position: fixed; z-index: 0; top: calc(2.5vh + env(safe-area-inset-top, 0px)); right: max(2.5vw, env(safe-area-inset-right, 0px)); color: var(--ink);
+  width: min(11vmin, 110px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
+.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
+.moon::before { left: 32%; } .moon::after { right: 32%; }
+.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
+h1 { text-shadow: var(--outline), 0 .14em 0 rgba(0, 0, 0, .25); }
+.game { background: linear-gradient(180deg, #fff8ea, #f6e6c8); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--wobble);
+  box-shadow: 0 7px 0 var(--ink), 0 14px 28px rgba(0, 0, 0, .28); transform: rotate(-.6deg); }
+.game:nth-child(even) { border-radius: 24px 32px 22px 30px / 30px 22px 32px 24px; transform: rotate(.6deg); }
+.game:active { transform: scale(.96); box-shadow: 0 3px 0 var(--ink); }
+.name { font-family: var(--display); font-weight: 400; color: var(--ink); letter-spacing: .01em; }
+.what { opacity: .8; }
+@media (max-width: 600px) { .moon { width: 64px; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); } }
+@media (prefers-reduced-motion: reduce) { .game, .game:nth-child(even) { transform: none; } }

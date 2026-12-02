@@ -1,0 +1,21 @@
+/* ===== Halloween theme: a spooky-silly storybook night with fog and a moon =====
+   Season colours and art for ../shared/kit.css. Games use the tokens, never raw colours. */
+:root {
+  --night: #17123a;
+  --dusk: #2c2464;
+  --glow: #5a4a92;
+  --moon: #fff0c2;
+  --candy: #ff9a3c;
+  --slime: #a8e483;
+  --ink: #140f2e;
+  --text: #fff4e2;
+  --paper: #fff4e2;
+  --hill-back: #2c3266;
+  --hill-front: #2f5631;
+  --glass: rgba(255, 240, 220, 0.13);
+  --glass-line: rgba(255, 240, 220, 0.38);
+  --display: "Griffy", "Baloo 2", "Comic Sans MS", cursive;
+}
+
+/* Rolling hand-drawn hills, purple behind green */
+.kit-land { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath d='M-10 62C90 18 210 6 330 40S520 96 640 58 860 4 990 34 1150 70 1210 44V210H-10Z' fill='%232c3266' stroke='%23140f2e' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M-10 120C150 72 330 70 520 104S860 150 1010 100 1170 84 1210 92V210H-10Z' fill='%232f5631' stroke='%23140f2e' stroke-width='6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M-10 170C250 140 520 150 760 168S1100 176 1210 160V210H-10Z' fill='%23284a2b'/%3E%3C/svg%3E") bottom center / max(100%, 1100px) 100% no-repeat; }

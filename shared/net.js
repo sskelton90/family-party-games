@@ -1,12 +1,16 @@
 // Connects the TV page and the phone controllers directly to each other (PeerJS).
 // The TV "hosts" under a short 4-letter code that it keeps for the whole visit,
 // so when the TV switches game (or goes back to the games list) the phones follow it.
+// Shared by every season: the season's theme.js (window.SEASON) must load first and gives
+// the connection prefix and the list of games, so two seasons can never cross-connect.
 window.Net = (() => {
+  const SEASON = window.SEASON;
+  if (!SEASON || !/^[a-z]+$/.test(SEASON.prefix || "") || !Array.isArray(SEASON.games)) throw new Error("Load the season's theme.js before net.js");
   const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ";
   const newCode = () => Array.from({ length: 4 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join("");
-  const peerId = (game, code) => `familyparty-${game}-${code}`.toLowerCase();
-  const GAMES = ["bubble", "pumpkin", "race", "knock", "potion", "peek", "monster", "count"];
-  const KEY = "familyparty-tv-code";
+  const peerId = (game, code) => `${SEASON.prefix}-${game}-${code}`.toLowerCase();
+  const GAMES = SEASON.games.slice();
+  const KEY = `${SEASON.prefix}-tv-code`;
 
   function savedCode() { try { const c = sessionStorage.getItem(KEY); return c && /^[A-Z]{4}$/.test(c) ? c : null; } catch (e) { return null; } }
   function saveCode(c) { try { sessionStorage.setItem(KEY, c); } catch (e) {} }

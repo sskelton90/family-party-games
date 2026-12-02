@@ -1,0 +1,159 @@
+// ===== Storybook sound kit (window.KIT): shared by every game in every season =====
+// Load after the page markup and before the game script: <script src="../shared/kit.js?v=…"></script>
+window.KIT = (() => {
+  // ===== Storybook sound kit: warm layered voices, a small echoey room, and signature effects =====
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ac = null, dry = null, wet = null, nbuf = null;
+  function ctx() {
+    if (ac) return ac;
+    try { ac = new AC(); } catch (e) { return (ac = null); }
+    try {
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.25;
+      const warm = ac.createBiquadFilter(); warm.type = "lowpass"; warm.frequency.value = 6500; warm.Q.value = 0.4;
+      warm.connect(comp); comp.connect(ac.destination);
+      dry = warm;
+      // a cosy little room: two echo taps, one each side, with a soft tail
+      wet = ac.createGain(); wet.gain.value = 0.2;
+      const d1 = ac.createDelay(1), d2 = ac.createDelay(1), fb = ac.createGain(), soft = ac.createBiquadFilter();
+      d1.delayTime.value = 0.13; d2.delayTime.value = 0.21; fb.gain.value = 0.3; soft.type = "lowpass"; soft.frequency.value = 2200;
+      wet.connect(d1); wet.connect(d2);
+      const side = (node, p) => { if (!ac.createStereoPanner) return node; const s = ac.createStereoPanner(); s.pan.value = p; node.connect(s); return s; };
+      side(d1, -0.45).connect(soft); side(d2, 0.45).connect(soft);
+      soft.connect(fb); fb.connect(d1); soft.connect(warm);
+      nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const ch = nbuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    } catch (e) { dry = ac.destination; wet = null; }
+    return ac;
+  }
+  function out(node, echo, p) {
+    if (p && ac.createStereoPanner) { const s = ac.createStereoPanner(); s.pan.value = p; node.connect(s); node = s; }
+    node.connect(dry || ac.destination);
+    if (wet && echo) { if (echo === 1) node.connect(wet); else { const g = ac.createGain(); g.gain.value = echo; node.connect(g); g.connect(wet); } }
+  }
+  const live = () => ac && ac.state !== "closed";
+
+  // One note or sweep, made of a few layers so it sounds round instead of beepy.
+  function tone(type, f0, f1, dur, vol, delay = 0, vib = 0, rate = 7) {
+    if (!live()) return;
+    const t = ac.currentTime + delay;
+    dur = Math.max(0.03, dur); f0 = Math.max(20, f0); f1 = Math.max(20, f1); vol = vol * 0.85;
+    const steady = f0 === f1, buzzy = type === "square" || type === "sawtooth";
+    const g = ac.createGain(); let head = g;
+    if (buzzy) { // tame the buzz into something rubbery
+      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 2.5;
+      const c = Math.min(5000, Math.max(500, Math.max(f0, f1) * 4));
+      lp.frequency.setValueAtTime(c * 1.4, t); lp.frequency.exponentialRampToValueAtTime(c * 0.6, t + dur);
+      g.connect(lp); head = lp;
+    }
+    const oscs = [];
+    const layer = (tp, mult, det, lvl) => {
+      const o = ac.createOscillator(); o.type = tp; o.detune.value = det;
+      o.frequency.setValueAtTime(f0 * mult, t); o.frequency.exponentialRampToValueAtTime(f1 * mult, t + dur);
+      if (lvl === 1) o.connect(g); else { const lg = ac.createGain(); lg.gain.value = lvl; o.connect(lg); lg.connect(g); }
+      oscs.push(o);
+    };
+    layer(type, 1, 0, 1);
+    if (buzzy) layer(type, 1, 12, 0.5);
+    else { layer("sine", 2, 4, type === "sine" ? 0.16 : 0.1); if (steady) layer("sine", 3.01, 0, 0.07); }
+    if (!buzzy && Math.min(f0, f1) < 300) layer("sine", 0.5, 0, 0.22);
+    if (vib) {
+      const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = rate; lg.gain.value = vib;
+      l.connect(lg); oscs.forEach(o => lg.connect(o.frequency)); l.start(t); l.stop(t + dur + 0.3);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    if (steady) { // a struck bell: quick strike, gentle ring
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(vol * 0.4, t + dur * 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.18);
+    } else {
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.setValueAtTime(vol, t + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.04);
+    }
+    out(head, steady ? 1 : 0.6, (Math.random() - 0.5) * 0.3);
+    oscs.forEach(o => { o.start(t); o.stop(t + dur + 0.25); });
+  }
+
+  // Filtered noise: pops, knocks, crunches, whooshes, splashes.
+  function noise({ f0 = 1000, f1 = f0, q = 1, type = "bandpass", dur = 0.2, vol = 0.2, delay = 0, attack = 0.004, echo = 0.5, pan = 0 } = {}) {
+    if (!live() || !nbuf) return;
+    const t = ac.currentTime + delay;
+    const s = ac.createBufferSource(); s.buffer = nbuf;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(Math.max(20, f0), t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(attack, dur * 0.9)); g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+    s.connect(f); f.connect(g); out(g, echo, pan);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+
+  const PENTA = [1047, 1175, 1319, 1568, 1760, 2093];
+  const fx = {
+    ctx, tone, noise,
+    pop(v = 0.3) { // a wet bubble bloop with a tiny click
+      tone("sine", 380, 1300, 0.07, v);
+      noise({ type: "highpass", f0: 2600, dur: 0.05, vol: v * 0.5, echo: 0.3 });
+      tone("sine", 1600, 2300, 0.05, v * 0.25, 0.05);
+    },
+    boing(f, v = 0.3) { // up, then a springy wobble
+      tone("sine", f, f * 2.8, 0.1, v);
+      tone("sine", f * 2.8, f * 1.7, 0.38, v * 0.55, 0.09, f * 0.14, 15);
+    },
+    knock(v = 0.4, n = 3) { // knuckles on a wooden door
+      for (let k = 0; k < n; k++) {
+        tone("sine", 150, 62, 0.12, v, k * 0.15);
+        noise({ f0: 750, f1: 420, q: 2.6, dur: 0.07, vol: v * 0.9, delay: k * 0.15, echo: 0.8 });
+      }
+    },
+    chomp(v = 0.3, delay = 0) { // munch + crunch
+      noise({ type: "lowpass", f0: 1800, f1: 300, q: 3, dur: 0.1, vol: v, delay });
+      tone("square", 150, 70, 0.09, v * 0.6, delay);
+      noise({ f0: 3200, q: 1.5, dur: 0.045, vol: v * 0.45, delay: delay + 0.05, echo: 0.2 });
+    },
+    sparkle(v = 0.16, n = 5, delay = 0) { // a twinkly run of little bells
+      let last = -1;
+      for (let i = 0; i < n; i++) {
+        let k; do { k = Math.floor(Math.random() * PENTA.length); } while (k === last); last = k;
+        tone("triangle", PENTA[k], PENTA[k], 0.32, v * (1 - i * 0.08), delay + i * 0.065);
+      }
+    },
+    whoosh(v = 0.15, up = true, dur = 0.45, delay = 0) {
+      noise({ f0: up ? 300 : 2400, f1: up ? 2400 : 300, q: 1.2, dur, vol: v * 1.8, attack: dur * 0.4, echo: 0.3, delay });
+    },
+    wind(v = 0.12) {
+      noise({ f0: 250, f1: 1100, q: 2.5, dur: 0.7, vol: v * 2.5, attack: 0.35, echo: 0.4, pan: -0.4 });
+      noise({ f0: 900, f1: 220, q: 2.5, dur: 0.8, vol: v * 2.5, attack: 0.3, echo: 0.4, delay: 0.5, pan: 0.4 });
+    },
+    rustle(v = 0.12, n = 5) { // leaves and bushes
+      for (let i = 0; i < n; i++) noise({ f0: 2000 + Math.random() * 2500, q: 0.8, dur: 0.06, vol: v * (0.9 + Math.random() * 0.9), delay: i * 0.07, echo: 0.2, pan: (Math.random() - 0.5) * 0.6 });
+    },
+    blub(v = 0.14, n = 6, gap = 0.12) { // bubbles rising in a pot
+      for (let i = 0; i < n; i++) tone("sine", 200 + Math.random() * 250, 560 + Math.random() * 420, 0.06, v, i * gap + Math.random() * 0.03);
+    },
+    splash(f, v = 0.25) { // something plops into the cauldron
+      noise({ type: "lowpass", f0: 3600, f1: 500, q: 0.7, dur: 0.35, vol: v * 0.8, attack: 0.01 });
+      tone("sine", f * 2, f * 0.6, 0.22, v);
+      fx.blub(v * 0.55, 3, 0.08);
+    },
+    poof(v = 0.25) { // magic smoke and a twinkle
+      noise({ f0: 400, f1: 3200, q: 0.8, dur: 0.38, vol: v, attack: 0.03, echo: 0.6 });
+      tone("triangle", 523, 1046, 0.35, v * 0.6, 0.2);
+      fx.sparkle(v * 0.55, 4, 0.25);
+    },
+    ding(f, v = 0.2, dur = 0.4) { // a clear bell
+      tone("triangle", f, f, dur, v);
+      tone("sine", f * 2.76, f * 2.76, dur * 0.5, v * 0.18);
+    },
+    fanfare(notes, v = 0.22, mult = 1, step = 0.1) { // a tiny brass band, with harmony, bass and a cymbal shimmer
+      const last = notes.length - 1, end = last * step;
+      notes.forEach((f, i) => { if (i < last) { tone("triangle", f * mult, f * mult, 0.18, v, i * step); tone("sine", f * mult * 0.75, f * mult * 0.75, 0.16, v * 0.3, i * step); } });
+      const top = notes[last] * mult;
+      [1, 1.26, 1.5].forEach((k, j) => tone("triangle", top * k / (j ? 2 : 1), top * k / (j ? 2 : 1), 0.85, v * (j ? 0.5 : 1), end, 4, 5.5));
+      tone("sine", notes[0] * mult / 2, notes[0] * mult / 2, 0.6, v * 0.6, end);
+      noise({ type: "highpass", f0: 7000, dur: 0.9, vol: v * 0.3, attack: 0.01, delay: end, echo: 1 });
+      fx.sparkle(v * 0.55, 4, end + 0.12);
+    },
+  };
+  return fx;
+})();
