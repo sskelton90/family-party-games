@@ -1,0 +1,36 @@
+# Publishes the site to GitHub Pages (stevenskelton.co.uk) whenever main changes, but only after
+# the tests pass. Needs Settings → Pages → Source: "GitHub Actions".
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect only the site files
+        run: |
+          mkdir _site
+          cp -r CNAME *.html shared halloween-game christmas-game _site/
+          touch _site/.nojekyll
+          ls -R _site | head -50
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deployment
+        uses: actions/deploy-pages@v4
