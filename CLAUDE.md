@@ -223,7 +223,7 @@ To work on issue #N:
 8. **Don't merge.** The user merges after trying it on the real TV. Merging to `main` deploys.
 
 ## Deploying
-- `.github/workflows/ci.yml` runs the checks, the e2e tests and the speed report on every PR and branch push.
+- `.github/workflows/ci.yml` runs the checks, the e2e tests and the speed report on every pull request.
 - `.github/workflows/deploy.yml` runs the same tests on `main`, then publishes only the site files to Pages.
 - Pages must be set to **Source: GitHub Actions** (Settings → Pages).
 - Pushing workflow files needs a token with `workflow` scope (`gh auth refresh -s workflow`).

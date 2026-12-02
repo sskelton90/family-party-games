@@ -19,9 +19,9 @@ export default defineConfig({
     launchOptions: { args: ["--autoplay-policy=no-user-gesture-required", "--mute-audio"] },
   },
   projects: [
-    { name: "e2e", testMatch: /(games|site)\/.*\.spec\.mjs/, use: { ...devices["Desktop Chrome"] } },
-    { name: "visual", testMatch: /visual\/.*\.spec\.mjs/, use: { ...devices["Desktop Chrome"] } },
-    { name: "tv-speed", testMatch: /speed\/.*\.spec\.mjs/, use: { ...devices["Desktop Chrome"] } },
+    { name: "e2e", testMatch: /tests\/(games|site)\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"] } },
+    { name: "visual", testMatch: /tests\/visual\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"] } },
+    { name: "tv-speed", testMatch: /tests\/speed\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
     command: `node tools/serve.mjs`,
