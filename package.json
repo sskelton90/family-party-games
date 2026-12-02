@@ -9,7 +9,8 @@
     "serve": "node tools/serve.mjs",
     "stamp": "node tools/stamp.mjs",
     "check": "node tools/stamp.mjs --check && node tools/lint-motion.mjs",
-    "test:visual": "playwright test --project=visual"
+    "test:visual": "playwright test --project=visual",
+    "new-game": "node tools/new-game.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.49.1"

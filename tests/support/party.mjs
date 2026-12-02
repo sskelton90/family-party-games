@@ -2,7 +2,8 @@
 // All pages share one browser context (BroadcastChannel only reaches pages in the same
 // context); each phone gets its own localStorage so the phones don't share a "who am I".
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const FAKE_PEER = readFileSync(fileURLToPath(new URL("./fake-peer.js", import.meta.url)), "utf8");
@@ -162,8 +163,16 @@ export function gameTest({ season, game, phones: count = 2, latency = 0, title, 
       await expect(tv.locator("#jcCount")).toHaveText(`${count} phone${count > 1 ? "s" : ""} joined`);
       await startTv(tv);
       await play({ tv, phones, code, season, game });
-      await info.attach("tv.png", { body: await tv.screenshot(), contentType: "image/png" });
-      for (let i = 0; i < count; i++) await info.attach(`phone${i}.png`, { body: await phones[i].screenshot(), contentType: "image/png" });
+      // screenshots for the report, and for pull requests: SCREENSHOTS=docs/screenshots npm test -- <game>
+      const shots = [["tv", tv], ...phones.map((p, i) => [`phone${i}`, p])];
+      for (const [name, page] of shots) {
+        const body = await page.screenshot();
+        await info.attach(`${name}.png`, { body, contentType: "image/png" });
+        if (process.env.SCREENSHOTS) {
+          const dir = join(process.env.SCREENSHOTS, season, game);
+          mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, `${name}.png`), body);
+        }
+      }
       await followMenu({ tv, phones, season });
       expect(errors, "no uncaught errors on any page").toEqual([]);
     } finally { await ctx.close(); }

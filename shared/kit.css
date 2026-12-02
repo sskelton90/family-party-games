@@ -9,6 +9,7 @@
      <div class="kit-snow" aria-hidden="true"><i></i><i></i><i></i></div> (Christmas)
      <div class="moon" aria-hidden="true"><i></i></div>
    Only opacity and transform ever animate, so a weak TV keeps up. */
+[hidden] { display: none !important; }   /* "hidden" always wins over a display: flex */
 :root {
   --hill: 11vh;
   --wobble: 30px 24px 32px 22px / 24px 32px 22px 30px;
