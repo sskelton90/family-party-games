@@ -39,12 +39,13 @@ test.describe("the root goes to the current season", () => {
 });
 
 test.describe("Christmas games list", () => {
-  test("shows the Christmas look and is ready for games", async ({ page }) => {
+  test("shows the Christmas look and its games", async ({ page }) => {
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/christmas-game/");
     await expect(page.locator("h1")).toHaveText("Christmas Party Games");
     await expect(page.locator(".kit-snow")).toBeVisible();
-    await expect(page.locator("#soon")).toBeVisible();          // no games yet
+    await expect(page.locator('.game[data-game="cracker"]')).toBeVisible();
+    await expect(page.locator("#soon")).toHaveCount(0);          // "coming soon" goes once there are games
     await expect(page.locator("#otherSeason")).toHaveAttribute("href", "../halloween-game/");
     expect(await page.evaluate(() => [window.SEASON.prefix, typeof KIT, typeof Net])).toEqual(["familyxmas", "undefined", "object"]);
     expect(errors).toEqual([]);
