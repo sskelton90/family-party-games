@@ -1,0 +1,18 @@
+{
+  "name": "family-party-games",
+  "private": true,
+  "description": "Phone-as-controller party games for the TV. Static site, no build step.",
+  "scripts": {
+    "test": "playwright test --project=e2e",
+    "test:speed": "playwright test --project=tv-speed --workers=1",
+    "test:all": "playwright test",
+    "serve": "node tools/serve.mjs",
+    "stamp": "node tools/stamp.mjs",
+    "check": "node tools/stamp.mjs --check && node tools/lint-motion.mjs",
+    "test:visual": "playwright test --project=visual",
+    "new-game": "node tools/new-game.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

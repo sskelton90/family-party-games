@@ -1,0 +1,34 @@
+// Is each TV page smooth on a slow TV? Add one line per new game (see CLAUDE.md).
+import { speedTest } from "../support/speed.mjs";
+import { tryTap, lastState } from "../support/party.mjs";
+
+const tapAll = (sel) => async ({ phones }) => { for (const p of phones) await tryTap(p.locator(sel)); };
+
+// games lists (backdrops only)
+speedTest({ season: "halloween", game: "menu" });
+speedTest({ season: "christmas", game: "menu" });
+
+// Halloween: the busiest moments of each game
+speedTest({ season: "halloween", game: "bubble", drive: tapAll("#bigbtn") });
+speedTest({ season: "halloween", game: "race",
+  before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
+  drive: async ({ phones }) => {
+    if ((await lastState(phones[0]))?.phase === "done") await tryTap(phones[0].locator("#bigbtn"));
+    for (const p of phones) await tryTap(p.locator("#bigbtn"));
+  } });
+speedTest({ season: "halloween", game: "knock",
+  before: async ({ phones }) => { await tryTap(phones[0].locator("#actBtn")); },
+  drive: tapAll("#pdoors .pdoor:not(.open):not(.knocked)") });
+speedTest({ season: "halloween", game: "potion", drive: async ({ phones }) => {
+  for (const p of phones) { await tryTap(p.locator("#ing-frog")); await tryTap(p.locator("#ing-star")); } } });
+speedTest({ season: "halloween", game: "peek",
+  before: async ({ phones }) => { await tryTap(phones[0].locator("#actBtn")); },
+  drive: tapAll("#pgrid .tile:not(.peeked):not(.wiggle)") });
+speedTest({ season: "halloween", game: "monster", drive: async ({ phones }) => {
+  const foods = ["banana", "cheese", "beans", "sock", "doughnut"];
+  for (const p of phones) await tryTap(p.locator(`#food-${foods[Math.floor(Math.random() * foods.length)]}`)); } });
+speedTest({ season: "halloween", game: "count",
+  before: async ({ phones }) => { for (const p of phones) await p.locator("#lvl-little").click(); },
+  drive: tapAll("#answers button") });
+speedTest({ season: "halloween", game: "pumpkin", drive: async ({ phones }) => {
+  for (const p of phones) await p.locator("#surpriseBtn").click({ timeout: 1000 }).catch(() => {}); } });

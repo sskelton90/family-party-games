@@ -1,0 +1,30 @@
+// Christmas season data. Load before ../shared/net.js and the game script.
+// net.js uses id, prefix and games; games use players, places and gags.
+window.SEASON = {
+  id: "christmas",
+  name: "Christmas",
+  // connection codes: the TV hosts "familyxmas-{game}-{CODE}", so a Halloween phone can never join a
+  // Christmas TV (or the other way round). Never reuse a prefix in another season.
+  prefix: "familyxmas",
+  // every page phones may be sent to, besides "menu" (index.html). Add a game here when it's ready,
+  // in the same pull request that adds its card to index.html.
+  games: [],
+  // up to four players, each with a character and a colour (provisional: more character ideas to come)
+  players: [
+    { name: "Snowman",  face: "⛄", color: "#bfe9ff", glow: "#7fd0ff" },
+    { name: "Penguin",  face: "🐧", color: "#ffd23f", glow: "#ffc400" },
+    { name: "Elf",      face: "🧝", color: "#57d07a", glow: "#3fc463" },
+    { name: "Reindeer", face: "🦌", color: "#ff6b5e", glow: "#ff4f3f" },
+  ],
+  // alliterative place names for streets, rooms and scenes
+  places: ["Tinsel Terrace", "Candy Cane Close", "Snowball Street", "Jingle Junction",
+           "Gingerbread Grove", "Frosty Fields", "Mistletoe Meadow", "Pudding Parade"],
+  // the in-jokes, in Christmas clothes. Thieves are cheeky extra characters, never a player.
+  gags: {
+    pants: "Where are my pants?!",          // pants blown away in a blizzard, out of a cracker, out of a present
+    hat: "I want my hat back!",             // a paper hat or Santa hat swiped, then given back
+    thieves: [{ name: "Robin", face: "🐦" }, { name: "Rudolph", face: "🦌" }],
+  },
+  // the TV announcer's voice (speechSynthesis, en-GB)
+  voice: { lang: "en-GB", pitch: 1.3, rate: 1.05 },
+};

@@ -1,0 +1,32 @@
+# Runs on every pull request: stamps and motion checks, the end-to-end games tests, and the
+# TV-speed report. A pull request should be green before it's tried on the real TV.
+name: Tests
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:              # the deploy workflow reuses this on main
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Stamps and motion check
+        run: npm run check
+      - name: Games and site (TV + phones)
+        run: npm test
+      - name: TV speed at 5x CPU throttle (report only)
+        run: npm run test:speed
+        continue-on-error: true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: test-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

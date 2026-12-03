@@ -3,270 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Family Party Games</title>
 <script>
-/* If something fails to load (an old cached file, a dropped connection), say so instead of showing a blank screen. */
+/* Sends visitors to whichever season is on now. Old links keep working too: the Halloween
+   games used to live here, so "/?join=ABCD" or "/?tv=1" (from before the move) still goes to the
+   Halloween games list, keeping its code.
+   To change when seasons start, edit SEASONS. "?season=halloween" picks one by hand. */
 (function () {
-  var shown = false;
-  function show(msg) {
-    if (shown) return; shown = true;
-    var d = document.createElement("div");
-    d.setAttribute("style", "position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#1b0f33;color:#fff6e6;font:500 18px system-ui,sans-serif");
-    d.innerHTML = '<div style="font-size:56px">🎃</div><div style="font:800 26px system-ui,sans-serif">Oops, part of the game didn\'t load</div><div style="max-width:30em;opacity:.85">Reload to try again. If it keeps happening, check the internet connection.</div><button style="font:800 22px system-ui,sans-serif;padding:10px 32px;border-radius:999px;border:0;background:#ff8a1f;color:#1b0f33">Reload</button><div style="font-size:13px;opacity:.55;max-width:40em;word-break:break-word"></div>';
-    d.lastChild.textContent = String(msg || "");
-    d.querySelector("button").onclick = function () { location.reload(); };
-    (document.body || document.documentElement).appendChild(d);
+  var SEASONS = [                     // each starts on this month/day and runs until the next one starts
+    { path: "halloween-game/", from: [10, 1] },   // 1 October
+    { path: "christmas-game/", from: [11, 20] },  // 20 November
+  ];
+  var q = location.search, pick = /[?&]season=([a-z]+)/.exec(q);
+  var target;
+  if (pick) target = pick[1] + "-game/";
+  else if (/[?&](join|tv)=/.test(q)) target = "halloween-game/";
+  else {
+    var d = new Date(), today = (d.getMonth() + 1) * 100 + d.getDate(), best = null, latest = null;
+    SEASONS.forEach(function (s) {
+      var start = s.from[0] * 100 + s.from[1];
+      if (start <= today && (!best || start > best.start)) best = { start: start, path: s.path };
+      if (!latest || start > latest.start) latest = { start: start, path: s.path };
+    });
+    target = (best || latest).path;   // before the first start date: last year's final season
   }
-  // Only step in when the screen would otherwise be blank: a missing file, or a crash that left nothing showing.
-  function blank() {
-    var els = document.querySelectorAll("#home, #screen, #pad, .games");
-    for (var i = 0; i < els.length; i++) if (!els[i].hidden) return false;
-    return true;
-  }
-  window.addEventListener("error", function (e) {
-    var t = e.target;
-    if (t && t.tagName === "SCRIPT") { show("Couldn't load " + (t.getAttribute("src") || "a script")); return; }
-    var msg = e.message;
-    setTimeout(function () { if (blank()) show(msg); }, 0);
-  }, true);
+  var keep = pick ? "" : q;
+  location.replace(target + "index.html" + keep + location.hash);
 })();
 </script>
-<title>Halloween Party Games</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&family=Griffy&display=swap">
-<style>
-[hidden] { display: none !important; }
-:root {
-  --night: #1b0f33; --dusk: #3a1d63; --glow: #6b3fa0; --candy: #ff8a1f; --slime: #9cf26b; --text: #fff6e6; --ink: #1b0f33;
-  --glass: rgba(255, 246, 230, 0.12); --glass-line: rgba(255, 246, 230, 0.32);
-  color-scheme: dark;
-}
-html { min-height: 100%; }
-body {
-  margin: 0; color: var(--text); font-family: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
-  background: linear-gradient(180deg, var(--night), var(--dusk) 60%, var(--glow));
-  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; text-align: center;
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
-  box-sizing: border-box; -webkit-tap-highlight-color: transparent;
-}
-h1 { margin: 0; font-family: "Griffy", "Baloo 2", cursive; font-weight: 400; font-size: clamp(2.6rem, 9vw, 6rem); line-height: 1; color: var(--candy); text-wrap: balance; }
-p { margin: 0; max-width: 38ch; font-size: 1.15rem; opacity: .9; }
-.games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; width: 100%; max-width: 1100px; }
-.game {
-  flex: 1 1 260px; text-decoration: none; color: inherit; border-radius: 28px; border: 2px solid var(--glass-line); background: var(--glass);
-  padding: 1.4rem 1rem; display: flex; flex-direction: column; align-items: center; gap: .3rem; transition: transform .12s;
-  font-family: inherit; cursor: pointer;
-}
-.game:active { transform: scale(.96); }
-.game:focus-visible { outline: 4px solid var(--slime); outline-offset: 4px; }
-.faces { font-size: 3rem; line-height: 1; }
-.name { font-size: 1.8rem; font-weight: 800; }
-.what { font-size: 1rem; opacity: .85; }
-.status { display: flex; align-items: center; gap: .5rem; font-size: 1rem; opacity: .9; }
-.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
-.dot.ok { background: var(--slime); }
-body.phone .game { flex-basis: 100%; padding: 1.6rem 1rem; }
-body.phone .faces { font-size: 3.6rem; }
-/* Phones: compact cards with the pictures beside the words, so all three fit on screen */
-@media (max-width: 600px) {
-  body { gap: 1rem; padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
-  h1 { font-size: clamp(2.2rem, 11vw, 3rem); }
-  p { font-size: 1rem; }
-  .games { gap: .75rem; }
-  .game, body.phone .game { flex-basis: 100%; display: grid; grid-template-columns: 4.8rem minmax(0, 1fr); column-gap: .9rem; row-gap: .1rem;
-    align-items: center; text-align: left; padding: .9rem 1rem; border-radius: 22px; }
-  .faces, body.phone .faces { grid-row: 1 / span 2; font-size: 1.9rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
-  .name { font-size: 1.4rem; line-height: 1.1; }
-  .what { font-size: .95rem; line-height: 1.25; }
-}
-@media (prefers-reduced-motion: reduce) { .game { transition: none; } }
-</style>
-<style id="kit-css">
-/* ===== Storybook night kit: shared look for every game =====
-   Layout: painted sky, glowing moon, rolling outlined hills and drifting fog behind each game;
-   chunky ink-outlined stickers for anything you tap. Only opacity and transform ever animate. */
-:root {
-  --night: #17123a;
-  --dusk: #2c2464;
-  --glow: #5a4a92;
-  --moon: #fff0c2;
-  --candy: #ff9a3c;
-  --slime: #a8e483;
-  --ink: #140f2e;
-  --text: #fff4e2;
-  --paper: #fff4e2;
-  --hill-back: #2c3266;
-  --hill-front: #2f5631;
-  --glass: rgba(255, 240, 220, 0.13);
-  --glass-line: rgba(255, 240, 220, 0.38);
-  --hill: 11vh;
-  --wobble: 30px 24px 32px 22px / 24px 32px 22px 30px;
-  --outline: .045em 0 0 var(--ink), -.045em 0 0 var(--ink), 0 .045em 0 var(--ink), 0 -.045em 0 var(--ink),
-             .032em .032em 0 var(--ink), -.032em .032em 0 var(--ink), .032em -.032em 0 var(--ink), -.032em -.032em 0 var(--ink),
-             0 .1em 0 var(--ink);
-}
-body { background: var(--night); }
-
-/* Painted sky with a little paper grain */
-.sky {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(55% 45% at 76% 6%, rgba(255, 240, 194, .16), transparent 70%),
-    radial-gradient(90% 40% at 50% 100%, rgba(255, 170, 110, .14), transparent 70%),
-    linear-gradient(180deg, #120e30 0%, var(--night) 22%, var(--dusk) 60%, var(--glow) 100%);
-}
-
-/* Twinkling storybook stars (two layers that breathe out of step) */
-.kit-stars { position: fixed; inset: 0 0 30% 0; z-index: 0; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
-.kit-stars i { position: absolute; inset: 0; background-repeat: repeat; will-change: opacity; }
-.kit-stars i:first-child {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='420'%3E%3Cg fill='%23fff3d2'%3E%3Ccircle cx='12' cy='50' r='1.3'/%3E%3Ccircle cx='93' cy='22' r='0.8'/%3E%3Ccircle cx='342' cy='297' r='1.0'/%3E%3Ccircle cx='97' cy='309' r='0.8'/%3E%3Ccircle cx='90' cy='225' r='1.3'/%3E%3Ccircle cx='336' cy='88' r='1.6'/%3E%3Ccircle cx='63' cy='12' r='1.3'/%3E%3Ccircle cx='220' cy='89' r='1.3'/%3E%3Ccircle cx='235' cy='398' r='1.0'/%3E%3Ccircle cx='462' cy='176' r='1.6'/%3E%3Ccircle cx='42' cy='25' r='1.0'/%3E%3Ccircle cx='229' cy='88' r='1.3'/%3E%3Ccircle cx='23' cy='307' r='1.3'/%3E%3Ccircle cx='416' cy='94' r='1.3'/%3E%3Ccircle cx='465' cy='84' r='1.0'/%3E%3Ccircle cx='309' cy='113' r='1.1'/%3E%3Ccircle cx='215' cy='167' r='1.1'/%3E%3Ccircle cx='612' cy='406' r='0.8'/%3E%3Ccircle cx='503' cy='130' r='1.0'/%3E%3Ccircle cx='358' cy='390' r='1.1'/%3E%3Ccircle cx='63' cy='83' r='1.6'/%3E%3Ccircle cx='241' cy='398' r='1.3'/%3E%3Ccircle cx='184' cy='130' r='1.0'/%3E%3Ccircle cx='76' cy='87' r='1.1'/%3E%3Ccircle cx='285' cy='329' r='1.6'/%3E%3Ccircle cx='455' cy='114' r='0.8'/%3E%3Cpath transform='translate%28604 92%29 scale%280.7%29' d='M0-9q1 6 2.2 6.8Q8 0 9 0q-6 1-6.8 2.2Q0 8 0 9q-1-6-2.2-6.8Q-8 0-9 0q6-1 6.8-2.2Q0-8 0-9z' stroke='%23140f2e' stroke-width='1.3'/%3E%3Cpath transform='translate%28451 350%29 scale%280.9%29' d='M0-9q1 6 2.2 6.8Q8 0 9 0q-6 1-6.8 2.2Q0 8 0 9q-1-6-2.2-6.8Q-8 0-9 0q6-1 6.8-2.2Q0-8 0-9z' stroke='%23140f2e' stroke-width='1.3'/%3E%3Cpath transform='translate%2848 254%29 scale%281.1%29' d='M0-9q1 6 2.2 6.8Q8 0 9 0q-6 1-6.8 2.2Q0 8 0 9q-1-6-2.2-6.8Q-8 0-9 0q6-1 6.8-2.2Q0-8 0-9z' stroke='%23140f2e' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");
-  animation: kit-twinkle 3.2s ease-in-out infinite alternate; }
-.kit-stars i:last-child {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='770' height='510'%3E%3Cg fill='%23fff8e4'%3E%3Ccircle cx='216' cy='191' r='1.6'/%3E%3Ccircle cx='378' cy='301' r='0.8'/%3E%3Ccircle cx='374' cy='404' r='1.6'/%3E%3Ccircle cx='532' cy='493' r='0.8'/%3E%3Ccircle cx='198' cy='388' r='1.3'/%3E%3Ccircle cx='270' cy='10' r='1.3'/%3E%3Ccircle cx='448' cy='228' r='0.8'/%3E%3Ccircle cx='105' cy='289' r='1.6'/%3E%3Ccircle cx='42' cy='312' r='1.0'/%3E%3Ccircle cx='605' cy='479' r='1.1'/%3E%3Ccircle cx='529' cy='282' r='1.6'/%3E%3Ccircle cx='534' cy='267' r='1.6'/%3E%3Ccircle cx='310' cy='267' r='1.6'/%3E%3Ccircle cx='356' cy='364' r='1.3'/%3E%3Ccircle cx='252' cy='191' r='1.6'/%3E%3Ccircle cx='601' cy='378' r='1.1'/%3E%3Ccircle cx='530' cy='295' r='1.0'/%3E%3Ccircle cx='36' cy='339' r='1.3'/%3E%3Ccircle cx='162' cy='127' r='1.1'/%3E%3Ccircle cx='160' cy='451' r='1.1'/%3E%3Ccircle cx='417' cy='126' r='1.1'/%3E%3Ccircle cx='564' cy='419' r='0.8'/%3E%3Cpath transform='translate%28364 414%29 scale%280.9%29' d='M0-9q1 6 2.2 6.8Q8 0 9 0q-6 1-6.8 2.2Q0 8 0 9q-1-6-2.2-6.8Q-8 0-9 0q6-1 6.8-2.2Q0-8 0-9z' stroke='%23140f2e' stroke-width='1.3'/%3E%3Cpath transform='translate%28205 110%29 scale%281.1%29' d='M0-9q1 6 2.2 6.8Q8 0 9 0q-6 1-6.8 2.2Q0 8 0 9q-1-6-2.2-6.8Q-8 0-9 0q6-1 6.8-2.2Q0-8 0-9z' stroke='%23140f2e' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");
-  opacity: .35; animation: kit-twinkle 4.4s ease-in-out -2s infinite alternate-reverse; }
-@keyframes kit-twinkle { from { opacity: 1; } to { opacity: .3; } }
-
-/* Rolling hand-drawn hills */
-.kit-land { position: fixed; left: 0; right: 0; bottom: 0; height: var(--hill); z-index: 0; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath d='M-10 62C90 18 210 6 330 40S520 96 640 58 860 4 990 34 1150 70 1210 44V210H-10Z' fill='%232c3266' stroke='%23140f2e' stroke-width='5' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M-10 120C150 72 330 70 520 104S860 150 1010 100 1170 84 1210 92V210H-10Z' fill='%232f5631' stroke='%23140f2e' stroke-width='6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M-10 170C250 140 520 150 760 168S1100 176 1210 160V210H-10Z' fill='%23284a2b'/%3E%3C/svg%3E") bottom center / max(100%, 1100px) 100% no-repeat; }
-body.on-pad .kit-land { height: 8vh; }
-
-/* Drifting fog along the ground */
-.kit-fog { position: fixed; left: 0; right: 0; bottom: 0; height: 30vh; z-index: 0; pointer-events: none; overflow: hidden; }
-.kit-fog i { position: absolute; bottom: -4vh; left: -50vw; width: 200vw; height: 100%; will-change: transform;
-  background:
-    radial-gradient(18% 34% at 12% 70%, rgba(222, 214, 255, .16), transparent 70%),
-    radial-gradient(22% 30% at 38% 82%, rgba(222, 214, 255, .13), transparent 70%),
-    radial-gradient(16% 36% at 63% 74%, rgba(222, 214, 255, .15), transparent 70%),
-    radial-gradient(24% 30% at 88% 84%, rgba(222, 214, 255, .12), transparent 70%);
-  animation: kit-drift 46s ease-in-out infinite alternate; }
-.kit-fog i:last-child { bottom: -10vh; animation-duration: 64s; animation-direction: alternate-reverse; opacity: .8; }
-@keyframes kit-drift { from { transform: translate3d(-18vw, 0, 0); } to { transform: translate3d(18vw, 0, 0); } }
-
-/* The moon: chunky outline and a soft halo */
-.moon { border: max(3px, .55vmin) solid var(--ink);
-  box-shadow: 0 0 0 1.6vmin rgba(255, 240, 194, .09), 0 0 0 4vmin rgba(255, 240, 194, .05), 0 0 9vmin 3vmin rgba(255, 240, 194, .22); }
-.moon::before, .moon::after { background: var(--ink); }
-.moon i { border-bottom-color: var(--ink); }
-html body.on-screen .moon { display: block; width: min(12vmin, 110px); top: calc(1.2vh + env(safe-area-inset-top, 0px)); right: clamp(160px, 20vw, 320px); }
-
-/* Storybook lettering: ink-outlined display type */
-:is(.home h1, .brand, h2, .prizes h2) { text-shadow: var(--outline); letter-spacing: .01em; }
-.home h1 { text-shadow: var(--outline), 0 .14em 0 rgba(0, 0, 0, .25); }
-
-/* Chunky stickers for everything you tap */
-.choice { background: var(--paper); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--wobble);
-  box-shadow: 0 7px 0 var(--ink), 0 12px 24px rgba(0, 0, 0, .25); }
-.choice small { opacity: .75; }
-.choice:nth-child(2) { border-radius: 24px 32px 22px 30px / 30px 22px 32px 24px; }
-.start button { border: 4px solid var(--ink); border-radius: 999px 900px 999px 940px; box-shadow: 0 8px 0 var(--ink), 0 14px 30px rgba(0, 0, 0, .3); }
-.pick { border: 4px solid var(--ink); border-radius: var(--wobble); box-shadow: inset 0 -10px 0 rgba(0, 0, 0, .16), 0 6px 0 var(--ink); }
-.pick:nth-child(odd) { border-radius: 24px 32px 22px 30px / 30px 22px 32px 24px; }
-.bigbtn { border: max(5px, 1.1vmin) solid var(--ink); box-shadow: inset 0 -18px 0 rgba(0, 0, 0, .18), 0 12px 0 var(--ink), 0 22px 40px rgba(0, 0, 0, .3); }
-.bigbtn.press { box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .18), 0 4px 0 var(--ink); }
-.hint { border: 2px solid var(--glass-line); outline: 2px dashed rgba(255, 240, 220, .22); outline-offset: -7px; }
-.start { background: rgba(20, 15, 46, .55); }
-
-/* Storybook pages and badges (each rule only lands where a game has that piece) */
-.card { background: linear-gradient(180deg, #fff8ea, #f6e6c8); color: var(--ink); border: 5px solid var(--ink); border-radius: var(--wobble);
-  box-shadow: 0 10px 0 var(--ink), 0 22px 50px rgba(0, 0, 0, .35); }
-.card h2 { color: var(--candy); }
-.speech, .bubble, .say { border-radius: 26px 20px 28px 18px / 20px 28px 18px 26px; box-shadow: 0 6px 0 var(--ink); }
-.lane { box-shadow: 0 0 0 .45vh var(--ink), 0 .9vh 0 .45vh var(--ink); }
-.jar, .feeder, .tummy, .book, .score.on, .prize, .sign { box-shadow: 0 0 0 .35vh var(--ink), 0 .6vh 0 .35vh var(--ink); }
-
-/* Phone buttons become chunky stickers */
-:is(.pad, .pad-view) button:where(:not(.small-btn, .swap, .menu-btn, .games-btn, .bigbtn, [hidden])) { box-shadow: 0 0 0 3px var(--ink), 0 6px 0 3px var(--ink); }
-:is(.pad, .pad-view) button:where(:not(.small-btn, .swap, .menu-btn, .games-btn, .bigbtn)):active { box-shadow: 0 0 0 3px var(--ink), 0 2px 0 3px var(--ink); }
-#joinCard { box-shadow: 0 0 0 3px var(--ink), 0 7px 0 3px var(--ink); }
-#joinCard .jc-qr { box-shadow: 0 0 0 3px var(--ink); }
-
-#statusText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* Calm mode: the TV is struggling, so the backdrop holds still */
-body.kit-calm .kit-stars i, body.kit-calm .kit-fog i { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .kit-stars i, .kit-fog i { animation: none; } }
-
-:root { --hill: 14vh; --display: "Griffy", "Baloo 2", "Comic Sans MS", cursive; }
-.sky { position: fixed; inset: 0; z-index: 0; }
-body { background: var(--night); }
-body > :not(.sky, .moon, .kit-stars, .kit-land, .kit-fog, script) { position: relative; z-index: 1; }
-.moon { position: fixed; z-index: 0; top: calc(2.5vh + env(safe-area-inset-top, 0px)); right: max(2.5vw, env(safe-area-inset-right, 0px)); color: var(--ink);
-  width: min(11vmin, 110px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
-.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
-.moon::before { left: 32%; } .moon::after { right: 32%; }
-.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
-h1 { text-shadow: var(--outline), 0 .14em 0 rgba(0, 0, 0, .25); }
-.game { background: linear-gradient(180deg, #fff8ea, #f6e6c8); color: var(--ink); border: 4px solid var(--ink); border-radius: var(--wobble);
-  box-shadow: 0 7px 0 var(--ink), 0 14px 28px rgba(0, 0, 0, .28); transform: rotate(-.6deg); }
-.game:nth-child(even) { border-radius: 24px 32px 22px 30px / 30px 22px 32px 24px; transform: rotate(.6deg); }
-.game:active { transform: scale(.96); box-shadow: 0 3px 0 var(--ink); }
-.name { font-family: var(--display); font-weight: 400; color: var(--ink); letter-spacing: .01em; }
-.what { opacity: .8; }
-@media (max-width: 600px) { .moon { width: 64px; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .game, .game:nth-child(even) { transform: none; } }
-</style>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:#17123a;color:#fff4e2;font:600 1.3rem system-ui,sans-serif;text-align:center}a{color:#ffd23f}</style>
 </head>
 <body>
-<div class="sky"></div>
-<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
-<div class="kit-land" aria-hidden="true"></div>
-<div class="kit-fog" aria-hidden="true"><i></i><i></i></div>
-<div class="moon" aria-hidden="true"><i></i></div>
-  <h1>Halloween Party Games</h1>
-  <p id="lead">Open a game on the TV and tap Big screen, then scan the QR code with each phone.</p>
-  <div class="games">
-    <a class="game" href="bubble.html" data-game="bubble"><span class="faces">🎃👻🦇🦉</span><span class="name">Bubble Pop</span><span class="what">Tap to pop your bubbles and fill the candy bucket</span></a>
-    <a class="game" href="pumpkin.html" data-game="pumpkin"><span class="faces">🎃✨</span><span class="name">Pumpkin Decorator</span><span class="what">Give your own pumpkin a silly face, then light it up</span></a>
-    <a class="game" href="race.html" data-game="race"><span class="faces">🏁🦇🐌</span><span class="name">Spooky Derby</span><span class="what">Tap to hop your racer to the finish. Everyone wins a prize!</span></a>
-    <a class="game" href="knock.html" data-game="knock"><span class="faces">🚪🍬🍭</span><span class="name">Knock Knock Street</span><span class="what">Knock on doors to fill your trick-or-treat bucket</span></a>
-    <a class="game" href="potion.html" data-game="potion"><span class="faces">🧪🐸🩲</span><span class="name">Potion Pot</span><span class="what">Mix silly potions and find all the secret ones</span></a>
-    <a class="game" href="peek.html" data-game="peek"><span class="faces">👻🌳🎃</span><span class="name">Peekaboo Ghosts</span><span class="what">Find the little ghosts hiding in your colour</span></a>
-    <a class="game" href="monster.html" data-game="monster"><span class="faces">👾🍕🥦</span><span class="name">Feed the Monster</span><span class="what">Throw silly food to a very hungry monster</span></a>
-    <a class="game" href="count.html" data-game="count"><span class="faces">🐈🔢🐈</span><span class="name">Count the Cats</span><span class="what">How many cats on the fence? Little and Big levels</span></a>
-  </div>
-  <div class="status" id="status" hidden><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
-
-<script src="peerjs.min.js?v=7e60515a"></script>
-<script src="qrcode.js?v=4c79be16"></script>
-<script src="net.js?v=aa1035e0"></script>
-<script>
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const cards = [...document.querySelectorAll(".game")];
-  const code = Net.codeFromUrl();
-
-  if (code) {
-    // A phone that followed the TV back here: pick the next game for everyone.
-    document.body.classList.add("phone");
-    $("lead").textContent = "Pick a game! It will start on the TV.";
-    $("status").hidden = false;
-    const link = Net.join("menu", code, {
-      onStatus: (s) => {
-        const ok = s === "open";
-        $("dot").classList.toggle("ok", ok);
-        $("statusText").textContent = ok ? "Connected to the TV" : "Looking for the TV…";
-      },
-    });
-    cards.forEach((c) => c.addEventListener("click", (e) => {
-      e.preventDefault();
-      if (link.isOpen()) { link.send({ t: "pick", game: c.dataset.game }); $("statusText").textContent = "Starting…"; }
-      else location.href = `${c.dataset.game}.html?join=${code}`; // TV not on this page: try the game directly
-    }));
-  } else if (Net.isTv()) {
-    // The TV coming back from a game: keep the same code so phones follow.
-    $("lead").textContent = "Pick a game here, or on any phone.";
-    const tv = Net.host("menu", {
-      onReady: (c) => Net.joinCard(c),
-      onJoin: () => Net.setCount(tv.count()),
-      onLeave: () => Net.setCount(tv.count()),
-      onMessage: (m) => { if (m.t === "pick" && Net.GAMES.includes(m.game)) tv.goto(m.game); },
-    });
-    cards.forEach((c) => c.addEventListener("click", (e) => { e.preventDefault(); tv.goto(c.dataset.game); }));
-  }
-})();
-</script>
+  <p>Party games</p>
+  <p><a href="christmas-game/">🎄 Christmas games</a></p>
+  <p><a href="halloween-game/">🎃 Halloween games</a></p>
 </body>
 </html>

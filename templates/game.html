@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en" data-season="{{SEASON}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=0"></script>
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="{{FONTS}}">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<style>
+/* Layout: TEMPLATE. Each player has their own space on the TV; each phone is one giant button.
+   Replace this game's mechanics, keep the frame (home, start, join, pad, connection block).
+   Colours come from the season tokens (theme.css), never raw values, so a reskin is a theme swap. */
+:root { --body: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color-scheme: dark; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--text); font-family: var(--body);
+  overflow: hidden; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.sky { position: fixed; inset: 0; z-index: 0; }
+.moon { position: fixed; z-index: 0; top: calc(4vh + env(safe-area-inset-top, 0px)); right: max(5vw, env(safe-area-inset-right, 0px));
+  width: min(14vmin, 140px); aspect-ratio: 1; border-radius: 50%; color: var(--ink);
+  background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
+.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
+.moon::before { left: 32%; } .moon::after { right: 32%; }
+.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
+body.on-pad .moon { display: none; }
+.view {
+  position: fixed; inset: 0; z-index: 1;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+button { font-family: var(--body); color: inherit; cursor: pointer; }
+button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
+
+/* ---------- Home ---------- */
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
+.home h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.8rem, 11vw, 7rem); line-height: .95; color: var(--candy); text-wrap: balance; }
+.home h1 span { display: block; color: var(--slime); font-size: .5em; }
+.home p { margin: 0; max-width: 34ch; font-size: 1.15rem; opacity: .9; }
+.cast { font-size: clamp(2.2rem, 8vw, 3.6rem); display: flex; gap: .6rem; }
+.cast span { display: inline-block; animation: hop .9s ease-in-out infinite; }
+.cast span:nth-child(2) { animation-delay: .15s; } .cast span:nth-child(3) { animation-delay: .3s; } .cast span:nth-child(4) { animation-delay: .45s; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(-6deg); } }
+.choices { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; width: 100%; max-width: 640px; }
+.choice { flex: 1 1 240px; min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  font-size: 1.6rem; font-weight: 800; transition: transform .12s; }
+.choice small { font-size: 1rem; font-weight: 500; }
+.choice .big { font-size: 2.8rem; line-height: 1; }
+.choice:active { transform: scale(.96); }
+
+/* ---------- Big screen ---------- */
+.screen { display: flex; flex-direction: column; pointer-events: none; gap: 2vh; }
+.topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; padding-right: min(22vmin, 200px); }
+.brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
+.hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
+/* every player gets their own space, the same size */
+.stage { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2vw; align-items: end;
+  padding: 0 2vw calc(var(--hill) + 2vh); }
+.space { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1vh; padding: 2vh 1vw; border-radius: 3vh;
+  background: var(--glass); border: .5vh solid var(--c); }
+.space .face { font-size: 16vh; line-height: 1.1; }
+.space .face.bounce { animation: bounce .35s ease-out; }
+.space.full .face { animation: party .6s ease-in-out infinite; }
+.space .name { font-weight: 800; font-size: clamp(1.1rem, 2.4vw, 2.2rem); color: var(--c); }
+.space .jar { display: flex; flex-wrap: wrap; justify-content: center; gap: .3vh; width: 100%; min-height: 9vh; font-size: 4vh; line-height: 1; }
+.space .jar span { opacity: .18; }
+.space .jar span.got { opacity: 1; animation: popin .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4vh) rotate(-8deg); } }
+@keyframes party { 0%, 100% { transform: rotate(-8deg); } 50% { transform: translateY(-2vh) rotate(8deg); } }
+@keyframes popin { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+.lobby-msg { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 92vw;
+  background: var(--glass); border-radius: 999px; padding: .4rem 1.4rem; text-align: center;
+  font-size: clamp(1.1rem, 2.4vw, 2rem); font-weight: 800; pointer-events: none; }
+.prizes { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: rgba(0, 0, 0, .55); pointer-events: none; padding-inline: 4vw; }
+.prizes h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.4rem, 7vw, 6rem); color: var(--candy); text-align: center; }
+.prize-row { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; }
+.prize { display: flex; flex-direction: column; align-items: center; gap: .6vh; padding: 2vh 2vw; border-radius: 3vh; background: var(--glass); border: .5vh solid var(--c);
+  min-width: 14vw; animation: popin .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.prize .who { font-size: 12vh; line-height: 1.15; }
+.prize .gift { font-size: 7vh; line-height: 1; }
+.prize .what { font-weight: 800; font-size: clamp(1rem, 2.2vw, 2rem); text-align: center; }
+.start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  text-align: center; pointer-events: auto; padding-inline: 16px; }
+.start button { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; padding: .5rem 2.4rem; background: var(--candy); color: var(--ink); }
+.start p { margin: 0; font-size: clamp(1rem, 2vw, 1.4rem); max-width: 46ch; }
+
+/* ---------- Controller (phone) ---------- */
+.pad { display: flex; flex-direction: column; align-items: center; gap: 1rem; height: 100dvh; box-sizing: border-box; }
+.pad-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.status { font-size: .95rem; display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 1; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
+.dot.ok { background: var(--slime); }
+.small-btn { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: .4rem 1rem; font-size: .95rem; font-weight: 700; flex: none; }
+.who { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; width: 100%; }
+.who h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 2.2rem; color: var(--candy); }
+.whogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(520px, 100%, calc(100dvh - 12rem)); margin-inline: auto; }
+.pick { aspect-ratio: 1; max-width: 100%; background: var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 4.2rem; line-height: 1; }
+.pick span { font-size: 1.3rem; font-weight: 800; color: var(--ink); margin-top: .3rem; }
+.play { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.pad-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 9vw, 3.2rem); line-height: 1.05; color: var(--candy); text-wrap: balance; }
+.bigbtn {
+  position: relative; width: min(80vw, 56dvh); aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 32%), var(--c);
+  font-size: min(34vw, 24dvh); line-height: 1; display: flex; align-items: center; justify-content: center;
+  transition: transform .08s, opacity .2s; touch-action: none;
+}
+.bigbtn.press { transform: scale(.92) translateY(6px); }
+.bigbtn.wait { opacity: .45; }
+.bigbtn.go { animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.btn-label { font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 800; }
+.ripple { position: absolute; inset: 0; border-radius: 50%; border: 6px solid var(--text); animation: ripple .5s ease-out forwards; pointer-events: none; }
+@keyframes ripple { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+@media (orientation: landscape) {
+  .whogrid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(900px, 100%, calc((100dvh - 10rem) * 4 + 3rem)); }
+  .play { flex-direction: row; gap: 4vw; }
+  .play .words { display: flex; flex-direction: column; gap: 1rem; max-width: 40vw; }
+  .bigbtn { width: min(60vw, 70dvh); font-size: min(28vw, 30dvh); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick { font-size: 2.6rem; }
+  .pick span { font-size: 1rem; }
+  .who h2 { font-size: 1.5rem; }
+  .pad-title { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast span, .space.full .face, .bigbtn.go { animation: none !important; }
+  .space .face.bounce, .space .jar span.got, .prize, .ripple { animation-duration: .01s; }
+}
+</style>
+<link rel="stylesheet" href="../shared/kit.css?v=0">
+<link rel="stylesheet" href="theme.css?v=0">
+<style>
+/* this game only */
+:root { --hill: 13vh; }
+</style>
+</head>
+<body>
+{{BACKDROP}}
+<script src="../shared/kit.js?v=0"></script>
+
+<section class="view home" id="home">
+  <div class="cast" aria-hidden="true" id="cast"></div>
+  <h1>{{TITLE}}<span>{{SEASON_NAME}} Party</span></h1>
+  <p>Open this page on the TV and tap Big screen. Then scan the QR code on the TV with each phone.</p>
+  <div class="choices">
+    <button class="choice" id="goScreen"><span class="big">📺</span>Big screen<small>The TV or laptop</small></button>
+    <button class="choice" id="goPad"><span class="big">📱</span>Controller<small>One per player</small></button>
+  </div>
+</section>
+
+<section class="view screen" id="screen" hidden>
+  <div class="topbar">
+    <div class="brand">{{TITLE}}</div>
+    <div class="hint" id="hint">Open this link on a phone and tap Controller</div>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+<div class="lobby-msg" id="lobbyMsg" hidden></div>
+<div class="prizes" id="prizes" hidden>
+  <h2>Everyone wins a prize!</h2>
+  <div class="prize-row" id="prizeRow"></div>
+</div>
+<div class="start" id="start" hidden>
+  <button id="startBtn">Start!</button>
+  <p>Starting turns the sound on. Without phones: press 1–4 to play as a player, and Space to start.</p>
+</div>
+
+<section class="view pad" id="pad" hidden>
+  <div class="pad-top">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
+    <button class="small-btn" id="swap" hidden>Change</button>
+  </div>
+  <div class="who" id="who">
+    <h2>Who are you?</h2>
+    <div class="whogrid" id="whogrid"></div>
+  </div>
+  <div class="play" id="play" hidden>
+    <div class="words">
+      <h2 class="pad-title" id="padTitle">Ready?</h2>
+      <div class="btn-label" id="btnLabel">Tap to start!</div>
+    </div>
+    <button class="bigbtn" id="bigbtn" aria-label="Tap"></button>
+  </div>
+</section>
+
+<script src="../shared/vendor/peerjs.min.js?v=0"></script>
+<script src="../shared/vendor/qrcode.js?v=0"></script>
+<script src="theme.js?v=0"></script>
+<script src="../shared/net.js?v=0"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const GAME = "{{ID}}";                       // must match the file name and an entry in SEASON.games
+  const PLAYERS = SEASON.players;              // the season's cast, from theme.js
+  const okPlayer = (p) => Number.isInteger(p) && p >= 0 && p < PLAYERS.length;
+  const GOAL = 10;                              // everyone fills the same size jar: equal treats
+  const TREAT = "⭐";
+  const PRIZES = ["🎁", "🍪", "🧸", "🍭"];      // everyone gets one
+
+  // ---------- Audio and voice ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = KIT.ctx(); } catch (e) { ac = null; } }
+    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  const PITCH = [1, 1.25, 1.5, 0.85];          // each player has their own voice
+  const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1), vol);
+  function speak(text) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      s.cancel();
+      const v = SEASON.voice || {};
+      const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.pitch = v.pitch || 1.3; u.rate = v.rate || 1.05;
+      s.speak(u);
+    } catch (e) {}
+  }
+
+  PLAYERS.forEach((p) => { const s = document.createElement("span"); s.textContent = p.face; $("cast").appendChild(s); });
+
+  // ---------- Home ----------
+  $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
+  $("goPad").onclick = () => { $("home").hidden = true; startPad(Net.codeFromUrl()); };
+  if (Net.codeFromUrl()) { $("home").hidden = true; startPad(Net.codeFromUrl()); }
+  else if (Net.tvFromUrl()) { $("home").hidden = true; startScreen(); }
+
+  // =====================================================================
+  // BIG SCREEN
+  // =====================================================================
+  function startScreen() {
+    document.body.classList.add("on-screen");
+    Net.tvMenuButton();
+    $("screen").hidden = false; $("start").hidden = false;
+    const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, stars: 0, el: null }));
+    let phase = "lobby", started = false, playersKey = "", layoutKey = "";
+
+    const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
+
+    // each player's own space. Build with DOM calls: names are data, never HTML.
+    function layout() {
+      const list = present(), key = list.map((x) => x.i).join(",");
+      if (key === layoutKey) return;
+      layoutKey = key;
+      const stage = $("stage"); stage.textContent = "";
+      for (const x of list) {
+        const d = document.createElement("div"); d.className = "space"; d.style.setProperty("--c", x.pl.color);
+        const face = document.createElement("div"); face.className = "face"; face.textContent = x.pl.face;
+        const name = document.createElement("div"); name.className = "name"; name.textContent = x.pl.name;
+        const jar = document.createElement("div"); jar.className = "jar";
+        for (let k = 0; k < GOAL; k++) { const s = document.createElement("span"); s.textContent = TREAT; jar.appendChild(s); }
+        d.append(face, name, jar); stage.appendChild(d);
+        x.el = d; draw(x);
+      }
+    }
+    function draw(x) {
+      if (!x.el) return;
+      [...x.el.querySelector(".jar").children].forEach((s, k) => s.classList.toggle("got", k < x.stars));
+      x.el.classList.toggle("full", x.stars >= GOAL);
+    }
+    function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+    const link = connectScreen({
+      onAct: (p, a) => handleAct(p, a),
+      onPlayers: (set) => {
+        const key = [...set].sort().join(",");
+        if (key === playersKey) return;
+        playersKey = key;
+        P.forEach((x) => { x.here = set.has(x.i); });
+        layout(); lobbyMessage(); share();
+      },
+    });
+    function share() {
+      const stars = {};
+      P.forEach((x) => { stars[x.i] = x.stars; });
+      link.share({ phase, stars, goal: GOAL });
+    }
+    function lobbyMessage() {
+      const m = $("lobbyMsg");
+      if (!started || phase === "play") { m.hidden = true; return; }
+      m.hidden = false;
+      m.textContent = phase === "done" ? "Tap a phone to play again!" : "Tap the big button on a phone to start!";
+    }
+
+    // ----- playing -----
+    function tap(x) {
+      if (phase !== "play" || x.stars >= GOAL) return;
+      x.stars++;
+      draw(x); restart(x.el && x.el.querySelector(".face"), "bounce"); boing(x.i);
+      if (x.stars === GOAL) { KIT.sparkle(.2, 6); speak(`${x.pl.name} did it!`); }
+      share();
+      if (present().every((y) => y.stars >= GOAL)) setTimeout(prizeTime, 900);
+    }
+    function prizeTime() {
+      if (phase !== "play") return;
+      phase = "done";
+      const row = $("prizeRow"); row.textContent = "";
+      present().forEach((x, k) => {                      // everyone gets a prize
+        const d = document.createElement("div"); d.className = "prize"; d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
+        const who = document.createElement("div"); who.className = "who"; who.textContent = x.pl.face;
+        const gift = document.createElement("div"); gift.className = "gift"; gift.textContent = PRIZES[x.i % PRIZES.length];
+        const what = document.createElement("div"); what.className = "what"; what.textContent = x.pl.name;
+        d.append(who, gift, what); row.appendChild(d);
+      });
+      $("prizes").hidden = false;
+      KIT.bellFanfare ? KIT.bellFanfare() : KIT.fanfare([523, 659, 784, 1047]);
+      speak("Everyone wins a prize!");
+      lobbyMessage(); share();
+    }
+    function begin() {
+      if (!started || phase === "play") return;
+      P.forEach((x) => { x.stars = 0; draw(x); });
+      $("prizes").hidden = true;
+      phase = "play"; lobbyMessage(); share();
+      KIT.jingle ? KIT.jingle() : KIT.sparkle();
+    }
+
+    // Phones' messages: check every field against fixed lists before using it.
+    function handleAct(p, a) {
+      const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (a.a === "tap") tap(x);
+      else if (a.a === "start") begin();
+    }
+
+    // local play (no phones)
+    window.addEventListener("keydown", (e) => {
+      if (!started) return;
+      if (["1", "2", "3", "4"].includes(e.key)) { const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); } tap(x); }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
+    });
+    // The TV start must never wait on fullscreen or wake lock: some TV browsers leave them hanging.
+    $("startBtn").onclick = () => {
+      audio(); $("start").hidden = true; started = true; boing(0);
+      lobbyMessage(); share();
+      try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    };
+    layout(); share();
+  }
+
+  // =====================================================================
+  // CONTROLLER
+  // =====================================================================
+  function startPad(code) {
+    if (!code) { Net.askCode((c) => startPad(c)); return; }
+    $("pad").hidden = false; document.body.classList.add("on-pad");
+    const KEY = `${SEASON.id}-${GAME}-player`;
+    let me = -1, last = null;
+    try { const s = localStorage.getItem(KEY); if (s !== null && okPlayer(Number(s))) me = Number(s); } catch (e) {}
+    const link = connectPad(code, { onState });
+    const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
+
+    PLAYERS.forEach((pl, i) => {
+      const b = document.createElement("button");
+      b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
+      b.textContent = pl.face;
+      const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
+      b.onclick = () => { audio(); boing(i, .25); choose(i); };
+      $("whogrid").appendChild(b);
+    });
+    function choose(i) {
+      me = i;
+      try { localStorage.setItem(KEY, String(i)); } catch (e) {}
+      link.setMe(i);
+      const pl = PLAYERS[i], btn = $("bigbtn");
+      btn.textContent = pl.face; btn.style.setProperty("--c", pl.color);
+      $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
+      render();
+    }
+    function showWho() { $("who").hidden = false; $("play").hidden = true; $("swap").hidden = true; }
+    $("swap").onclick = () => { audio(); showWho(); };
+
+    // what the big button does right now, from the TV's latest state
+    function mode() {
+      if (!last) return { kind: "wait", title: "Looking for the TV…", label: "" };
+      const mine = last.stars ? Number(last.stars[me]) || 0 : 0, goal = Number(last.goal) || GOAL;
+      if (last.phase === "play") return mine >= goal ? { kind: "wait", title: "You did it! 🎉", label: "Cheer the others on!" }
+                                                     : { kind: "tap", title: "Tap tap tap!", label: `${mine} of ${goal}` };
+      if (last.phase === "done") return { kind: "start", title: "Everyone wins! 🎁", label: "Tap to play again!" };
+      return { kind: "start", title: "Ready?", label: "Tap to start!" };
+    }
+    function render() {
+      if (me < 0) return;
+      const m = mode(), btn = $("bigbtn");
+      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      btn.classList.toggle("wait", m.kind === "wait");
+      btn.classList.toggle("go", m.kind === "start");
+    }
+    function onState(st) { if (!st || typeof st !== "object") return; last = st; render(); }
+
+    const btn = $("bigbtn");
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      const m = mode();
+      if (m.kind === "wait") return;
+      act({ a: m.kind === "tap" ? "tap" : "start" });
+      if (m.kind === "tap") boing(me, .14);
+      try { navigator.vibrate && navigator.vibrate(25); } catch (err) {}
+      btn.classList.add("press");
+      const r = document.createElement("span"); r.className = "ripple"; btn.appendChild(r);
+      setTimeout(() => r.remove(), 520);
+    });
+    const up = () => btn.classList.remove("press");
+    btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
+
+    if (me >= 0) choose(me); else showWho();
+  }
+
+  // ---------- connection START ----------
+  // Same in every game: the TV broadcasts {t:"state", …}; phones send {t:"hello", p} and {t:"act", p, a:…}.
+  function connectScreen({ onAct, onPlayers }) {
+    let net = null, last = null;
+    const who = new Map();
+    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); };
+    $("hint").textContent = "Getting ready for phones…";
+    net = Net.host(GAME, {
+      onReady: (code) => { Net.joinCard(code); $("hint").hidden = true; },
+      onJoin: (c) => { who.set(c, -1); update(); if (last) net.send(c, last); },
+      onLeave: (c) => { who.delete(c); update(); },
+      onMessage: (m, c) => {
+        const p = Number(m.p); if (!okPlayer(p)) return;
+        if (who.get(c) !== p) { who.set(c, p); update(); }
+        if (m.t === "act") onAct(p, m);
+      },
+      onProblem: () => { $("hint").hidden = false; $("hint").textContent = "Phones can't connect right now. Check the internet connection and reload."; },
+    });
+    return { share(state) { last = { t: "state", ...state }; if (net) net.broadcast(last); } };
+  }
+  function connectPad(code, { onState }) {
+    let me = -1, link = null;
+    link = Net.join(GAME, code, {
+      onStatus: (s) => {
+        const ok = s === "open";
+        $("dot").classList.toggle("ok", ok);
+        $("statusText").textContent = ok ? "Connected" : s === "notfound" ? `Looking for game ${code}…` : "Connecting to the TV…";
+        if (ok && me >= 0) link.send({ t: "hello", p: me });
+      },
+      onMessage: (m) => { if (m.t === "state") onState(m); },
+    });
+    Net.padMenuButton(link);
+    return {
+      act(a) { link.send({ t: "act", ...a }); },
+      setMe(p) { me = p; link.send({ t: "hello", p }); },
+    };
+  }
+  // ---------- connection END ----------
+})();
+</script>
+</body>
+</html>
