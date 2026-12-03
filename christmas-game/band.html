@@ -64,24 +64,31 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   background: var(--glass); border: .5vh solid var(--c); }
 .space .head { display: flex; align-items: center; gap: 1vw; }
 .space .face { position: relative; font-size: 11vh; line-height: 1.1; }
-.space .face.bounce { animation: bounce .35s ease-out; }
+.space .face.b1 { animation: bounce .35s ease-out; }
+.space .face.b2 { animation: bounce2 .35s ease-out; }
 .space.bow .face { animation: party .6s ease-in-out infinite; }
 .space .inst { font-size: 7vh; line-height: 1; }
 .space .name { font-weight: 800; font-size: clamp(1rem, 2vw, 1.8rem); color: var(--c); }
 /* a Santa hat on every player's head: red, with a white bobble */
 .hat { position: absolute; left: 50%; top: -.3em; width: 0; height: 0; margin-left: -.32em; border-left: .32em solid transparent; border-right: .32em solid transparent;
-  border-bottom: .5em solid #e63946; transition: opacity .2s; }
-.hat::before { content: ""; position: absolute; left: -.42em; top: .42em; width: .84em; height: .16em; border-radius: .1em; background: #fff; }
-.hat::after { content: ""; position: absolute; left: -.08em; top: -.58em; width: .16em; height: .16em; border-radius: 50%; background: #fff; }
+  border-bottom: .5em solid var(--candy); transition: opacity .2s; }
+.hat::before { content: ""; position: absolute; left: -.42em; top: .42em; width: .84em; height: .16em; border-radius: .1em; background: var(--paper); }
+.hat::after { content: ""; position: absolute; left: -.08em; top: -.58em; width: .16em; height: .16em; border-radius: 50%; background: var(--paper); }
 .hat.gone { opacity: 0; }
 /* the lane: notes slide down one moving track (a single transform) to the line */
 .lane { contain: layout paint; position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background: rgba(0, 0, 0, .25); }
-.lane .track { position: absolute; left: 0; right: 0; bottom: 8vh; height: 0; will-change: transform; }
+/* the notes scroll on the compositor: one linear animation per song, no per-frame script on a weak TV */
+.lane .track { position: absolute; left: 0; right: 0; bottom: 8vh; height: 0; will-change: transform; transform: translateY(var(--from)); }
+.lane .track.run { animation: scroll var(--dur) linear forwards; }
+@keyframes scroll { from { transform: translateY(var(--from)); } to { transform: translateY(var(--to)); } }
 .lane .line { position: absolute; left: 3%; right: 3%; bottom: 8vh; height: .8vh; border-radius: 1vh; background: var(--c); opacity: .85; }
 .note { position: absolute; width: 5.4vh; height: 5.4vh; margin: -2.7vh 0 0 -2.7vh; border-radius: 50%; background: var(--c); border: .5vh solid var(--text); box-sizing: border-box; }
 .note.got { opacity: .15; }
-.spark { position: absolute; bottom: 8vh; margin-left: -2vh; font-size: 4vh; line-height: 1; pointer-events: none; animation: rise .9s ease-out forwards; }
+.spark { position: absolute; bottom: 8vh; margin-left: -2vh; font-size: 4vh; line-height: 1; pointer-events: none; opacity: 0; }
+.spark.s1 { animation: rise .9s ease-out forwards; }
+.spark.s2 { animation: rise2 .9s ease-out forwards; }
 @keyframes rise { from { transform: translate(0, 0) scale(.6); opacity: 1; } to { transform: translate(var(--dx, 0), -14vh) scale(1.2); opacity: 0; } }
+@keyframes rise2 { from { transform: translate(0, 0) scale(.6); opacity: 1; } to { transform: translate(var(--dx, 0), -14vh) scale(1.2); opacity: 0; } }
 .robin { position: fixed; z-index: 4; left: 0; top: 0; font-size: 9vh; line-height: 1; pointer-events: none; transform: translate(-20vw, -20vh); transition: transform 1.2s ease-in-out; }
 .robin .hat { top: -.1em; left: auto; right: -.3em; margin: 0; transform: scale(.7); }
 .robin:not(.holding) .hat { opacity: 0; }
@@ -89,6 +96,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 @keyframes fly { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
 .drum { position: fixed; z-index: 4; left: 50%; bottom: 8vh; margin-left: -6vh; font-size: 12vh; line-height: 1; pointer-events: none; animation: popin .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4vh) rotate(-8deg); } }
+@keyframes bounce2 { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-4vh) rotate(-8deg); } }
 @keyframes party { 0%, 100% { transform: rotate(-8deg); } 50% { transform: translateY(-2vh) rotate(8deg); } }
 @keyframes popin { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 .lobby-msg { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 92vw;
@@ -150,7 +158,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cast span, .space.bow .face, .bigbtn.go { animation: none !important; }
-  .space .face.bounce, .spark, .pants, .drum, .prize, .ripple { animation-duration: .01s; }
+  .space .face.b1, .space .face.b2, .spark.s1, .spark.s2, .pants, .drum, .prize, .ripple { animation-duration: .01s; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=861226d5">
@@ -238,7 +246,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const NOTES = [];
   { let beat = 0; for (const m of SONG.matchAll(/([CDEFG])([\d.]+)/g)) { NOTES.push({ t: beat * BEAT, f: FREQ[m[1]], x: "CDEFG".indexOf(m[1]) }); beat += Number(m[2]); } }
   const LAST = NOTES[NOTES.length - 1].t, END = LAST + 2.2;
-  const AHEAD = 3.6, BEHIND = 0.9;            // seconds of notes kept on the lane, above and below the line
+  const AHEAD = 5, BEHIND = 1;            // seconds of notes kept on the lane, above and below the line
   const WINDOW = 0.3;                           // generous: the TV judges, and phones can be a little late
 
   // ---------- Audio and voice ----------
@@ -281,9 +289,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
-    const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, el: null, lane: null, track: null, hat: null, notes: [], got: new Set(), sparks: 0 }));
+    const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, el: null, lane: null, track: null, hat: null, face: null, notes: [], got: new Set() }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "";
-    let t0 = 0, raf = 0, sched = 0, schedTimer = 0, robinStage = 0, victim = null, timers = [];
+    let t0 = 0, sched = 0, schedTimer = 0, robinStage = 0, victim = null, timers = [];
 
     const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
     const songT = () => (performance.now() - t0) / 1000 * FAST - LEAD;
@@ -305,13 +313,30 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         const name = document.createElement("div"); name.className = "name"; name.textContent = x.pl.name;
         const lane = document.createElement("div"); lane.className = "lane";
         const line = document.createElement("div"); line.className = "line";
-        const track = document.createElement("div"); track.className = "track";
+        const track = newTrack();
         x.notes = []; x.lo = 0; x.hi = 0;
+        // the sparkle pool: made once, so a tap never adds or removes elements (cheap on a weak TV)
+        const pool = (glyph, n) => Array.from({ length: n }, (_, k) => {
+          const e = document.createElement("span"); e.className = "spark"; e.textContent = glyph;
+          e.style.left = `${22 + ((k * 37) % 56)}%`; e.style.setProperty("--dx", `${((k * 53) % 11) - 5}vh`);
+          lane.appendChild(e); return e;
+        });
         lane.append(line, track);
         d.append(head, name, lane); stage.appendChild(d);
-        Object.assign(x, { el: d, lane, track, hat, got: new Set(), sparks: 0 });
-        place(x, -1);
+        Object.assign(x, { el: d, lane, track, hat, face, stars: pool("✨", 6), notesFx: pool("🎵", 3), si: 0, ni: 0 });
+        place(x, phase === "play" ? songT() : -1);
       }
+      // a phone joining or dropping mid-song rebuilds the lanes: keep the robin's stolen hat stolen
+      if (victim && !(victim.el && victim.el.isConnected)) victim = pickVictim();
+      if (victim && (robinStage === 2 || robinStage === 3)) victim.hat.classList.add("gone");
+    }
+    // a lane's moving track: still in the lobby, scrolling from the count-in to the end while a song plays
+    function newTrack() {
+      const tr = document.createElement("div"); tr.className = "track";
+      tr.style.setProperty("--from", `${-LEAD * PPS}vh`); tr.style.setProperty("--to", `${END * PPS}vh`);
+      tr.style.setProperty("--dur", `${(LEAD + END) / FAST}s`);
+      if (phase === "play") { tr.classList.add("run"); tr.style.animationDelay = `${-(performance.now() - t0) / 1000}s`; }
+      return tr;
     }
     // only the notes near the line are in the page, so each lane's moving layer stays small (the TV may be weak)
     function place(x, t) {
@@ -322,18 +347,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         x.track.appendChild(e); x.notes[x.hi++] = e;
       }
       while (x.lo < x.hi && NOTES[x.lo].t < t - BEHIND) { x.notes[x.lo].remove(); x.notes[x.lo++] = null; }
-      x.track.style.transform = `translateY(${(t * PPS).toFixed(2)}vh)`;
     }
-    function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+    // restart a CSS animation by swapping between two identical keyframes: no forced layout (reading offsetWidth)
+    function replay(el, a, b) { if (!el) return; const on = el.classList.contains(a); el.classList.toggle(a, !on); el.classList.toggle(b, on); }
     function sparkle(x, big) {
-      if (!x.lane || x.sparks > 14) return;
-      const n = big ? 3 : 1;
-      for (let k = 0; k < n; k++) {
-        const e = document.createElement("span"); e.className = "spark"; e.textContent = big ? "✨" : "🎵";
-        e.style.left = `${30 + Math.random() * 40}%`; e.style.setProperty("--dx", `${(Math.random() - 0.5) * 10}vh`);
-        x.lane.appendChild(e); x.sparks++;
-        setTimeout(() => { e.remove(); x.sparks--; }, 1000);
-      }
+      if (!x.lane) return;
+      if (big) for (let k = 0; k < 3; k++) { replay(x.stars[x.si], "s1", "s2"); x.si = (x.si + 1) % x.stars.length; }
+      else { replay(x.notesFx[x.ni], "s1", "s2"); x.ni = (x.ni + 1) % x.notesFx.length; }
     }
 
     const link = connectScreen({
@@ -362,27 +382,26 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const now = performance.now();
       if (now - (x.last || 0) < 140) return;           // a bashing finger plays a lively run, not a wall of sound
       x.last = now;
-      const tt = songT() - 0.08;                       // a little allowance for the trip from the phone
+      const tt = songT() - 0.08 * FAST;                // a little allowance for the trip from the phone
       let best = 0;
       for (let i = 1; i < NOTES.length; i++) if (Math.abs(NOTES[i].t - tt) < Math.abs(NOTES[best].t - tt)) best = i;
-      const n = NOTES[best], onBeat = Math.abs(n.t - tt) <= WINDOW && !x.got.has(best);
+      const n = NOTES[best], onBeat = Math.abs(n.t - tt) <= WINDOW * FAST && !x.got.has(best);   // song time runs FAST× in tests
       voice(x.i, n.f, onBeat);
-      restart(x.el && x.el.querySelector(".face"), "bounce");
+      replay(x.face, "b1", "b2");
       if (onBeat) { x.got.add(best); const e = x.notes[best]; if (e) e.classList.add("got"); }
       sparkle(x, onBeat);
     }
-    function frame() {
-      raf = 0;
+    // every 150 ms while a song plays: the music box, notes coming and going, the robin, and the end
+    function tick() {
       if (phase !== "play") return;
       const t = songT();
+      schedule(t);
       for (const x of present()) place(x, t);
       robin(t);
-      if (t >= END) { finale(); return; }
-      raf = requestAnimationFrame(frame);
+      if (t >= END) finale();
     }
     // a quiet music-box tune underneath, scheduled a little ahead, so the song is always there
-    function schedule() {
-      const t = songT();
+    function schedule(t) {
       while (sched < NOTES.length && NOTES[sched].t < t + 0.8) {
         const n = NOTES[sched++];
         if (n.t >= t - 0.05) KIT.bell(n.f, 0.05, 0.6, Math.max(0, (n.t - t) / FAST));
@@ -393,7 +412,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     const robinEl = $("robin");
     function flyTo(x, y) { robinEl.style.transitionDuration = `${1.2 / FAST}s`; robinEl.style.transform = `translate(${x}px, ${y}px)`; }
     function toVictim() {
-      const r = victim.el.querySelector(".face").getBoundingClientRect();
+      const r = victim.face.getBoundingClientRect();
       flyTo(r.left + r.width * 0.5 - 20, r.top - 10);
     }
     function robin(t) {
@@ -412,12 +431,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       robinStage = 0; robinEl.classList.remove("holding"); robinEl.style.transitionDuration = "0s";
       robinEl.style.transform = "translate(-20vw, -20vh)";
       P.forEach((x) => x.hat && x.hat.classList.remove("gone"));
-      const list = present(); victim = list.find((x) => x.i === 3) || list[list.length - 1];   // the "Ho ho ho!" player
+      victim = pickVictim();
     }
+    function pickVictim() { const list = present(); return list.find((x) => x.i === 3) || list[list.length - 1]; }   // the "Ho ho ho!" player
 
     function finale() {
       if (phase !== "play") return;
-      phase = "done"; cancelAnimationFrame(raf); clearInterval(schedTimer);
+      phase = "done"; clearInterval(schedTimer);
       P.forEach((x) => x.hat && x.hat.classList.remove("gone")); robinEl.classList.remove("holding");
       present().forEach((x) => x.el && x.el.classList.add("bow"));        // everyone takes a bow together
       KIT.bellFanfare([784, 988, 1175, 1568]);
@@ -451,13 +471,16 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (!started || phase === "play") return;
       timers.forEach(clearTimeout); timers = [];
       $("prizes").hidden = true;
-      P.forEach((x) => { x.got = new Set(); (x.track || { textContent: "" }).textContent = ""; x.notes = []; x.lo = x.hi = 0; x.el && x.el.classList.remove("bow"); });
-      resetRobin();
       phase = "play"; t0 = performance.now(); sched = 0;
+      P.forEach((x) => {                               // a fresh track starts the scroll from the top (no forced layout)
+        x.got = new Set(); x.notes = []; x.lo = x.hi = 0;
+        if (x.track) { const tr = newTrack(); x.track.replaceWith(tr); x.track = tr; }
+        if (x.el) x.el.classList.remove("bow");
+      });
+      resetRobin();
       lobbyMessage(); share();
       speak("Here comes the band!");
-      schedTimer = setInterval(schedule, 150); schedule();
-      cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+      clearInterval(schedTimer); schedTimer = setInterval(tick, 150); tick();
     }
 
     // Phones' messages: check every field against fixed lists before using it.

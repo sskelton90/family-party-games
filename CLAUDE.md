@@ -198,7 +198,8 @@ SCREENSHOTS=docs/screenshots npm test -- cracker   # save tv.png / phone0.png / 
 - **What to check:** what the TV did, from its state broadcasts and what's on screen, not just that the phone sent something.
 
 **Speed check:** add one `speedTest({ season, game, before, drive })` line in `tests/speed/tv-speed.spec.mjs`. `drive` should recreate the game's busiest moment.
-- Reference numbers on this machine at 5x: Halloween games 20–29 fps, menus 37–50.
+- Reference numbers on this machine at 5x: Halloween games 39–60 fps, Cracker Pull 50–52, Jingle Band 34–35, menus 52–60.
+- The speed check runs without Playwright tracing (`trace: "off"` in its project). With tracing on, Playwright snapshotted the whole TV page for every relayed phone message, and that halved the numbers.
 - These are headless with no GPU, so compare games against each other rather than treating them as absolute.
 
 **Running Playwright in a sandbox with no sudo:** Chromium needs `libnss3`, `libnspr4` and `libasound2`.
