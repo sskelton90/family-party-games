@@ -146,7 +146,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
    - the 🎮 and ← Games buttons
    - the connection block
    - keyboard play on the TV (1–4 for players, Space to start)
-3. Write the test (below), then run `npm test -- cracker`, `npm run test:speed -- -g cracker` and `npm run check`.
+3. Write the test (below), then run `npm test -- cracker`, `npm run test:speed:changed` and `npm run check`.
 4. Try it locally: `npm run serve -- --fake-peer`, then open `http://localhost:8123/christmas-game/cracker.html?tv=1` in one tab, and `…?join=CODE` in two more.
 
 ### Checklist for every game
@@ -172,6 +172,7 @@ npm test                  # every game (TV + 2 phones each) and site test
 npm test -- cracker       # one game
 npm run test:speed        # TV frame rate at 5x CPU throttle (report-only; fails below 15 fps)
 npm run test:speed -- -g cracker   # one game (all speed checks share one file, so use -g)
+npm run test:speed:changed         # only the pages changed since main (what pull requests run)
 npm run check             # ?v= stamps up to date + motion rule
 npm run test:visual -- --update-snapshots   # record page screenshots before a big refactor…
 npm run test:visual                         # …and compare after (not in CI; fonts differ per machine)
@@ -215,7 +216,7 @@ To work on issue #N:
 1. Read the issue: `gh issue view N --comments`.
 2. Create a branch named after it from an up-to-date `main`: `git checkout -b N-short-name` (for example `12-cracker-pull`).
 3. Build it with `npm run new-game`, then this file's rules and checklist.
-4. Test it: `npm test`, `npm run test:speed -- -g <id>` and `npm run check` must all pass.
+4. Test it: `npm test`, `npm run test:speed:changed` and `npm run check` must all pass.
 5. Add screenshots of the TV and a phone:
    - Save them: `SCREENSHOTS=docs/screenshots npm test -- <id>`, then commit `docs/screenshots/<season>/<id>/`.
    - In the PR, link them with the commit SHA so the links survive branch deletion: `https://github.com/sskelton90/family-party-games/raw/<sha>/docs/screenshots/…/tv.png`.
@@ -227,6 +228,8 @@ To work on issue #N:
 
 ## Deploying
 - `.github/workflows/ci.yml` runs the checks, the e2e tests and the speed report on every pull request.
+  Pull requests measure only the pages they change (`tools/speed-changed.mjs`; everything if a shared file changed).
+  `main` measures every page.
 - `.github/workflows/deploy.yml` runs the same tests on `main`, then publishes only the site files to Pages.
 - Pages must be set to **Source: GitHub Actions** (Settings → Pages).
 - Pushing workflow files needs a token with `workflow` scope (`gh auth refresh -s workflow`).

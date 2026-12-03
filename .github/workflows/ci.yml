@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }    # the speed check compares a pull request with its base branch
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
@@ -19,8 +20,15 @@ jobs:
         run: npm run check
       - name: Games and site (TV + phones)
         run: npm test
+      # Pull requests measure only the pages they change (every page if a shared file changed);
+      # main, before deploying, and manual runs measure every page.
       - name: TV speed at 5x CPU throttle (report only)
-        run: npm run test:speed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then node tools/speed-changed.mjs --base "origin/$BASE"
+          else npm run test:speed; fi
         continue-on-error: true
       - uses: actions/upload-artifact@v5
         if: always()

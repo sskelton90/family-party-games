@@ -5,6 +5,7 @@
   "scripts": {
     "test": "playwright test --project=e2e",
     "test:speed": "playwright test --project=tv-speed --workers=1",
+    "test:speed:changed": "node tools/speed-changed.mjs",
     "test:all": "playwright test",
     "serve": "node tools/serve.mjs",
     "stamp": "node tools/stamp.mjs",
