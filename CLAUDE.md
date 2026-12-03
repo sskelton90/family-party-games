@@ -230,6 +230,7 @@ To work on issue #N:
 - `.github/workflows/ci.yml` runs the checks, the e2e tests and the speed report on every pull request.
   Pull requests measure only the pages they change (`tools/speed-changed.mjs`; everything if a shared file changed).
   `main` measures every page.
+- The tests run inside Playwright's container image (`mcr.microsoft.com/playwright:v1.49.1-noble`), which already has Chromium and its libraries. Its tag must match `@playwright/test` in `package.json`: update both together.
 - `.github/workflows/deploy.yml` runs the same tests on `main`, then publishes only the site files to Pages.
 - Pages must be set to **Source: GitHub Actions** (Settings → Pages).
 - Pushing workflow files needs a token with `workflow` scope (`gh auth refresh -s workflow`).
