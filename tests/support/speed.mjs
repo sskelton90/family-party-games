@@ -32,7 +32,7 @@ export function speedTest({ season, game, phones: count = 2, seconds = 8, minFps
     test.setTimeout(120_000);
     // the TV and each phone get their own browser context, i.e. their own process, like real devices
     const bridge = makeBridge(), contexts = [];
-    const fresh = async () => { const c = await newPartyContext(browser, { bridge }); contexts.push(c); return c; };
+    const fresh = async () => { const c = await newPartyContext(browser, { bridge, calm: false }); contexts.push(c); return c; };
     const ctx = await fresh();
     try {
       let tv, phones = [];

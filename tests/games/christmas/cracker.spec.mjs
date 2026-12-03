@@ -1,13 +1,12 @@
 // Cracker Pull: pairs pull crackers together (a lone player pulls with the Robin), three crackers
 // each, with a joke per bang, pants in one cracker and Rudolph swiping a hat, then everyone's toys.
-import { test, gameTest, expect, lastState, until, tap, tryTap } from "../../support/party.mjs";
+import { gameTest, expect, lastState, until, tap, tryTap } from "../../support/party.mjs";
 
 const tapAll = async (phones) => { for (const p of phones) await tryTap(p.locator("#bigbtn")); };
 
 gameTest({
-  season: "christmas", game: "cracker",
+  season: "christmas", game: "cracker", speed: 4,                          // fast-forward the bangs, jokes and Rudolph
   async play({ tv, phones }) {
-    test.setTimeout(180_000);                                              // a whole round: three crackers, jokes and Rudolph
     await expect(tv.locator("#stage .pair")).toHaveCount(1);              // two players share one cracker
     await expect(tv.locator("#stage .end")).toHaveCount(2);               // …each at their own end
     await tap(phones[0].locator("#bigbtn"));                               // a phone starts the round
@@ -25,7 +24,7 @@ gameTest({
     let sawThief = false;
     await until("everyone has three toys", async () => (await lastState(phones[0]))?.phase === "done",
       async () => { if ((await lastState(phones[0]))?.lanes?.[0]?.stage === "thief") sawThief = true; await tapAll(phones); },
-      { timeout: 120_000 });
+      { timeout: 60_000 });
     expect(sawThief, "Rudolph took a hat").toBe(true);
     const s = await lastState(phones[0]);
     expect(s.haul[0]).toHaveLength(3); expect(s.haul[1]).toHaveLength(3);  // equal toys
@@ -37,10 +36,9 @@ gameTest({
 });
 
 gameTest({
-  season: "christmas", game: "cracker", phones: 3,
+  season: "christmas", game: "cracker", phones: 3, speed: 4,
   title: "christmas cracker: 3 phones pull two crackers at once, the Robin helps the third player",
   async play({ tv, phones }) {
-    test.setTimeout(180_000);
     await expect(tv.locator("#stage .pair")).toHaveCount(2);              // nobody waits for a turn
     await expect(tv.locator("#stage .end.robin")).toHaveCount(1);         // the Robin holds the other end
     await tap(phones[2].locator("#bigbtn"));
@@ -49,7 +47,7 @@ gameTest({
     await until("the Robin's cracker bangs", async () => (await lastState(phones[2]))?.lanes?.[1]?.n >= 1,
       () => tryTap(phones[2].locator("#bigbtn")), { timeout: 30_000 });
     await until("everyone has three toys", async () => (await lastState(phones[0]))?.phase === "done",
-      () => tapAll(phones), { timeout: 120_000 });
+      () => tapAll(phones), { timeout: 60_000 });
     const s = await lastState(phones[0]);
     for (const p of [0, 1, 2]) expect(s.haul[p]).toHaveLength(3);
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(3);

@@ -73,17 +73,18 @@ test("Christmas and Halloween can't cross-connect", async ({ browser }) => {
   } finally { await ctx.close(); }
 });
 
-test("menu tour: phones pick each Halloween game from the list and everyone follows", async ({ browser }) => {
-  test.setTimeout(180_000);
-  const ctx = await newPartyContext(browser);
-  try {
-    const tv = await ctx.newPage();
-    await tv.addInitScript(() => { if (!sessionStorage.getItem("familyparty-tv-code")) sessionStorage.setItem("familyparty-tv-code", "MENU"); });
-    await tv.goto(SEASONS.halloween.base + "index.html");
-    await expect(tv.locator("#joinCard .jc-code")).toHaveText("MENU");
-    const phones = [await openPhone(ctx, "halloween", "menu", "MENU", 0), await openPhone(ctx, "halloween", "menu", "MENU", 1)];
-    for (const [k, g] of HALLOWEEN.entries()) {
-      await phones[k % 2].locator(`.game[data-game="${g}"]`).click();               // a child picks the next game
+// One test per game, so they run side by side: a phone picks the game from the list, everyone
+// follows, then the other phone's 🎮 takes everyone back to the list.
+for (const [k, g] of HALLOWEEN.entries()) {
+  test(`menu tour: phones pick Halloween ${g} from the list and everyone follows there and back`, async ({ browser }) => {
+    const ctx = await newPartyContext(browser);
+    try {
+      const tv = await ctx.newPage();
+      await tv.addInitScript(() => { if (!sessionStorage.getItem("familyparty-tv-code")) sessionStorage.setItem("familyparty-tv-code", "MENU"); });
+      await tv.goto(SEASONS.halloween.base + "index.html");
+      await expect(tv.locator("#joinCard .jc-code")).toHaveText("MENU");
+      const phones = [await openPhone(ctx, "halloween", "menu", "MENU", 0), await openPhone(ctx, "halloween", "menu", "MENU", 1)];
+      await phones[k % 2].locator(`.game[data-game="${g}"]`).click();               // a child picks the game
       await expect(tv).toHaveURL(new RegExp(`/${g}\\.html\\?tv=1$`));
       for (const p of phones) await expect(p).toHaveURL(new RegExp(`/${g}\\.html\\?join=MENU$`));
       for (const p of phones) await expect(p.locator("#dot")).toHaveClass(/ok/, { timeout: 15_000 });
@@ -91,6 +92,6 @@ test("menu tour: phones pick each Halloween game from the list and everyone foll
       await expect(tv).toHaveURL(/\/index\.html\?tv=1$/);
       for (const p of phones) await expect(p).toHaveURL(/\/index\.html\?join=MENU$/);
       for (const p of phones) await expect(p.locator("#dot")).toHaveClass(/ok/, { timeout: 15_000 });
-    }
-  } finally { await ctx.close(); }
-});
+    } finally { await ctx.close(); }
+  });
+}

@@ -146,7 +146,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
    - the 🎮 and ← Games buttons
    - the connection block
    - keyboard play on the TV (1–4 for players, Space to start)
-3. Write the test (below), then run `npm test -- cracker`, `npm run test:speed -- cracker` and `npm run check`.
+3. Write the test (below), then run `npm test -- cracker`, `npm run test:speed -- -g cracker` and `npm run check`.
 4. Try it locally: `npm run serve -- --fake-peer`, then open `http://localhost:8123/christmas-game/cracker.html?tv=1` in one tab, and `…?join=CODE` in two more.
 
 ### Checklist for every game
@@ -171,6 +171,7 @@ npm ci && npx playwright install --with-deps chromium     # once
 npm test                  # every game (TV + 2 phones each) and site test
 npm test -- cracker       # one game
 npm run test:speed        # TV frame rate at 5x CPU throttle (report-only; fails below 15 fps)
+npm run test:speed -- -g cracker   # one game (all speed checks share one file, so use -g)
 npm run check             # ?v= stamps up to date + motion rule
 npm run test:visual -- --update-snapshots   # record page screenshots before a big refactor…
 npm run test:visual                         # …and compare after (not in CI; fonts differ per machine)
@@ -181,10 +182,12 @@ SCREENSHOTS=docs/screenshots npm test -- cracker   # save tv.png / phone0.png / 
 - `tests/support/fake-peer.js` replaces PeerJS in tests. It links pages over BroadcastChannel, with no internet or WebRTC needed.
 - Every message is logged in `window.__fakePeer`; for example, `lastIn("state")` returns the latest state a page received.
 - `window.__fakePeerLatency = 150` adds network delay. Use it for rhythm games.
+- The tests hold the backdrop (stars, snow, fog, firelight) still, like `body.kit-calm`: without a GPU, drawing it on every page took most of the test time. The speed check keeps it moving.
 - The speed check uses `makeBridge()`, which puts each phone in its own browser process.
 
 **Writing a game test (`tests/games/<season>/<id>.spec.mjs`)**
 - `gameTest({ season, game, play })` opens the TV and two phones, picks players 0 and 1, and taps Start on the TV.
+- `speed: 4` fast-forwards the game's own waits (shows, cut-scenes, helpers). The game must support it: divide its timer delays by `window.__testSpeed` (see Cracker Pull's `FAST`). Use it for games with long shows between taps.
 - Then it calls `play({ tv, phones })`, takes screenshots, and checks that everyone follows 🎮 back to the games list and that no page threw an error.
 - **Helpers:**
   - `tap(locator)` presses a button. Games listen for `pointerdown`, and wobbling buttons never count as "stable" for Playwright's `click()`.
@@ -212,7 +215,7 @@ To work on issue #N:
 1. Read the issue: `gh issue view N --comments`.
 2. Create a branch named after it from an up-to-date `main`: `git checkout -b N-short-name` (for example `12-cracker-pull`).
 3. Build it with `npm run new-game`, then this file's rules and checklist.
-4. Test it: `npm test`, `npm run test:speed -- <id>` and `npm run check` must all pass.
+4. Test it: `npm test`, `npm run test:speed -- -g <id>` and `npm run check` must all pass.
 5. Add screenshots of the TV and a phone:
    - Save them: `SCREENSHOTS=docs/screenshots npm test -- <id>`, then commit `docs/screenshots/<season>/<id>/`.
    - In the PR, link them with the commit SHA so the links survive branch deletion: `https://github.com/sskelton90/family-party-games/raw/<sha>/docs/screenshots/…/tv.png`.

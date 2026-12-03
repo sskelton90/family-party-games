@@ -335,6 +335,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const CRACKERS = 3;                           // everyone pulls the same number of crackers: equal toys
   const GOAL = 14;                              // pulls to bang a cracker (both ends' taps add together)
   const THIEF_TAPS = 4;                         // taps to walk Rudolph back with the hat
+  // tests set window.__testSpeed (party.mjs) to fast-forward the game's own waits; real play is 1
+  const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
   const BANG_MS = 6500;                         // bang, hats on, toys out, joke and answer
   const GIFT = "🎁";                            // an empty slot on the toy shelf
   const TOYS = ["🧸", "🪀", "🦆", "🎲", "🚂", "🦖", "🐙", "🪁", "🎈", "🧩", "🐸", "🚀", "🦄", "🐳", "🦕", "🪇"];
@@ -421,7 +423,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // pairs in player order; a player without a partner pulls with the Robin (null)
     function pairs(list) { const out = []; for (let k = 0; k < list.length; k += 2) out.push([list[k], list[k + 1] || null]); return out; }
 
-    function later(lane, fn, ms) { const t = setTimeout(fn, ms); lane.timers.push(t); return t; }
+    function later(lane, fn, ms) { const t = setTimeout(fn, ms / FAST); lane.timers.push(t); return t; }
     function restart(e, cls) { if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
 
     // ----- each pair's lane. Built with DOM calls: names are data, never HTML. -----
@@ -595,7 +597,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function checkAllDone() {
       clearTimeout(prizeTimer);
-      if (phase === "play" && lanes.every((l) => l.stage === "done")) prizeTimer = setTimeout(prizeTime, 1400);
+      if (phase === "play" && lanes.every((l) => l.stage === "done")) prizeTimer = setTimeout(prizeTime, 1400 / FAST);
     }
 
     // ----- "I want my hat back!": Rudolph swipes a paper hat, and taps walk him back -----
@@ -697,7 +699,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (phase !== "play") return;
       lanes.forEach((l) => {
         if (l.who[1] || l.stage !== "pull") { l.robinAcc = 0; return; }
-        l.robinAcc += dt;
+        l.robinAcc += dt * FAST;
         if (l.robinAcc >= (behind(l) ? 650 : 1300)) { l.robinAcc = 0; pull(l, 1, -1); }
       });
     }, 200);
