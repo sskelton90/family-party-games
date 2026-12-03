@@ -7,13 +7,10 @@ gameTest({
     await expect(tv.locator("#stage .space")).toHaveCount(2);            // each player has their own lane
     await tap(phones[0].locator("#bigbtn"));                             // a phone starts the song
     await until("the song starts", async () => (await lastState(phones[0]))?.phase === "play");
-    if (process.env.SCREENSHOTS) {                                       // a picture mid-song for the pull request
-      await until("a few notes are played", async () => (await tv.locator("#stage .note.got").count()) > 3,
-        async () => { for (const p of phones) await tryTap(p.locator("#bigbtn")); }, { timeout: 30_000 });
-      await tv.screenshot({ path: `${process.env.SCREENSHOTS}/christmas/band/tv-playing.png` });
-    }
     await until("a tap lands on the beat", async () => (await tv.locator("#stage .note.got").count()) > 0,
       async () => { for (const p of phones) await tryTap(p.locator("#bigbtn")); }, { timeout: 30_000 });
+    if (process.env.SCREENSHOTS) await tv.screenshot({ path: `${process.env.SCREENSHOTS}/christmas/band/tv-playing.png` });   // a picture mid-song for the pull request
+
     // keep tapping while the tune plays: taps near the beat light up the notes and send sparkles
     await until("the song ends", async () => (await lastState(phones[0]))?.phase === "done",
       async () => { for (const p of phones) await tryTap(p.locator("#bigbtn")); }, { timeout: 60_000 });
