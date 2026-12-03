@@ -32,3 +32,6 @@ speedTest({ season: "halloween", game: "count",
   drive: tapAll("#answers button") });
 speedTest({ season: "halloween", game: "pumpkin", drive: async ({ phones }) => {
   for (const p of phones) await p.locator("#surpriseBtn").click({ timeout: 1000 }).catch(() => {}); } });
+// Christmas
+// Cracker Pull: everyone pulls (two crackers at once: bangs, confetti, toys and Rudolph), and a new round starts when it ends
+speedTest({ season: "christmas", game: "cracker", phones: 4, drive: tapAll("#bigbtn") }); 

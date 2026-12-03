@@ -22,11 +22,21 @@ export function pageUrl(season, game, query = "") {
 }
 
 // Fresh context with the fake PeerJS swapped in. `latency` (ms) delays every message.
-export async function newPartyContext(browser, { latency = 0, bridge = null } = {}) {
+// `speed` fast-forwards a game's own timers (shows, cut-scenes, helpers) for games that read
+// window.__testSpeed; real play always runs at 1.
+// `calm` holds the sky, snow, fog and firelight still, like body.kit-calm. Without a GPU every page
+// draws them in software, and with many tests running at once that used most of the test time.
+// The TV-speed check passes calm: false, because measuring that drawing is its job.
+const CALM_CSS = ".kit-stars i, .kit-fog i, .kit-snow, .kit-snow i, .kit-land::after { animation-play-state: paused !important; }";
+export async function newPartyContext(browser, { latency = 0, bridge = null, speed = 0, calm = true } = {}) {
   const ctx = await browser.newContext();
   if (bridge) await bridge.attach(ctx);
   await ctx.route(/peerjs\.min\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_PEER }));
   if (latency) await ctx.addInitScript((ms) => { window.__fakePeerLatency = ms; }, latency);
+  if (speed) await ctx.addInitScript((x) => { window.__testSpeed = x; }, speed);
+  if (calm) await ctx.addInitScript((css) => {
+    document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); });
+  }, CALM_CSS);
   return ctx;
 }
 
@@ -151,10 +161,10 @@ export async function followMenu({ tv, phones, season, next }) {
 
      gameTest({ season: "christmas", game: "cracker", async play({ tv, phones }) { … } });
 */
-export function gameTest({ season, game, phones: count = 2, latency = 0, title, play }) {
+export function gameTest({ season, game, phones: count = 2, latency = 0, speed = 0, title, play }) {
   test(title || `${season} ${game}: TV + ${count} phones play, then follow the menu`, async ({ browser }, info) => {
     const errors = [];
-    const ctx = await newPartyContext(browser, { latency });
+    const ctx = await newPartyContext(browser, { latency, speed });
     try {
       const { tv, code } = await openTv(ctx, season, game, errors);
       const phones = [];

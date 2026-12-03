@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { cpus } from "node:os";
 
 const PORT = Number(process.env.PORT) || 8123;
 
@@ -7,7 +8,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 3,
+  // Each game test runs a TV and 2–3 phones, all drawing without a GPU. Half the cores, but at most 6:
+  // more than that was no faster on a 20-core machine and made tests time out. CI runners have 4 cores.
+  workers: process.env.CI ? 2 : Math.min(6, Math.max(3, Math.floor(cpus().length / 2))),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   outputDir: "test-results",
