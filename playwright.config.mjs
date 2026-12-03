@@ -24,7 +24,9 @@ export default defineConfig({
   projects: [
     { name: "e2e", testMatch: /tests\/(games|site)\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"] } },
     { name: "visual", testMatch: /tests\/visual\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"] } },
-    { name: "tv-speed", testMatch: /tests\/speed\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"] } },
+    // no Playwright trace here: it snapshots the whole TV page on every relayed phone message, on the throttled CPU,
+    // which measured the test tool rather than the game
+    { name: "tv-speed", testMatch: /tests\/speed\/.*\.spec\.mjs$/, use: { ...devices["Desktop Chrome"], trace: "off" } },
   ],
   webServer: {
     command: `node tools/serve.mjs`,
