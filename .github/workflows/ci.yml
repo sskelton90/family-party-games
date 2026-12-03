@@ -9,13 +9,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Playwright's own image already has Node, Chromium and every library Chromium needs, so nothing
+    # is downloaded from Ubuntu's package servers (a slow mirror once made that take 6 minutes).
+    # The tag must match "@playwright/test" in package.json: update both together.
+    container:
+      image: mcr.microsoft.com/playwright:v1.49.1-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }    # the speed check compares a pull request with its base branch
-      - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - name: Stamps and motion check
         run: npm run check
       - name: Games and site (TV + phones)
