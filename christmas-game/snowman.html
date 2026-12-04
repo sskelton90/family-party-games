@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en" data-season="christmas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=f61fc80b"></script>
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<title>Snowman Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>
+/* Layout: Snowman Builder. Each player builds their own snowman on the TV (same parts for everyone); each phone is a sticker box
+   for its own snowman. Colours come from the season tokens (theme.css), never raw values, so a reskin is a theme swap. */
+:root { --body: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color-scheme: dark; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--text); font-family: var(--body);
+  overflow: hidden; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.sky { position: fixed; inset: 0; z-index: 0; }
+.moon { position: fixed; z-index: 0; top: calc(4vh + env(safe-area-inset-top, 0px)); right: max(5vw, env(safe-area-inset-right, 0px));
+  width: min(14vmin, 140px); aspect-ratio: 1; border-radius: 50%; color: var(--ink);
+  background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
+.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
+.moon::before { left: 32%; } .moon::after { right: 32%; }
+.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
+body.on-pad .moon, body.on-screen .moon { display: none; }
+.view {
+  position: fixed; inset: 0; z-index: 1;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+button { font-family: var(--body); color: inherit; cursor: pointer; }
+button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
+.patdefs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- Home ---------- */
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
+.home h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.8rem, 11vw, 7rem); line-height: .95; color: var(--candy); text-wrap: balance; }
+.home h1 span { display: block; color: var(--slime); font-size: .5em; }
+.home p { margin: 0; max-width: 34ch; font-size: 1.15rem; opacity: .9; }
+.home .mini { width: auto; height: min(34dvh, 280px); max-width: 100%; }
+.choices { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; width: 100%; max-width: 640px; }
+.choice { flex: 1 1 240px; min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  font-size: 1.6rem; font-weight: 800; transition: transform .12s; }
+.choice small { font-size: 1rem; font-weight: 500; }
+.choice .big { font-size: 2.8rem; line-height: 1; }
+.choice:active { transform: scale(.96); }
+
+/* ---------- Snowman drawing ---------- */
+.pk { overflow: visible; --carve: #23232b; }
+.pk .carve { fill: var(--carve); }
+.pk .carve-line { stroke: var(--carve); fill: none; }
+.pk .halo { opacity: 0; transition: opacity .5s; }
+.pk.lit .halo { opacity: 1; }
+.pk .part { transform-box: fill-box; transform-origin: center; }
+.pk .part.drop { animation: drop .55s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes drop { from { transform: translateY(-60px) scale(1.7); opacity: 0; } to { transform: none; opacity: 1; } }
+.pk .pupil { animation: jiggle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes jiggle { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-6px, 2px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-2px, 5px); } }
+.pk .flap { animation: flap .35s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 80% 80%; }
+@keyframes flap { from { transform: rotate(-14deg); } to { transform: rotate(18deg); } }
+
+/* ---------- Big screen ---------- */
+.screen { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; padding-right: min(22vmin, 200px); }
+.brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
+.hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
+.stage { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; display: flex; align-items: flex-end; justify-content: center; gap: 1.5vw;
+  padding-inline: min(13vw, 220px); padding-bottom: calc(var(--hill) - 6vh); }
+.stage.solo { padding-inline: 0; }
+.pk-slot { flex: 1 1 0; min-width: 0; max-width: 34vw; display: flex; flex-direction: column; align-items: center; gap: .5rem; }
+.stage.solo .pk-slot { max-width: none; }
+.pk-slot svg { width: 100%; height: auto; max-height: 64vh; pointer-events: auto; cursor: pointer; }
+.stage.solo .pk-slot svg { max-height: 70vh; }
+.badge { display: flex; align-items: center; gap: .4rem; padding: .1rem 1rem .1rem .5rem; border-radius: 999px; background: var(--glass); border: 3px solid var(--c);
+  font-weight: 800; font-size: clamp(1rem, 2.2vw, 1.9rem); white-space: nowrap; }
+.badge span { font-size: 1.25em; line-height: 1; }
+.sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+.squish { animation: squish .45s ease-out; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes squish { 0% { transform: scale(1, 1); } 30% { transform: scale(1.08, .9); } 60% { transform: scale(.96, 1.05); } 100% { transform: scale(1, 1); } }
+.shiver { animation: shiver .08s linear 14; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes shiver { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-5px) rotate(-1deg); } }
+.dance { animation: dance .5s ease-in-out 8; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes dance { 0%, 100% { transform: rotate(0) translateY(0); } 25% { transform: rotate(-8deg) translateY(-14px); } 75% { transform: rotate(8deg) translateY(-14px); } }
+.rollout { animation: rollout .7s ease-in forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes rollout { to { transform: translateY(-30%) scale(.2) rotate(220deg); opacity: 0; } }
+.rollin { animation: rollin .8s cubic-bezier(.2, 1.2, .4, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes rollin { from { transform: translateY(40%) scale(.2) rotate(-220deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.spark { position: fixed; z-index: 3; pointer-events: none; font-size: clamp(2rem, 5vmin, 4rem); animation: spark 1.6s ease-out forwards; }
+@keyframes spark { from { transform: translate(0, 0) scale(.3); opacity: 0; } 20% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(40deg); opacity: 0; } }
+.toast { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  font-family: var(--display); font-size: clamp(1.4rem, 3.4vw, 3rem); color: var(--ink); background: var(--paper); border: 4px solid var(--ink); border-radius: 999px; padding: 0 .8em; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+.start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  text-align: center; pointer-events: auto; padding-inline: 16px; }
+.start button { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; padding: .5rem 2.4rem; background: var(--candy); color: var(--ink); }
+.start p { margin: 0; font-size: clamp(1rem, 2vw, 1.4rem); max-width: 46ch; }
+
+/* speech bubble, hiding spots and things flying around */
+.speech { position: fixed; z-index: 5; left: 0; top: 0; max-width: min(36vw, 520px); pointer-events: none;
+  background: var(--paper); color: var(--ink); font-family: var(--display); font-size: clamp(1.4rem, 3vw, 2.8rem); line-height: 1.1;
+  padding: .5rem 1.1rem .6rem; border-radius: 28px; border: 4px solid var(--ink); box-shadow: 0 8px 0 rgba(0,0,0,.35); text-wrap: balance; }
+.speech::after { content: ""; position: absolute; }
+.speech.side::after { left: -22px; top: 40%; border: 14px solid transparent; border-right: 22px solid var(--ink); border-left: 0; }
+.speech.above::after { left: 50%; margin-left: -14px; bottom: -22px; border: 14px solid transparent; border-top: 22px solid var(--ink); border-bottom: 0; }
+.speech.pop { animation: speechpop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes speechpop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.prop { position: absolute; padding: 0; border: 0; background: none; pointer-events: auto; line-height: 0; z-index: 0; }
+.prop svg { width: 100%; height: auto; display: block; overflow: visible; }
+#prop-cloud { left: 2vw; top: 14vh; width: min(15vw, 230px); }
+#prop-bush { left: 1vw; bottom: 3vh; width: min(14vw, 230px); }
+#prop-tree { right: 2vw; bottom: 2vh; width: min(10vw, 170px); }
+.rummage { animation: rummage .09s linear 8; transform-origin: 50% 100%; }
+@keyframes rummage { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg) translateY(-3px); } }
+.flyer { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.flyer svg { display: block; overflow: visible; height: auto; }
+
+/* ---------- Controller ---------- */
+.pad { display: flex; flex-direction: column; gap: .8rem; }
+.pad-top { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.me-btn { display: flex; align-items: center; gap: .35rem; border: 3px solid var(--c); background: var(--glass); border-radius: 999px; padding: .2rem .8rem .2rem .4rem; font-size: 1rem; font-weight: 800; flex: none; }
+.me-btn span { font-size: 1.5rem; line-height: 1; }
+.status { font-size: .95rem; display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 1; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
+.dot.ok { background: var(--slime); }
+.small-btn { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: .4rem .9rem; font-size: .95rem; font-weight: 700; flex: none; }
+.who { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+.who h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 2.2rem; color: var(--candy); }
+.whogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; max-width: 520px; margin-inline: auto; }
+.pick { aspect-ratio: 1; max-width: 100%; border-radius: 32px; border: 0; background: var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 4.2rem; line-height: 1; box-shadow: inset 0 -10px 0 rgba(0,0,0,.2); }
+.pick span { font-size: 1.3rem; font-weight: 800; color: var(--ink); margin-top: .3rem; }
+.deco { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .8rem; }
+.tabs { display: grid; grid-template-columns: repeat(7, 1fr); gap: .35rem; }
+.tab { aspect-ratio: 1; max-width: 100%; border-radius: 16px; border: 3px solid transparent; background: var(--glass); font-size: clamp(1.3rem, 6vw, 2rem); line-height: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
+.tab.on { background: var(--candy); border-color: var(--text); }
+.tab { position: relative; }
+.tiles { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; align-content: start; padding: 2px; }
+.tile { border-radius: 24px; border: 4px solid transparent; background: rgba(0,0,0,.25); padding: .3rem; display: flex; flex-direction: column; align-items: center; gap: .1rem; transition: transform .1s; }
+.tile svg { width: 100%; height: auto; aspect-ratio: 1.4; max-width: 100%; overflow: hidden; border-radius: 16px; }
+.tile span { font-weight: 800; font-size: 1.05rem; }
+.tile.on { border-color: var(--slime); background: var(--glass); }
+.tile:active { transform: scale(.94); }
+.actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: .7rem; }
+.act { border: 0; border-radius: 22px; padding: .8rem .5rem; font-size: 1.35rem; font-weight: 800; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
+.act:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.act.surprise { background: var(--glow); }
+.act.light { background: var(--moon); color: var(--ink); }
+/* the rescue screen leaves the top bar (me, status, 🎮) uncovered */
+.event { position: fixed; inset: calc(64px + env(safe-area-inset-top, 0px)) 0 0 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center;
+  background: var(--night);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.event h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 9vw, 3rem); color: var(--candy); line-height: 1.05; text-wrap: balance; }
+.bigpants { width: min(86vw, 380px); max-width: 100%; border-radius: 32px; border: 4px solid var(--candy); background: var(--glass); padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: .5rem; font-size: 1.6rem; font-weight: 800; animation: nudge 1.2s ease-in-out infinite; }
+.bigpants svg { width: 100%; height: auto; overflow: visible; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.spots { display: grid; gap: .8rem; width: 100%; max-width: 420px; }
+.spotbtn { display: flex; align-items: center; gap: 1rem; padding: .6rem 1rem; border-radius: 26px; border: 3px solid var(--glass-line); background: var(--glass); font-size: 1.7rem; font-weight: 800; text-align: left; }
+.spotbtn svg { width: 110px; height: 80px; flex: none; overflow: visible; }
+.spotbtn.tried { opacity: .4; }
+.spotbtn.tried span::after { content: " – not here!"; font-size: .7em; font-weight: 700; }
+.spotbtn:active { transform: scale(.96); }
+/* ---------- Controller sizing: phones, iPads, either way round ---------- */
+.pad { height: 100dvh; }
+.pad, .event { box-sizing: border-box; }
+.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; max-width: 680px; margin-inline: auto; }
+.tab { aspect-ratio: auto; height: clamp(46px, 11vw, 70px); }
+.tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.tile span { font-size: .95rem; line-height: 1.15; }
+@media (orientation: portrait) { .tile svg { aspect-ratio: 1.15; } }
+.whogrid { width: min(520px, 100%, calc((100dvh - 12rem) * 1)); }
+@media (min-width: 600px) and (orientation: portrait) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .actions { max-width: 680px; width: 100%; margin-inline: auto; }
+}
+/* Landscape: tabs down the left, buttons down the right, every option in the middle */
+@media (orientation: landscape) and (min-width: 600px) {
+  .deco { display: grid; grid-template-columns: auto minmax(0, 1fr) clamp(140px, 19vw, 230px); grid-template-rows: minmax(0, 1fr); gap: .8rem; }
+  .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); width: clamp(104px, 20dvh, 160px); max-width: none; margin: 0; min-height: 0; align-content: stretch; }
+  .tab { height: auto; min-height: 0; font-size: clamp(1.2rem, 4.5dvh, 2rem); }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .actions { grid-template-columns: 1fr; grid-template-rows: 1fr 1.4fr; }
+  .act { font-size: clamp(1.1rem, 2.4vw, 1.6rem); }
+  .whogrid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(900px, 100%, calc((100dvh - 10rem) * 4 + 3rem)); max-width: none; }
+  .who h2 { font-size: clamp(1.6rem, 6dvh, 2.4rem); }
+  .spots { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 820px; }
+  .spotbtn { flex-direction: column; text-align: center; gap: .3rem; }
+  .spotbtn svg { width: 100%; height: clamp(60px, 22dvh, 160px); }
+  .bigpants { width: min(420px, 90vw, 90dvh); }
+}
+@media (orientation: landscape) and (min-width: 1000px) {
+  .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Short landscape phones: smaller tile labels so two rows fit */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; }
+  .tile span { font-size: .85rem; }
+  .pick { font-size: 2.6rem; border-radius: 22px; }
+  .pick span { font-size: 1rem; }
+  .event h2 { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sway, .dance, .squish, .shiver, .rummage, .pk .pupil, .pk .flap, .rollout, .rollin, .bigpants { animation: none !important; }
+  .pk .halo { transition-duration: .01s; }
+  .pk .part.drop, .speech.pop { animation-duration: .01s; }
+  .spark { animation-duration: .01s; }
+}
+</style>
+<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<style>
+/* this game only */
+:root { --hill: 15vh; }
+</style>
+</head>
+<body>
+
+<div class="sky"></div>
+<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
+<div class="kit-land" aria-hidden="true"></div>
+<div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
+<div class="moon" aria-hidden="true"><i></i></div>
+<script src="../shared/kit.js?v=6bf5511c"></script>
+<svg class="patdefs" aria-hidden="true"><defs id="patDefs"></defs></svg>
+
+<section class="view home" id="home">
+  <svg class="pk mini" id="homePk" viewBox="0 0 400 600" aria-hidden="true"></svg>
+  <h1>Snowman<span>Builder</span></h1>
+  <p>Open this page on the TV and tap Big screen. Then scan the QR code on the TV with each phone.</p>
+  <div class="choices">
+    <button class="choice" id="goScreen"><span class="big">📺</span>Big screen<small>The TV or laptop</small></button>
+    <button class="choice" id="goPad"><span class="big">📱</span>Controller<small>One per builder</small></button>
+  </div>
+</section>
+
+<section class="view screen" id="screen" hidden>
+  <div class="topbar">
+    <div class="brand">Snowman Builder</div>
+    <div class="hint" id="hint">Open this link on a phone and tap Controller</div>
+  </div>
+  <button class="prop" id="prop-cloud" aria-label="Snowy cloud"></button>
+  <button class="prop" id="prop-bush" aria-label="Holly bush"></button>
+  <button class="prop" id="prop-tree" aria-label="Fir tree"></button>
+  <div class="stage solo" id="stage"></div>
+</section>
+<div class="speech" id="speech" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="start" id="start" hidden>
+  <button id="startBtn">Start!</button>
+  <p>Starting turns the sound on. Without phones: tap a snowman for a surprise, 1–4 add snowmen, Space or L says ta-da, N gives new ones, P puts pants back on, and C, B or T check the cloud, bush or tree.</p>
+</div>
+
+<section class="view pad" id="pad" hidden>
+  <div class="pad-top">
+    <button class="me-btn" id="meBtn" hidden aria-label="Change character"></button>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
+    <button class="small-btn" id="newBtn" hidden>New snowman</button>
+  </div>
+  <div class="who" id="who">
+    <h2>Who are you?</h2>
+    <div class="whogrid" id="whogrid"></div>
+  </div>
+  <div class="deco" id="deco" hidden>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="actions">
+      <button class="act surprise" id="surpriseBtn">🎲 Surprise!</button>
+      <button class="act light" id="lightBtn">🎉 Ta-da!</button>
+    </div>
+  </div>
+</section>
+<div class="event" id="eventPanel" hidden>
+  <h2 id="eventTitle"></h2>
+  <div id="eventBody"></div>
+</div>
+
+<script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
+<script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
+<script src="theme.js?v=bb769d7d"></script>
+<script src="../shared/net.js?v=73903b29"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  const PLAYERS = SEASON.players;                // the season's cast, from theme.js
+  const GAME = "snowman";                        // must match the file name and an entry in SEASON.games
+  const okPlayer = (p) => Number.isInteger(p) && p >= 0 && p < PLAYERS.length;
+
+  // ---------- Snowman parts ----------
+  // The snowman is drawn in a 400 x 600 space: a head (centre 200,172, radius 72), a tummy and a big bottom ball.
+  // Face parts and hats are drawn once in a 400 x 400 "face space" and shrunk onto the head (HEAD_T).
+  const HEAD_T = "translate(200 172) scale(.6) translate(-200 -250)";
+  const onHead = (svg) => `<g transform="${HEAD_T}">${svg}</g>`;
+  const mapView = (v) => { const [x, y, w, h] = v.split(" ").map(Number); return [200 + (x - 200) * .6, 172 + (y - 250) * .6, w * .6, h * .6].map(n => Math.round(n * 10) / 10).join(" "); };
+  const BODY_VIEW = "0 0 400 600";
+  const EL = 150, ER = 250, EY = 205;
+  const two = (f) => f(EL, EY) + f(ER, EY);
+  const googly = (x, y, r = 30) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#222" stroke-width="4"/><circle class="pupil" cx="${x + r * .18}" cy="${y + r * .2}" r="${r * .42}" fill="#222"/>`;
+  const heart = (x, y, s = 1, fill = "#ff4f8b") => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 22 C-30 2 -26 -24 0 -10 C26 -24 30 2 0 22 Z" fill="${fill}" stroke="#b8235a" stroke-width="3"/>`;
+  const star = (x, y, R = 30, r = 13, fill = "#ffd23f", line = "#b88400") => { let p = ""; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; p += `${(x + Math.cos(a) * rr).toFixed(1)},${(y + Math.sin(a) * rr).toFixed(1)} `; } return `<polygon points="${p}" fill="${fill}" stroke="${line}" stroke-width="3"/>`; };
+  const COAL = "#23232b";
+
+  const COLOURS = {
+    snowy:   { name: "Snowy",   body: "#f7fbff", rib: "#a9c0e0" },
+    icy:     { name: "Icy",     body: "#bfe6ff", rib: "#5fa9de" },
+    pink:    { name: "Pink",    body: "#ffc2dd", rib: "#e07fae" },
+    lilac:   { name: "Lilac",   body: "#d8c4ff", rib: "#9b7be0" },
+    mint:    { name: "Mint",    body: "#b9f0cf", rib: "#4fb581" },
+    gold:    { name: "Golden",  body: "#ffe27a", rib: "#d29b00" },
+    ginger:  { name: "Gingerbread", body: "#d9955a", rib: "#935427" },
+    berry:   { name: "Berry",   body: "#ff7b7b", rib: "#c83a3a" },
+    rainbow: { name: "Rainbow", body: "url(#pk-rainbow)", rib: "#8a4fd8" },
+  };
+  const RAINBOW = `<linearGradient id="pk-rainbow" gradientUnits="userSpaceOnUse" x1="60" y1="0" x2="340" y2="0"><stop offset="0" stop-color="#ff5a5a"/><stop offset=".2" stop-color="#ffa53b"/><stop offset=".4" stop-color="#ffe14d"/><stop offset=".6" stop-color="#6ee07a"/><stop offset=".8" stop-color="#5fb8ff"/><stop offset="1" stop-color="#b47cff"/></linearGradient>`;
+  const HALO = `<radialGradient id="halo-g"><stop offset="0" stop-color="#fff0b0" stop-opacity=".95"/><stop offset=".55" stop-color="#ffe38a" stop-opacity=".45"/><stop offset="1" stop-color="#ffe38a" stop-opacity="0"/></radialGradient>`;
+  const spiral = (x, y) => { let d = ""; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 5, r = 2 + i * .62; d += (i ? " L" : "M") + (x + Math.cos(a) * r).toFixed(1) + " " + (y + Math.sin(a) * r).toFixed(1); } return `<path class="carve-line" d="${d}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  const stripes = (cols, w, h, rot) => `width="${w}" height="${h}" patternUnits="userSpaceOnUse"${rot ? ` patternTransform="rotate(${rot})"` : ""}`;
+
+  // underpants: one shape, nine prints (patterns live once in #patDefs). They sit on the big bottom ball.
+  const PANTS_PATH = "M116 316 L284 316 L288 338 C268 350 252 360 242 386 L222 388 C214 372 207 364 200 364 C193 364 186 372 178 388 L158 386 C148 360 132 350 112 338 Z";
+  const PRINTS = {
+    stripy:  { name: "Stripy",  pat: `<pattern id="pp-stripy" ${stripes(0, 24, 24, 35)}><rect width="24" height="24" fill="#4fc3f7"/><rect width="11" height="24" fill="#fff"/></pattern>` },
+    spotty:  { name: "Spotty",  pat: `<pattern id="pp-spotty" ${stripes(0, 24, 24)}><rect width="24" height="24" fill="#ff5fa2"/><circle cx="7" cy="7" r="4.5" fill="#fff"/><circle cx="19" cy="19" r="4.5" fill="#fff"/></pattern>` },
+    trees:   { name: "Trees",   pat: `<pattern id="pp-trees" ${stripes(0, 26, 26)}><rect width="26" height="26" fill="#d6303d"/><path d="M13 3 L20 14 L6 14 Z M13 9 L22 21 L4 21 Z" fill="#2f9e44"/><rect x="11.5" y="21" width="3" height="4" fill="#fff"/></pattern>` },
+    hearts:  { name: "Hearts",  pat: `<pattern id="pp-hearts" ${stripes(0, 26, 26)}><rect width="26" height="26" fill="#fff"/><path transform="translate(13 13) scale(.32)" d="M0 22 C-30 2 -26 -24 0 -10 C26 -24 30 2 0 22 Z" fill="#ff3b6b"/></pattern>` },
+    stars:   { name: "Stars",   pat: `<pattern id="pp-stars" ${stripes(0, 24, 24)}><rect width="24" height="24" fill="#24306e"/><path d="M12 4 L14 10 L20 12 L14 14 L12 20 L10 14 L4 12 L10 10 Z" fill="#ffd23f"/></pattern>` },
+    rainbow: { name: "Rainbow", pat: `<pattern id="pp-rainbow" ${stripes(0, 30, 30)}>${["#ff5a5a", "#ffa53b", "#ffe14d", "#6ee07a", "#5fb8ff", "#b47cff"].map((c, i) => `<rect y="${i * 5}" width="30" height="5" fill="${c}"/>`).join("")}</pattern>` },
+    snowmen: { name: "Snowmen", pat: `<pattern id="pp-snowmen" ${stripes(0, 26, 26)}><rect width="26" height="26" fill="#4aa3df"/><circle cx="13" cy="8" r="4" fill="#fff"/><circle cx="13" cy="18" r="6" fill="#fff"/><circle cx="14.6" cy="8.4" r="1.1" fill="#ff8a1f"/></pattern>` },
+    sweets:  { name: "Sweeties", pat: `<pattern id="pp-sweets" ${stripes(0, 28, 28)}><rect width="28" height="28" fill="#b6f0ff"/><circle cx="14" cy="14" r="5" fill="#ff5fa2"/><path d="M9 14 L3 10 L3 18 Z M19 14 L25 10 L25 18 Z" fill="#ff5fa2"/><path d="M12 11 L16 17" stroke="#fff" stroke-width="1.6"/></pattern>` },
+    holly:   { name: "Holly",   pat: `<pattern id="pp-holly" ${stripes(0, 28, 28)}><rect width="28" height="28" fill="#fff"/><path d="M5 17 q4 -9 9 0 q-4 6 -9 0Z M14 17 q4 -9 9 0 q-4 6 -9 0Z" fill="#2f9e44"/><circle cx="14" cy="16" r="2.8" fill="#d6303d"/></pattern>` },
+  };
+  const SCARF_PATS = {
+    stripy:  `<pattern id="sc-stripy" ${stripes(0, 28, 28, 40)}><rect width="28" height="28" fill="#d6303d"/><rect width="13" height="28" fill="#fff"/></pattern>`,
+    rainbow: `<pattern id="sc-rainbow" ${stripes(0, 36, 36, 40)}>${["#ff5a5a", "#ffa53b", "#ffe14d", "#6ee07a", "#5fb8ff", "#b47cff"].map((c, i) => `<rect x="${i * 6}" width="6" height="36" fill="${c}"/>`).join("")}</pattern>`,
+    spotty:  `<pattern id="sc-spotty" ${stripes(0, 24, 24)}><rect width="24" height="24" fill="#2f9e44"/><circle cx="7" cy="7" r="4.5" fill="#fff"/><circle cx="19" cy="19" r="4.5" fill="#fff"/></pattern>`,
+  };
+  $("patDefs").innerHTML = Object.values(PRINTS).map(p => p.pat).join("") + Object.values(SCARF_PATS).join("") + RAINBOW + HALO;
+  const pantsSvg = (k) => `<g transform="translate(0 12)"><path d="${PANTS_PATH}" fill="url(#pp-${k})" stroke="#1b1f3b" stroke-width="4" stroke-linejoin="round"/><rect x="113" y="309" width="174" height="16" rx="7" fill="#fffaf0" stroke="#1b1f3b" stroke-width="4"/></g>`;
+  const PANTS_VIEW = "104 310 192 100";                 // the pants on their own (flying about)
+  const wornPants = (k) => `<g transform="translate(0 130)">${pantsSvg(k)}</g>`;
+  const PANTS_AT = [200, 495];                          // where the pants sit on the snowman
+  const HAT_W = 192;                                    // a hat's picture is this wide in snowman units
+
+  // a scarf round the neck with a tail hanging down; `fill` is a colour or a pattern
+  const scarf = (fill) => `<path d="M236 280 L274 270 L290 360 L252 372 Z" fill="${fill}" stroke="#1b1f3b" stroke-width="4" stroke-linejoin="round"/>`
+    + `<path d="M256 368 l-1 14 M266 366 l0 14 M276 364 l1 14 M286 362 l2 14" stroke="#1b1f3b" stroke-width="4" stroke-linecap="round"/>`
+    + `<path d="M116 226 Q200 268 284 226 Q296 252 282 268 Q200 308 118 268 Q104 248 116 226 Z" fill="${fill}" stroke="#1b1f3b" stroke-width="4" stroke-linejoin="round"/>`;
+  const SCARVES = { red: "#d6303d", green: "#2f9e44", blue: "#3a7bd5", pink: "#ff6fae", yellow: "#ffcf3f", stripy: "url(#sc-stripy)", rainbow: "url(#sc-rainbow)", spotty: "url(#sc-spotty)" };
+  const buttons = (f) => [292, 334, 376].map((y, i) => f(200, y, i)).join("");
+  const dot = (c, line) => (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="${c}" stroke="${line}" stroke-width="3"/><circle cx="${x - 3.5}" cy="${y - 3.5}" r="3" fill="#fff" opacity=".6"/>`;
+  const candyCane = `<path d="M368 320 L368 240 Q368 214 344 214 Q322 214 322 238" fill="none" stroke="#1b1f3b" stroke-width="17" stroke-linecap="round"/><path d="M368 320 L368 240 Q368 214 344 214 Q322 214 322 238" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M368 320 L368 240 Q368 214 344 214 Q322 214 322 238" fill="none" stroke="#d6303d" stroke-width="11" stroke-dasharray="9 9"/>`;
+  const present = `<g transform="rotate(-6 300 570)"><rect x="262" y="534" width="76" height="62" rx="6" fill="#d6303d" stroke="#1b1f3b" stroke-width="4"/><rect x="291" y="534" width="18" height="62" fill="#ffd23f" stroke="#1b1f3b" stroke-width="3"/><rect x="262" y="558" width="76" height="16" fill="#ffd23f" stroke="#1b1f3b" stroke-width="3"/><path d="M300 534 C280 504 262 520 284 534 Z M300 534 C320 504 338 520 316 534 Z" fill="#ffd23f" stroke="#1b1f3b" stroke-width="3" stroke-linejoin="round"/></g>`;
+  const coalSmile = (() => { let s = ""; for (let i = 0; i <= 6; i++) { const t = i / 6, x = (1 - t) ** 2 * 135 + 2 * (1 - t) * t * 200 + t * t * 265, y = (1 - t) ** 2 * 292 + 2 * (1 - t) * t * 352 + t * t * 292; s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8.5" fill="${COAL}"/>`; } return s; })();
+
+  // option shape: { name, svg, body?: true (drawn on the whole snowman, not shrunk onto the head), view?: its own preview box }
+  const SLOTS = [
+    { id: "colour", icon: "🎨", label: "Colour", view: "40 90 320 280", body: true, options: Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => [k, { name: c.name, svg: "" }])) },
+    { id: "hat", icon: "🎩", label: "Hat", view: "40 -40 320 190", options: {
+      santa:  { name: "Santa hat", svg: `<path d="M140 118 C140 64 176 22 236 20 C262 20 280 36 288 60 C268 52 250 62 258 118 Z" fill="#d6303d" stroke="#7a1020" stroke-width="4" stroke-linejoin="round"/><rect x="130" y="102" width="140" height="30" rx="15" fill="#fff" stroke="#c9d3e6" stroke-width="4"/><circle cx="288" cy="62" r="17" fill="#fff" stroke="#c9d3e6" stroke-width="4"/>` },
+      elf:    { name: "Elf hat", svg: `<path d="M148 124 C152 78 190 34 276 6 C250 40 254 84 256 124 Z" fill="#2f9e44" stroke="#1b5e2a" stroke-width="4" stroke-linejoin="round"/><rect x="142" y="104" width="120" height="22" rx="8" fill="#d6303d" stroke="#7a1020" stroke-width="4"/><circle cx="278" cy="8" r="13" fill="#ffd23f" stroke="#b88400" stroke-width="4"/><path d="M272 12 q6 6 12 0" stroke="#b88400" stroke-width="3" fill="none"/>` },
+      woolly: { name: "Woolly hat", svg: `<path d="M138 122 C138 62 168 38 200 38 C232 38 262 62 262 122 Z" fill="#4aa3df" stroke="#1f6fa8" stroke-width="4" stroke-linejoin="round"/><path d="M148 84 Q200 62 252 84" fill="none" stroke="#d6303d" stroke-width="12"/><rect x="130" y="102" width="140" height="30" rx="10" fill="#f0f6ff" stroke="#9db6d8" stroke-width="4"/><path d="M152 106 v22 M172 106 v22 M192 106 v22 M212 106 v22 M232 106 v22 M252 106 v22" stroke="#9db6d8" stroke-width="3"/><circle cx="200" cy="30" r="21" fill="#f0f6ff" stroke="#9db6d8" stroke-width="4"/>` },
+      top:    { name: "Top hat", svg: `<rect x="150" y="22" width="100" height="100" rx="6" fill="#2a2a2a"/><rect x="150" y="90" width="100" height="20" fill="#d6303d"/><circle cx="226" cy="96" r="5" fill="#fff"/><circle cx="234" cy="102" r="5" fill="#2f9e44"/><ellipse cx="200" cy="124" rx="96" ry="14" fill="#1d1d1d"/>` },
+      crown:  { name: "Crown", svg: `<path d="M140 128 L140 58 L170 90 L200 40 L230 90 L260 58 L260 128 Z" fill="#ffd23f" stroke="#c99a00" stroke-width="4" stroke-linejoin="round"/><circle cx="200" cy="105" r="10" fill="#ff3b6b"/><circle cx="165" cy="110" r="7" fill="#4fc3f7"/><circle cx="235" cy="110" r="7" fill="#9cf26b"/>` },
+      party:  { name: "Party hat", svg: `<path d="M155 128 L200 8 L245 128 Z" fill="#4fc3f7" stroke="#1f7fb0" stroke-width="3"/><path d="M174 78 L226 78 M164 104 L236 104" stroke="#ff5fa2" stroke-width="9"/><circle cx="200" cy="8" r="15" fill="#ffd23f"/><circle cx="188" cy="55" r="5" fill="#fff"/><circle cx="214" cy="92" r="5" fill="#fff"/>` },
+      antlers: { name: "Antlers", svg: `<g fill="none" stroke="#7a4a1f" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M160 118 C150 84 138 66 120 50 M146 84 L124 86 M154 100 L134 108"/><path d="M240 118 C250 84 262 66 280 50 M254 84 L276 86 M246 100 L266 108"/></g><path d="M134 126 Q200 98 266 126" fill="none" stroke="#3b2412" stroke-width="9" stroke-linecap="round"/><circle cx="200" cy="106" r="10" fill="#d6303d" stroke="#7a1020" stroke-width="3"/>` },
+      bow:    { name: "Bow", svg: `<path d="M250 112 L210 88 L214 136 Z M250 112 L292 90 L288 136 Z" fill="#ff5fa2" stroke="#c2306f" stroke-width="3" stroke-linejoin="round"/><circle cx="250" cy="112" r="12" fill="#ff8cc0" stroke="#c2306f" stroke-width="3"/>` },
+      pot:    { name: "Flowerpot", svg: `<path d="M146 44 L254 44 L238 128 L162 128 Z" fill="#c8643c" stroke="#7a3418" stroke-width="4" stroke-linejoin="round"/><rect x="138" y="30" width="124" height="22" rx="6" fill="#d9774c" stroke="#7a3418" stroke-width="4"/><path d="M200 30 L200 -8" stroke="#2f9e44" stroke-width="6" stroke-linecap="round"/><g fill="#fff" stroke="#b9c3d8" stroke-width="2"><ellipse cx="200" cy="-30" rx="9" ry="14"/><ellipse cx="200" cy="2" rx="9" ry="14"/><ellipse cx="184" cy="-14" rx="14" ry="9"/><ellipse cx="216" cy="-14" rx="14" ry="9"/></g><circle cx="200" cy="-14" r="8" fill="#ffd23f" stroke="#b88400" stroke-width="2"/>` },
+    }},
+    { id: "scarf", icon: "🧣", label: "Scarf", view: "100 214 200 180", body: true, options: Object.fromEntries(Object.entries(SCARVES).map(([k, f]) => [k, { name: k[0].toUpperCase() + k.slice(1), svg: scarf(f) }])) },
+    { id: "eyes", icon: "👀", label: "Eyes", view: "90 150 220 120", options: {
+      coal:     { name: "Coal",     svg: two((x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="${COAL}"/><circle cx="${x - 5}" cy="${y - 5}" r="4" fill="#fff" opacity=".6"/>`) },
+      googly:   { name: "Googly",   svg: two((x, y) => googly(x, y)) },
+      happy:    { name: "Happy",    svg: two((x, y) => `<path class="carve-line" d="M${x - 24} ${y + 8} Q${x} ${y - 24} ${x + 24} ${y + 8}" stroke-width="10" stroke-linecap="round"/>`) },
+      hearts:   { name: "Love",     svg: two((x, y) => heart(x, y)) },
+      stars:    { name: "Stars",    svg: two((x, y) => star(x, y)) },
+      one:      { name: "One eye",  svg: googly(200, 200, 46) },
+      sleepy:   { name: "Sleepy",   svg: two((x, y) => `<path class="carve-line" d="M${x - 24} ${y - 4} Q${x} ${y + 20} ${x + 24} ${y - 4}" stroke-width="10" stroke-linecap="round"/><path class="carve-line" d="M${x - 15} ${y + 9} l-6 10 M${x} ${y + 12} l0 11 M${x + 15} ${y + 9} l6 10" stroke-width="5" stroke-linecap="round"/>`) },
+      dizzy:    { name: "Dizzy",    svg: two((x, y) => spiral(x, y)) },
+      winky:    { name: "Winky",    svg: googly(EL, EY) + `<path class="carve-line" d="M${ER - 24} ${EY} Q${ER} ${EY + 16} ${ER + 24} ${EY}" stroke-width="10" stroke-linecap="round"/>` },
+    }},
+    { id: "nose", icon: "🥕", label: "Nose", view: "130 205 140 90", options: {
+      carrot: { name: "Carrot", svg: `<path d="M184 238 L262 254 L184 270 Z" fill="#ff7b1c" stroke="#c4520a" stroke-width="4" stroke-linejoin="round"/><path d="M196 246 l8 3 M198 258 l9 -3 M214 252 l8 2" stroke="#c4520a" stroke-width="3" stroke-linecap="round"/>` },
+      button: { name: "Button", svg: `<circle class="carve" cx="200" cy="250" r="11"/>` },
+      red:    { name: "Red nose", svg: `<circle cx="200" cy="250" r="22" fill="#ff3b3b" stroke="#b81f1f" stroke-width="3"/><circle cx="193" cy="243" r="6" fill="#fff" opacity=".7"/>` },
+      pig:    { name: "Piggy",  svg: `<ellipse cx="200" cy="250" rx="28" ry="19" fill="#ffb3cf" stroke="#e0789f" stroke-width="4"/><ellipse cx="191" cy="250" rx="5" ry="8" fill="#7a2b46"/><ellipse cx="209" cy="250" rx="5" ry="8" fill="#7a2b46"/>` },
+      heart:  { name: "Heart",  svg: heart(200, 250, .7) },
+      mouse:  { name: "Mouse",  svg: `<path d="M138 244 L180 252 M136 262 L180 258 M262 244 L220 252 M264 262 L220 258" stroke="#3b2412" stroke-width="3" stroke-linecap="round"/><path d="M184 242 L216 242 L200 262 Z" fill="#ff9fc7" stroke="#c2375a" stroke-width="3" stroke-linejoin="round"/>` },
+      star:   { name: "Star",   svg: star(200, 250, 24, 10) },
+      beak:   { name: "Beak",   svg: `<path d="M176 238 L224 238 L200 274 Z" fill="#ffd23f" stroke="#b88400" stroke-width="4" stroke-linejoin="round"/><path d="M182 246 L218 246" stroke="#b88400" stroke-width="3"/>` },
+    }},
+    { id: "mouth", icon: "👄", label: "Mouth", view: "110 255 180 110", options: {
+      coal:   { name: "Coal smile", svg: coalSmile },
+      grin:   { name: "Grin",    svg: `<path class="carve" d="M130 290 Q200 360 270 290 Q200 320 130 290 Z"/>` },
+      toothy: { name: "Toothy",  svg: `<path class="carve" d="M125 288 Q200 355 275 288 L255 298 L245 284 L230 300 L215 284 L200 300 L185 284 L170 300 L155 284 L145 298 Z"/>` },
+      ooh:    { name: "Ooh!",    svg: `<ellipse class="carve" cx="200" cy="305" rx="22" ry="28"/>` },
+      tongue: { name: "Silly",   svg: `<path class="carve" d="M145 292 Q200 350 255 292 Q200 314 145 292 Z"/><ellipse cx="212" cy="322" rx="17" ry="15" fill="#ff6f91" stroke="#c2375a" stroke-width="3"/>` },
+      tooth:  { name: "One tooth", svg: `<path class="carve" d="M135 290 Q200 352 265 290 Q200 316 135 290 Z"/><rect x="189" y="301" width="22" height="20" rx="4" fill="#fff" stroke="#d9d2c4" stroke-width="2"/>` },
+      kissy:  { name: "Kissy",   svg: `<path d="M170 305 C178 289 196 291 200 299 C204 291 222 289 230 305 C219 324 181 324 170 305 Z" fill="#ff4f8b" stroke="#b8235a" stroke-width="4" stroke-linejoin="round"/><path d="M173 305 Q200 313 227 305" stroke="#b8235a" stroke-width="3" fill="none"/>` },
+      zigzag: { name: "Zigzag",  svg: `<path class="carve" d="M130 292 L155 312 L178 294 L200 314 L222 294 L245 312 L270 292 L270 304 L245 326 L222 308 L200 328 L178 308 L155 326 L130 304 Z"/>` },
+      wavy:   { name: "Wobbly",  svg: `<path class="carve-line" d="M140 305 q15 -14 30 0 t30 0 t30 0 t30 0" stroke-width="10" stroke-linecap="round"/>` },
+    }},
+    { id: "buttons", icon: "🔘", label: "Buttons", view: "150 262 100 140", body: true, options: {
+      coal:    { name: "Coal",    svg: buttons(dot(COAL, "#000")) },
+      red:     { name: "Red",     svg: buttons(dot("#d6303d", "#7a1020")) },
+      gold:    { name: "Gold",    svg: buttons(dot("#ffd23f", "#b88400")) },
+      blue:    { name: "Blue",    svg: buttons(dot("#3a7bd5", "#1c4a8c")) },
+      stars:   { name: "Stars",   svg: buttons((x, y) => star(x, y, 15, 7)) },
+      hearts:  { name: "Hearts",  svg: buttons((x, y) => heart(x, y - 2, .55)) },
+      rainbow: { name: "Rainbow", svg: buttons((x, y, i) => dot(["#ff5a5a", "#ffe14d", "#5fb8ff"][i], "#2a2a3a")(x, y)) },
+      candy:   { name: "Candy",   svg: buttons((x, y) => `<circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="#d6303d" stroke-width="3"/><path d="M${x - 8} ${y - 8} L${x + 8} ${y + 8} M${x + 8} ${y - 8} L${x - 8} ${y + 8}" stroke="#d6303d" stroke-width="4"/>`) },
+    }},
+    { id: "pants", icon: "🩲", label: "Pants", view: "70 425 260 150", body: true, options: {
+      ...Object.fromEntries(Object.entries(PRINTS).map(([k, p]) => [k, { name: p.name, svg: wornPants(k) }])),
+      off: { name: "No pants!", svg: "" },
+    }},
+    { id: "extra", icon: "✨", label: "Extras", view: "60 120 280 260", options: {
+      moustache: { name: "Moustache", svg: `<path transform="translate(200 274)" d="M0 -4 C-20 -18 -45 -14 -55 2 C-62 14 -48 22 -44 10 C-30 0 -12 6 0 4 C12 6 30 0 44 10 C48 22 62 14 55 2 C45 -14 20 -18 0 -4Z" fill="#3b2412"/>` },
+      glasses:   { name: "Glasses",   svg: `<circle cx="${EL}" cy="${EY}" r="42" fill="rgba(200,240,255,.25)" stroke="#222" stroke-width="7"/><circle cx="${ER}" cy="${EY}" r="42" fill="rgba(200,240,255,.25)" stroke="#222" stroke-width="7"/><path d="M192 200 Q200 190 208 200" stroke="#222" stroke-width="7" fill="none"/>` },
+      cheeks:    { name: "Rosy",      svg: `<ellipse cx="112" cy="262" rx="24" ry="15" fill="#ff5f8f" opacity=".6"/><ellipse cx="288" cy="262" rx="24" ry="15" fill="#ff5f8f" opacity=".6"/>` },
+      freckles:  { name: "Freckles",  svg: [[112,258],[124,270],[102,272],[118,282],[288,258],[276,270],[298,272],[282,282]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#8a3a0a"/>`).join("") },
+      shades:    { name: "Cool shades", svg: `<path d="M102 188 L194 188 L188 226 C184 240 118 240 110 226 Z M206 188 L298 188 L290 226 C282 240 216 240 212 226 Z" fill="#1d1d2e" stroke="#000" stroke-width="5" stroke-linejoin="round"/><path d="M194 195 L206 195" stroke="#000" stroke-width="7"/><path d="M118 198 L142 198 M222 198 L246 198" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>` },
+      sparkly:   { name: "Sparkles", svg: star(96, 168, 16, 7) + star(306, 158, 13, 6) + star(112, 330, 12, 5) + star(296, 322, 17, 7) + star(84, 250, 9, 4) },
+      cane:      { name: "Candy cane", body: true, view: "300 196 90 140", svg: candyCane },
+      present:   { name: "Present", body: true, view: "250 510 110 100", svg: present },
+    }},
+  ];
+  const ROBIN = `<g class="flap"><path d="M44 34 C34 6 14 4 4 12 C16 16 22 28 20 40 Z" fill="#7a5233" stroke="#3d2817" stroke-width="3" stroke-linejoin="round"/></g><path d="M22 46 L4 58 L26 56 Z" fill="#7a5233" stroke="#3d2817" stroke-width="3" stroke-linejoin="round"/><ellipse cx="52" cy="44" rx="30" ry="21" fill="#8a5a3b" stroke="#3d2817" stroke-width="3"/><path d="M52 62 C70 66 82 54 80 42 C70 40 56 46 52 62 Z" fill="#e8453c"/><circle cx="74" cy="30" r="15" fill="#8a5a3b" stroke="#3d2817" stroke-width="3"/><path d="M66 38 C70 52 88 48 90 36 C82 30 70 30 66 38 Z" fill="#e8453c"/><path d="M86 26 L100 31 L86 36 Z" fill="#ffd23f" stroke="#b88400" stroke-width="2.5" stroke-linejoin="round"/><circle cx="76" cy="26" r="3.6" fill="#222"/><circle cx="77.2" cy="24.8" r="1.2" fill="#fff"/>`;
+  const ROBIN_VIEW = "0 0 102 72";
+  const SLOT = Object.fromEntries(SLOTS.map(s => [s.id, s]));
+  const ORDER = ["colour", "pants", "buttons", "scarf", "hat", "eyes", "nose", "mouth", "extra"]; // draw order
+  const blankFace = () => ({ colour: "snowy", eyes: null, nose: null, mouth: null, hat: null, scarf: null, buttons: null, pants: null, extra: null });
+  function cleanFace(f) {
+    const nf = blankFace(); if (!f || typeof f !== "object") return nf;
+    for (const k of Object.keys(nf)) { const v = f[k]; if (v === null || (typeof v === "string" && has(SLOT[k].options, v))) nf[k] = v; }
+    if (!nf.colour) nf.colour = "snowy";
+    return nf;
+  }
+  // the box a part's picture is shown in (in the snowman's own space)
+  const viewOf = (slot, key) => { const o = SLOT[slot].options[key]; return (o && o.view) || (SLOT[slot].body ? SLOT[slot].view : mapView(SLOT[slot].view)); };
+  const partSvg = (slot, key) => { const o = SLOT[slot].options[key]; return (SLOT[slot].body || o.body) ? o.svg : onHead(o.svg); };
+
+  // hiding places for the hat
+  const SPOTS = {
+    cloud: { name: "Cloud", view: "0 0 200 120", svg: (() => {
+      const blobs = `<ellipse cx="60" cy="76" rx="45" ry="32"/><ellipse cx="105" cy="55" rx="50" ry="42"/><ellipse cx="150" cy="78" rx="40" ry="30"/><rect x="40" y="72" width="130" height="38" rx="19"/>`;
+      return `<g fill="#e6f1ff" stroke="#a7bde6" stroke-width="8">${blobs}</g><g fill="#e6f1ff">${blobs}</g><circle cx="90" cy="72" r="5.5" fill="#26407a"/><circle cx="122" cy="72" r="5.5" fill="#26407a"/><path d="M96 86 Q106 96 116 86" stroke="#26407a" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    })() },
+    bush: { name: "Holly bush", view: "0 0 200 140", svg: (() => {
+      const blobs = `<circle cx="52" cy="92" r="44"/><circle cx="100" cy="66" r="54"/><circle cx="152" cy="92" r="42"/><rect x="18" y="90" width="166" height="46" rx="22"/>`;
+      return `<g fill="#2f8f4e" stroke="#1d5a30" stroke-width="8">${blobs}</g><g fill="#2f8f4e">${blobs}</g><path d="M52 34 Q100 4 148 40 Q132 30 120 44 Q100 26 82 44 Q68 28 52 34 Z" fill="#fff" stroke="#c9d3e6" stroke-width="3" stroke-linejoin="round"/><circle cx="70" cy="76" r="7" fill="#d6303d"/><circle cx="128" cy="98" r="7" fill="#d6303d"/><circle cx="104" cy="70" r="7" fill="#d6303d"/><circle cx="160" cy="80" r="7" fill="#d6303d"/>`;
+    })() },
+    tree: { name: "Fir tree", view: "0 0 160 230", svg: `<rect x="66" y="190" width="28" height="40" fill="#6b4a2e" stroke="#3d2817" stroke-width="4"/><g fill="#2f8f4e" stroke="#1d5a30" stroke-width="4" stroke-linejoin="round"><path d="M80 14 L128 84 L32 84 Z"/><path d="M80 52 L140 134 L20 134 Z"/><path d="M80 96 L152 196 L8 196 Z"/></g><path d="M80 14 L96 38 Q80 30 64 38 Z M80 52 L104 86 Q80 76 56 86 Z" fill="#fff"/>${star(80, 14, 14, 6)}<circle cx="70" cy="110" r="7" fill="#d6303d"/><circle cx="98" cy="150" r="7" fill="#ffd23f"/><circle cx="56" cy="168" r="7" fill="#3a7bd5"/><circle cx="112" cy="116" r="6" fill="#ffd23f"/>` },
+  };
+  const SILLY = [
+    { view: "0 0 100 100", line: "That's a stocking! That's not my hat!", svg: `<path d="M35 5 L65 5 L65 55 C65 70 75 72 85 78 C95 85 88 98 72 96 L40 92 C28 90 30 70 35 60 Z" fill="#d6303d" stroke="#1b1f3b" stroke-width="4"/><rect x="33" y="5" width="34" height="12" fill="#fffaf0" stroke="#1b1f3b" stroke-width="4"/><circle cx="50" cy="35" r="5" fill="#fff"/><circle cx="55" cy="58" r="5" fill="#fff"/>` },
+    { view: "0 0 100 100", line: "A duck? That's not my hat!", svg: `<ellipse cx="48" cy="66" rx="34" ry="22" fill="#ffd23f" stroke="#b88400" stroke-width="4"/><circle cx="66" cy="38" r="16" fill="#ffd23f" stroke="#b88400" stroke-width="4"/><path d="M80 38 L96 42 L80 47 Z" fill="#ff8a1f"/><circle cx="70" cy="34" r="3.5" fill="#222"/>` },
+    { view: PANTS_VIEW, line: "Those are pants! That's not my hat!", svg: pantsSvg("spotty") },
+  ];
+
+  const TWIGS = `<g fill="none" stroke="#6b4a2e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M118 316 L52 266 M84 291 L66 306 M70 278 L58 258"/><path d="M282 316 L348 266 M316 291 L334 306 M330 278 L342 258"/></g>`;
+  function body(colourKey) {
+    const c = COLOURS[colourKey] || COLOURS.snowy;
+    const ball = (cy, r) => `<circle cx="200" cy="${cy}" r="${r}" fill="${c.body}" stroke="${c.rib}" stroke-width="5"/><ellipse cx="${200 - r * .42}" cy="${cy - r * .42}" rx="${r * .2}" ry="${r * .32}" fill="#fff" opacity=".35" transform="rotate(35 ${200 - r * .42} ${cy - r * .42})"/>`;
+    return TWIGS + ball(484, 104) + ball(330, 92) + ball(172, 72);
+  }
+  function snowmanSVG(face, droppedSlot) {
+    let s = `<circle class="halo" cx="200" cy="320" r="300" fill="url(#halo-g)"/><g class="body">${body(face.colour)}</g>`;
+    for (const id of ORDER.slice(1)) {
+      const v = face[id]; if (!v || !has(SLOT[id].options, v)) continue;
+      s += `<g class="part${id === droppedSlot ? " drop" : ""}" data-slot="${id}">${partSvg(id, v)}</g>`;
+    }
+    return s;
+  }
+  const has = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);   // a fixed-list check that "constructor" can't pass
+  const validPick = (s, v) => has(SLOT, s) && has(SLOT[s].options, v);
+
+  // ---------- Audio and voice ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = KIT.ctx(); } catch (e) { ac = null; } }
+    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  function tone(type, f0, f1, dur, vol, delay = 0, vib = 0) { KIT.tone(type, f0, f1, dur, vol, delay, vib); }
+  const SLOT_PITCH = { colour: 0.7, hat: 0.85, pants: 0.75, scarf: 0.95, buttons: 1.15, eyes: 1, nose: 1.2, mouth: 1.1, extra: 1.35 };
+  const boing = (slot, vol = .32) => { const m = SLOT_PITCH[slot] || 1; KIT.boing(160 * m, vol); };
+  function tada() {
+    KIT.bellFanfare([659, 784, 988, 1319], .2, .14);
+  }
+  const whoosh = () => KIT.whoosh(.22, false, .5);
+  const wind = () => KIT.wind(.18);
+  const squeak = () => { tone("square", 1800, 2600, .05, .08); tone("square", 2000, 2900, .05, .08, .09); tone("square", 1900, 2700, .05, .08, .18); };
+  const rustle = () => KIT.rustle(.16, 5);
+  const wah = () => tone("sine", 500, 180, .7, .25, 0, 18);
+
+  let voices = [];
+  function speak(text, mood) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      s.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const m = { wail: [1.9, 1.05], grump: [0.45, 0.9], happy: [1.5, 1.08] }[mood] || [1, 1];
+      u.pitch = m[0]; u.rate = m[1]; u.lang = "en-GB";
+      if (!voices.length) voices = s.getVoices() || [];
+      const v = voices.find(v => /en-GB/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
+      if (v) u.voice = v;
+      s.speak(u);
+    } catch (e) {}
+  }
+
+  // ---------- Home ----------
+  $("homePk").innerHTML = snowmanSVG({ colour: "snowy", eyes: "coal", nose: "carrot", mouth: "coal", hat: "santa", scarf: "stripy", buttons: "coal", pants: null, extra: "cane" });
+  $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
+  $("goPad").onclick = () => { $("home").hidden = true; startPad(Net.codeFromUrl()); };
+  if (Net.codeFromUrl()) { $("home").hidden = true; startPad(Net.codeFromUrl()); }
+  else if (Net.tvFromUrl()) { $("home").hidden = true; startScreen(); }
+
+  // =====================================================================
+  // BIG SCREEN
+  // =====================================================================
+  function startScreen() {
+    document.body.classList.add("on-screen");
+    Net.tvMenuButton();
+    $("screen").hidden = false; $("start").hidden = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stage = $("stage");
+    const P = PLAYERS.map((pl, i) => ({ i, pl, face: blankFace(), slot: null, svg: null, pkg: null, queue: [], busy: false, litTimer: 0, here: false, local: false }));
+    const lit = new Set();
+    let started = false, event = null, nextEventAt = Infinity, sayTimer = 0, toastTimer = 0, layoutKey = "", playersKey = "";
+    for (const [k, s] of Object.entries(SPOTS)) $("prop-" + k).innerHTML = `<svg viewBox="${s.view}" aria-hidden="true">${s.svg}</svg>`;
+
+    // ----- which snowmen are on screen -----
+    function visible() { const v = P.filter(x => x.here || x.local); return v.length ? v : [P[0]]; }
+    function makeSlot(x) {
+      const d = document.createElement("div");
+      d.className = "pk-slot"; d.style.setProperty("--c", x.pl.color);
+      d.innerHTML = `<svg class="pk" viewBox="0 0 400 600" role="img" aria-label="${x.pl.name}'s snowman"><g class="sway" style="animation-delay:${-x.i * 0.9}s"><g class="pkg">${snowmanSVG(x.face)}</g></g></svg><div class="badge"><span>${x.pl.face}</span>${x.pl.name}</div>`;
+      x.slot = d; x.svg = d.querySelector("svg"); x.pkg = d.querySelector(".pkg");
+      if (lit.has(x.i)) x.svg.classList.add("lit");
+      x.svg.addEventListener("pointerdown", () => { if (started) randomOne(x); });
+    }
+    function layout() {
+      const vis = visible();
+      const key = vis.map(x => x.i).join(",");
+      if (key === layoutKey) return;
+      layoutKey = key;
+      for (const x of P) if (!vis.includes(x) && x.slot) {
+        if (event && event.p === x.i) cancelEvent();
+        x.slot.remove(); x.slot = x.svg = x.pkg = null; lit.delete(x.i);
+      }
+      for (const x of vis) { if (!x.slot) makeSlot(x); stage.appendChild(x.slot); }
+      stage.classList.toggle("solo", vis.length === 1);
+      document.body.classList.toggle("lit", lit.size > 0);
+      $("speech").hidden = true;
+    }
+
+    const link = connectScreen({
+      onAct: (p, a) => handleAct(p, a),
+      onPlayers: (set) => {
+        const key = [...set].sort().join(",");
+        if (key === playersKey) return;
+        playersKey = key;
+        P.forEach(x => { x.here = set.has(x.i); });
+        layout(); share();
+      },
+    });
+    function share() {
+      link.share({ faces: P.map(x => x.face), mode: event ? { p: event.p, type: event.type, saved: event.saved, tried: event.tried ? [...event.tried] : [] } : null });
+    }
+    function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
+    function render(x, dropped) { if (x.pkg) x.pkg.innerHTML = snowmanSVG(x.face, dropped); }
+    function toast(text) {
+      const t = $("toast"); t.textContent = text; t.hidden = false; t.style.opacity = 1;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, 1400);
+    }
+    // snowman coordinates -> screen pixels
+    function pt(x, px, py) { const m = x.svg.getScreenCTM(); const p = x.svg.createSVGPoint(); p.x = px; p.y = py; const s = p.matrixTransform(m); return { x: s.x, y: s.y }; }
+    const scale = (x) => x.svg.getScreenCTM().a;
+    function say(x, text, mood = "happy", ms = 3400) {
+      if (!x.svg) return;
+      const b = $("speech"); b.textContent = text; b.hidden = false;
+      const solo = stage.classList.contains("solo");
+      b.classList.toggle("side", solo); b.classList.toggle("above", !solo);
+      const w = b.offsetWidth, h = b.offsetHeight;
+      if (solo) {
+        const a = pt(x, 330, 170);
+        b.style.left = Math.max(12, Math.min(innerWidth - w - 12, a.x + 14)) + "px";
+        b.style.top = (a.y - h * 0.4) + "px";
+      } else {
+        const a = pt(x, 200, 0);
+        b.style.left = Math.max(12, Math.min(innerWidth - w - 12, a.x - w / 2)) + "px";
+        b.style.top = Math.max(60, a.y - h - 16) + "px";
+      }
+      restart(b, "pop");
+      clearTimeout(sayTimer); sayTimer = setTimeout(() => { b.hidden = true; }, ms);
+      speak(text, mood);
+    }
+    const tf = (x, y, rot = 0, s = 1) => `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rot}deg) scale(${s})`;
+    function makeFlyer(html) { const el = document.createElement("div"); el.className = "flyer"; el.innerHTML = html; document.body.appendChild(el); return el; }
+    const fly = (el, frames, ms, easing = "ease-in-out") => el.animate(frames.map(f => ({ transform: tf(...f) })), { duration: reduce ? 1 : ms, easing, fill: "forwards" }).finished.catch(() => {});
+    const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+    function sparkles(x, n = 12, pool0 = null) {
+      if (!x.svg) return;
+      const c = pt(x, 200, 300), d0 = scale(x) * 280;
+      const pool = pool0 || ["✨", "⭐", "❄️", "🌟", "🎁"];
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement("div"); s.className = "spark"; s.textContent = pool[i % pool.length];
+        const a = Math.random() * 6.28, d = d0 * (.5 + Math.random() * .4);
+        s.style.left = c.x + "px"; s.style.top = c.y + "px";
+        s.style.setProperty("--dx", Math.cos(a) * d + "px"); s.style.setProperty("--dy", Math.sin(a) * d * .8 + "px");
+        s.style.animationDelay = (i * 60) + "ms";
+        document.body.appendChild(s); setTimeout(() => s.remove(), 2600);
+      }
+    }
+
+    // ----- decorating -----
+    function apply(x, slot, value) {
+      if (!validPick(slot, value)) return;
+      const mine = event && event.p === x.i;
+      if (slot === "pants") {
+        if (value === "off") {
+          if (mine && event.type === "pants") { share(); return; }
+          const had = !!x.face.pants; x.face.pants = null; render(x); restart(x.pkg, "shiver"); wah();
+          say(x, had ? SEASON.gags.pants : "I've got no pants on!", "wail"); share(); return;
+        }
+        if (mine && event.type === "pants") { pantsBack(x.i, value); return; }
+      }
+      if (slot === "hat" && mine && event.type === "hat" && event.busy) { share(); return; }   // the Robin is still flying off with it
+      if (slot === "hat" && mine && event.type === "hat" && !event.busy) { endHatHunt(); x.face.hat = value; render(x, "hat"); boing("hat"); say(x, "Ooh! A new hat!", "happy"); share(); return; }
+      x.face[slot] = value;
+      render(x, slot === "colour" ? null : slot);
+      restart(x.pkg, "squish");
+      boing(slot);
+      toast(`${x.pl.face} ${SLOT[slot].options[value].name}!`);
+      share();
+    }
+    function lightUp(x) {
+      if (!x.svg) return;
+      x.svg.classList.add("lit"); lit.add(x.i); document.body.classList.add("lit");
+      restart(x.pkg, "dance"); tada(); sparkles(x); toast(`${x.pl.face} Ta-da!`);
+      clearTimeout(x.litTimer);
+      x.litTimer = setTimeout(() => {
+        lit.delete(x.i); if (x.svg) x.svg.classList.remove("lit"); if (x.pkg) x.pkg.classList.remove("dance");
+        document.body.classList.toggle("lit", lit.size > 0);
+      }, 4200);
+    }
+    function freshSnowman(x) {
+      if (event && event.p === x.i) cancelEvent();
+      whoosh(); restart(x.pkg, "rollout");
+      setTimeout(() => {
+        x.face = blankFace();
+        if (x.pkg) { x.pkg.classList.remove("rollout"); render(x); restart(x.pkg, "rollin"); }
+        boing("colour"); toast(`${x.pl.face} New snowman!`);
+        share();
+      }, 700);
+    }
+    function randomPicks() {
+      return SLOTS.map(s => { const keys = Object.keys(s.options).filter(k => k !== "off"); return { s: s.id, v: keys[Math.floor(Math.random() * keys.length)] }; });
+    }
+    function randomOne(x) { const p = randomPicks(); enqueue(x, { type: "pick", ...p[1 + Math.floor(Math.random() * (p.length - 1))] }); }
+    function enqueue(x, a) { x.queue.push(a); if (!x.busy) drain(x); }
+    function drain(x) {
+      const a = x.queue.shift(); if (!a) { x.busy = false; return; }
+      x.busy = true;
+      if (x.slot) {
+        if (a.type === "pick") apply(x, a.s, a.v);
+        else if (a.type === "light") lightUp(x);
+        else if (a.type === "new") freshSnowman(x);
+      }
+      setTimeout(() => drain(x), a.type === "new" ? 1000 : 260);
+    }
+
+    // ----- gag 1: the pants blow away -----
+    function pantsBlowOff(x) {
+      const saved = x.face.pants; if (!saved || !x.svg) return;
+      const from = pt(x, ...PANTS_AT), k = scale(x);
+      event = { p: x.i, type: "pants", saved };
+      x.face.pants = null; render(x);
+      const el = makeFlyer(`<svg class="pk" viewBox="${PANTS_VIEW}" style="width:${192 * k}px">${pantsSvg(saved)}</svg>`);
+      event.el = el;
+      wind(); restart(x.pkg, "shiver"); sparkles(x, 8, ["❄️", "💨"]);
+      const W = innerWidth, H = innerHeight;
+      const hx = from.x < W / 2 ? W * .7 : W * .3;
+      fly(el, [[from.x, from.y, 0], [hx, H * .45, 160, 1], [hx, H * .22, 340, .8]], 1800, "ease-out").then(() => {
+        if (!event || event.el !== el || reduce) return;
+        event.drift = el.animate([
+          { transform: tf(hx, H * .22, -10, .8) }, { transform: tf(hx + W * .08, H * .28, 12, .8) },
+          { transform: tf(hx - W * .04, H * .32, -12, .8) }, { transform: tf(hx, H * .22, -10, .8) }],
+          { duration: 4200, iterations: Infinity, easing: "ease-in-out" });
+      });
+      const ev = event;
+      setTimeout(() => { if (event === ev) say(x, SEASON.gags.pants, "wail", 4000); }, 500);
+      ev.nag = setInterval(() => say(x, SEASON.gags.pants, "wail", 3000), 10000);
+      ev.giveUp = setTimeout(() => pantsBack(null, null, true), 50000);
+      share();
+    }
+    function pantsBack(p, chosen, byThemselves) {
+      if (!event || event.type !== "pants" || event.returning) return;
+      if (p !== null && p !== undefined && p !== event.p) return;
+      const ev = event, x = P[ev.p]; ev.returning = true;
+      clearInterval(ev.nag); clearTimeout(ev.giveUp);
+      const key = chosen && PRINTS[chosen] ? chosen : ev.saved;
+      const cur = getComputedStyle(ev.el).transform;
+      if (ev.drift) ev.drift.cancel();
+      ev.el.getAnimations().forEach(a => a.cancel());
+      if (!x.svg) { ev.el.remove(); return; }
+      const to = pt(x, ...PANTS_AT);
+      ev.el.animate([{ transform: cur === "none" ? tf(to.x, to.y) : cur }, { transform: tf(to.x, to.y, 0, 1) }], { duration: reduce ? 1 : 700, easing: "ease-in", fill: "forwards" })
+        .finished.catch(() => {}).then(() => {
+          ev.el.remove();
+          if (event !== ev) return;
+          event = null;
+          x.face.pants = key; render(x, "pants"); restart(x.pkg, "squish"); boing("pants"); tada(); sparkles(x, 8);
+          say(x, byThemselves ? "Oh! There they are!" : "Phew! My pants!", "happy");
+          share(); scheduleEvent();
+        });
+    }
+
+    // ----- gag 2: the Robin pinches the hat -----
+    async function hatSteal(x) {
+      const saved = x.face.hat; if (!saved || !x.svg) return;
+      const keys = Object.keys(SPOTS), spot = keys[Math.floor(Math.random() * keys.length)];
+      const ev = event = { p: x.i, type: "hat", saved, spot, tried: new Set(), busy: true };
+      const k = scale(x), W = innerWidth, H = innerHeight;
+      const el = makeFlyer(`<svg class="pk" viewBox="${ROBIN_VIEW}" style="width:${120 * k}px">${ROBIN}</svg><svg class="pk carried" viewBox="${viewOf("hat", saved)}" style="width:${HAT_W * k}px;margin-top:${-24 * k}px" hidden>${partSvg("hat", saved)}</svg>`);
+      ev.el = el;
+      const hat = pt(x, 200, 50);
+      squeak();
+      await fly(el, [[-W * .1, H * .15, -10], [hat.x, hat.y - 30 * k, 0]], 1400);
+      if (event !== ev) { el.remove(); return; }
+      x.face.hat = null; render(x); el.querySelector(".carried").hidden = false; squeak();
+      say(x, "Hey! " + SEASON.gags.hat, "grump", 3600);
+      share();
+      const to = centre($("prop-" + spot));
+      await fly(el, [[hat.x, hat.y - 30 * k, 0], [(hat.x + to.x) / 2, H * .12, 10], [to.x, to.y - 20 * k, 0]], 1700);
+      if (event !== ev) { el.remove(); return; }
+      el.querySelector(".carried").hidden = true; rustle(); restart($("prop-" + spot), "rummage");
+      await fly(el, [[to.x, to.y - 20 * k, 0], [W * 1.1, -H * .1, 20]], 1100);
+      el.remove();
+      if (event !== ev) return;
+      ev.busy = false; ev.el = null;
+      ev.nag = setInterval(() => say(x, SEASON.gags.hat, "grump", 3000), 11000);
+      ev.giveUp = setTimeout(() => foundHat(true), 70000);
+      share();
+    }
+    function guess(p, spot) {
+      if (!event || event.type !== "hat" || event.busy || !has(SPOTS, spot)) return;
+      if (p !== null && p !== event.p) return;
+      const x = P[event.p];
+      const prop = $("prop-" + spot); restart(prop, "rummage"); rustle();
+      if (spot === event.spot) { foundHat(false); return; }
+      if (event.tried.has(spot)) return;
+      event.tried.add(spot);
+      const item = SILLY[Math.floor(Math.random() * SILLY.length)];
+      const c = centre(prop), k = x.svg ? Math.max(.6, scale(x)) : 1;
+      const el = makeFlyer(`<svg viewBox="${item.view}" style="width:${110 * k}px">${item.svg}</svg>`);
+      fly(el, [[c.x, c.y, 0, .3], [c.x, c.y - 120 * k, -8, 1.1], [c.x, c.y - 110 * k, 6, 1]], 600, "cubic-bezier(.3,1.5,.5,1)")
+        .then(() => setTimeout(() => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).finished.then(() => el.remove()), 1500));
+      boing("nose"); setTimeout(() => say(x, item.line, "grump", 3000), 300);
+      share();
+    }
+    async function foundHat(byThemselves) {
+      if (!event || event.type !== "hat" || event.busy) return;
+      const ev = event, x = P[ev.p]; ev.busy = true; clearInterval(ev.nag); clearTimeout(ev.giveUp);
+      if (!x.svg) { event = null; return; }
+      const c = centre($("prop-" + ev.spot)), k = scale(x), hat = pt(x, 200, 60);
+      const el = makeFlyer(`<svg class="pk" viewBox="${viewOf("hat", ev.saved)}" style="width:${HAT_W * k}px">${partSvg("hat", ev.saved)}</svg>`);
+      tone("triangle", 400, 900, .4, .2);
+      await fly(el, [[c.x, c.y, 0, .4], [c.x, c.y - 160 * k, -15, 1], [hat.x, hat.y, 0, 1]], 1300);
+      el.remove();
+      if (event !== ev) return;
+      event = null;
+      x.face.hat = ev.saved; render(x, "hat"); restart(x.pkg, "squish"); boing("hat"); tada(); sparkles(x, 10);
+      say(x, byThemselves ? "Oh! There's my hat!" : "My hat! Thank you!", "happy");
+      share(); scheduleEvent();
+    }
+    function endHatHunt() {
+      if (!event || event.type !== "hat") return;
+      clearInterval(event.nag); clearTimeout(event.giveUp); event = null; scheduleEvent();
+    }
+    function cancelEvent() {
+      if (!event) return;
+      clearInterval(event.nag); clearTimeout(event.giveUp);
+      if (event.drift) event.drift.cancel();
+      if (event.el) event.el.remove();
+      event = null; $("speech").hidden = true;
+      scheduleEvent(); share();
+    }
+    // the tests fast-forward the wait for the next gag (window.__testSpeed); real play always runs at 1
+    const FAST = Math.max(1, Number(window.__testSpeed) || 1);
+    function scheduleEvent() { nextEventAt = performance.now() + (30000 + Math.random() * 30000) / FAST; }
+    setInterval(() => {
+      if (event || performance.now() < nextEventAt) return;
+      const ready = visible().filter(x => x.slot && !x.busy && !x.queue.length && (x.face.pants || x.face.hat));
+      if (!ready.length) { nextEventAt = performance.now() + 8000 / FAST; return; }
+      const x = ready[Math.floor(Math.random() * ready.length)];
+      const gags = [];
+      if (x.face.pants) gags.push(pantsBlowOff);
+      if (x.face.hat) gags.push(hatSteal);
+      gags[Math.floor(Math.random() * gags.length)](x);
+    }, 1000);
+
+    function handleAct(p, a) {
+      const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (nextEventAt === Infinity) scheduleEvent();                // the gags start when play does, even before the TV's Start tap
+      if (a.a === "pick" && validPick(String(a.s), String(a.v))) enqueue(x, { type: "pick", s: String(a.s), v: String(a.v) });
+      else if (a.a === "light") enqueue(x, { type: "light" });
+      else if (a.a === "new") enqueue(x, { type: "new" });
+      else if (a.a === "pants") pantsBack(p);
+      else if (a.a === "guess") guess(p, String(a.spot));
+    }
+
+    // local play (no phones)
+    for (const k of Object.keys(SPOTS)) $("prop-" + k).addEventListener("click", () => { if (started) guess(null, k); });
+    window.addEventListener("keydown", (e) => {
+      if (!started) return;
+      const key = e.key.toLowerCase();
+      if (["1", "2", "3", "4"].includes(key)) { const x = P[Number(key) - 1]; x.local = true; layout(); randomOne(x); }
+      else if (key === "l" || key === " ") visible().forEach(x => enqueue(x, { type: "light" }));
+      else if (key === "n") visible().forEach(x => enqueue(x, { type: "new" }));
+      else if (key === "r") visible().forEach(x => randomPicks().forEach(p => enqueue(x, { type: "pick", ...p })));
+      else if (key === "p") pantsBack(null);
+      else if (key === "c") guess(null, "cloud");
+      else if (key === "b") guess(null, "bush");
+      else if (key === "t") guess(null, "tree");
+    });
+    $("startBtn").onclick = () => {
+      audio(); $("start").hidden = true; boing("colour");
+      started = true; scheduleEvent();
+      setTimeout(() => say(visible()[0], "Let's get decorating!", "happy"), 300);
+      try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    };
+    // a weak TV: if frames drop for a few seconds, hold the snowy backdrop still (body.kit-calm)
+    (() => {
+      let frames = 0, from = performance.now(), slow = 0;
+      const count = (now) => {
+        frames++;
+        if (now - from >= 2000) {
+          const fps = frames * 1000 / (now - from); frames = 0; from = now;
+          slow = fps < 30 && !document.hidden ? slow + 1 : 0;
+          if (slow >= 2) { document.body.classList.add("kit-calm"); return; }
+        }
+        requestAnimationFrame(count);
+      };
+      requestAnimationFrame(count);
+    })();
+    layout(); share();
+  }
+
+  // =====================================================================
+  // CONTROLLER
+  // =====================================================================
+  function startPad(code) {
+    if (!code) { Net.askCode((c) => startPad(c)); return; }
+    $("pad").hidden = false; document.body.classList.add("on-pad");
+    $("homePk").innerHTML = "";
+    let me = -1, tab = "eyes", modeKey = "", last = null;
+    let face = blankFace();
+    const KEY = `${SEASON.id}-${GAME}-player`;
+    try { const s = Number(localStorage.getItem(KEY)); if (localStorage.getItem(KEY) !== null && okPlayer(s)) me = s; } catch (e) {}
+    const link = connectPad(code, { onState });
+    const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
+    function pick(s, v) { face[s] = v === "off" ? null : v; act({ a: "pick", s, v }); }
+
+    // character picker
+    PLAYERS.forEach((pl, i) => {
+      const b = document.createElement("button");
+      b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
+      b.innerHTML = `${pl.face}<span>${pl.name}</span>`;
+      b.onclick = () => { audio(); boing("colour", .25); choose(i); };
+      $("whogrid").appendChild(b);
+    });
+    function choose(i) {
+      me = i;
+      try { localStorage.setItem(KEY, String(i)); } catch (e) {}
+      link.setMe(i);
+      const pl = PLAYERS[i];
+      $("meBtn").innerHTML = `<span>${pl.face}</span>${pl.name}`; $("meBtn").style.setProperty("--c", pl.color); $("meBtn").hidden = false;
+      $("who").hidden = true; $("deco").hidden = false; $("newBtn").hidden = false;
+      face = last && Array.isArray(last.faces) ? cleanFace(last.faces[i]) : blankFace();
+      modeKey = "~"; render(); applyState();
+    }
+    function showWho() {
+      $("who").hidden = false; $("deco").hidden = true; $("newBtn").hidden = true; $("meBtn").hidden = true;
+      $("eventPanel").hidden = true; modeKey = "~";
+    }
+    $("meBtn").onclick = () => { audio(); showWho(); };
+
+    // decorating tabs
+    for (const s of SLOTS) {
+      const b = document.createElement("button");
+      b.className = "tab"; b.id = "tab-" + s.id; b.textContent = s.icon; b.setAttribute("aria-label", s.label); b.setAttribute("role", "tab");
+      b.onclick = () => { audio(); tab = s.id; render(); };
+      $("tabs").appendChild(b);
+    }
+    function preview(slot, key) {
+      const f = slot === "colour" ? { ...blankFace(), colour: key } : { ...blankFace(), colour: face.colour || "snowy", [slot]: key };
+      return `<svg class="pk" viewBox="${viewOf(slot, key)}" aria-hidden="true">${snowmanSVG(f)}</svg>`;
+    }
+    function render() {
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + tab));
+      const s = SLOT[tab], box = $("tiles"); box.innerHTML = "";
+      for (const [key, opt] of Object.entries(s.options)) {
+        const b = document.createElement("button");
+        const on = key === "off" ? face[tab] === null : face[tab] === key;
+        b.className = "tile" + (on ? " on" : ""); b.id = `opt-${tab}-${key}`;
+        b.innerHTML = preview(tab, key) + `<span>${opt.name}</span>`;
+        b.onclick = () => {
+          audio(); boing(tab, .2);
+          try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
+          pick(tab, key); render();
+        };
+        box.appendChild(b);
+      }
+    }
+
+    // rescue screens for my snowman
+    function renderEvent(mode) {
+      const panel = $("eventPanel"), bodyEl = $("eventBody");
+      const key = JSON.stringify(mode);
+      if (key === modeKey) return; modeKey = key;
+      if (!mode) { panel.hidden = true; bodyEl.innerHTML = ""; return; }
+      panel.hidden = false;
+      if (mode.type === "pants") {
+        $("eventTitle").textContent = SEASON.gags.pants;
+        const k = PRINTS[mode.saved] ? mode.saved : "stripy";
+        bodyEl.innerHTML = `<button class="bigpants" id="pantsBack"><svg class="pk" viewBox="${PANTS_VIEW}" aria-hidden="true">${pantsSvg(k)}</svg>Put them back on!</button>`;
+        $("pantsBack").onclick = () => { audio(); boing("pants", .25); act({ a: "pants" }); };
+      } else {
+        $("eventTitle").textContent = "Where's the hat?";
+        const tried = new Set(mode.tried);
+        bodyEl.innerHTML = `<div class="spots">${Object.entries(SPOTS).map(([k, s]) =>
+          `<button class="spotbtn${tried.has(k) ? " tried" : ""}" id="spot-${k}"><svg viewBox="${s.view}" aria-hidden="true">${s.svg}</svg><span>${s.name}</span></button>`).join("")}</div>`;
+        for (const k of Object.keys(SPOTS)) $("spot-" + k).onclick = () => { audio(); boing("nose", .2); act({ a: "guess", spot: k }); };
+      }
+    }
+    function applyState() {
+      if (me < 0 || !$("who").hidden || !last) return;
+      if (Array.isArray(last.faces)) {
+        const nf = cleanFace(last.faces[me]);
+        if (JSON.stringify(nf) !== JSON.stringify(face)) { face = nf; render(); }
+      }
+      const m = last.mode;
+      const mine = m && typeof m === "object" && Number(m.p) === me && (m.type === "pants" || m.type === "hat");
+      renderEvent(mine ? { type: m.type, saved: String(m.saved || ""), tried: Array.isArray(m.tried) ? m.tried.map(String) : [] } : null);
+    }
+    function onState(st) { if (!st || typeof st !== "object") return; last = st; applyState(); }
+
+    $("surpriseBtn").onclick = () => {
+      audio(); tone("square", 300, 900, .3, .08);
+      SLOTS.forEach(s => { const keys = Object.keys(s.options).filter(k => k !== "off"); pick(s.id, keys[Math.floor(Math.random() * keys.length)]); });
+      render();
+    };
+    $("lightBtn").onclick = () => { audio(); act({ a: "light" }); tone("triangle", 523, 1047, .3, .15); };
+    $("newBtn").onclick = () => { audio(); face = blankFace(); act({ a: "new" }); render(); };
+
+    if (me >= 0) choose(me); else showWho();
+  }
+
+  // ---------- connection START ----------
+  function connectScreen({ onAct, onPlayers }) {
+    let net = null, last = null;
+    const who = new Map();
+    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); };
+    $("hint").textContent = "Getting ready for phones…";
+    net = Net.host(GAME, {
+      onReady: (code) => { Net.joinCard(code); $("hint").hidden = true; },
+      onJoin: (c) => { who.set(c, -1); update(); if (last) net.send(c, last); },
+      onLeave: (c) => { who.delete(c); update(); },
+      onMessage: (m, c) => {
+        const p = Number(m.p); if (!okPlayer(p)) return;
+        if (who.get(c) !== p) { who.set(c, p); update(); }
+        if (m.t === "act") onAct(p, m);
+      },
+      onProblem: () => { $("hint").hidden = false; $("hint").textContent = "Phones can't connect right now. Check the internet connection and reload."; },
+    });
+    return { share(state) { last = { t: "state", ...state }; if (net) net.broadcast(last); } };
+  }
+  function connectPad(code, { onState }) {
+    let me = -1, link = null;
+    link = Net.join(GAME, code, {
+      onStatus: (s) => {
+        const ok = s === "open";
+        $("dot").classList.toggle("ok", ok);
+        $("statusText").textContent = ok ? "Connected" : s === "notfound" ? `Looking for game ${code}…` : "Connecting to the TV…";
+        if (ok && me >= 0) link.send({ t: "hello", p: me });
+      },
+      onMessage: (m) => { if (m.t === "state") onState(m); },
+    });
+    Net.padMenuButton(link);
+    return {
+      act(a) { link.send({ t: "act", ...a }); },
+      setMe(p) { me = p; link.send({ t: "hello", p }); },
+    };
+  }
+  // ---------- connection END ----------
+})();
+</script>
+
+</body>
+</html>
