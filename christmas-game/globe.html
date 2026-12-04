@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en" data-season="christmas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=f61fc80b"></script>
+<title>Snow Globes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<style>
+/* Snow Globes: every player has their own snow globe on the TV. Shaking the phone (or tapping it)
+   swirls snow in their colour; when it's full there's a blizzard, then it settles by itself and shows
+   a silly scene starring that player. Three scenes, then everyone takes home a mini globe.
+   Colours come from the season tokens (theme.css), so a reskin is a theme swap. */
+:root { --body: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color-scheme: dark; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--text); font-family: var(--body);
+  overflow: hidden; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.sky { position: fixed; inset: 0; z-index: 0; }
+.moon { position: fixed; z-index: 0; top: calc(4vh + env(safe-area-inset-top, 0px)); right: max(5vw, env(safe-area-inset-right, 0px));
+  width: min(14vmin, 140px); aspect-ratio: 1; border-radius: 50%; color: var(--ink);
+  background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
+.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
+.moon::before { left: 32%; } .moon::after { right: 32%; }
+.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
+body.on-pad .moon { display: none; }
+.view {
+  position: fixed; inset: 0; z-index: 1;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+button { font-family: var(--body); color: inherit; cursor: pointer; }
+button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
+
+/* ---------- Home ---------- */
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
+.home h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.8rem, 11vw, 7rem); line-height: .95; color: var(--candy); text-wrap: balance; }
+.home h1 span { display: block; color: var(--slime); font-size: .5em; }
+.home p { margin: 0; max-width: 34ch; font-size: 1.15rem; opacity: .9; }
+.cast { font-size: clamp(2.2rem, 8vw, 3.6rem); display: flex; gap: .6rem; }
+.cast span { display: inline-block; animation: hop .9s ease-in-out infinite; }
+.cast span:nth-child(2) { animation-delay: .15s; } .cast span:nth-child(3) { animation-delay: .3s; } .cast span:nth-child(4) { animation-delay: .45s; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(-6deg); } }
+.choices { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; width: 100%; max-width: 640px; }
+.choice { flex: 1 1 240px; min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  font-size: 1.6rem; font-weight: 800; transition: transform .12s; }
+.choice small { font-size: 1rem; font-weight: 500; }
+.choice .big { font-size: 2.8rem; line-height: 1; }
+.choice:active { transform: scale(.96); }
+
+/* ---------- Big screen ---------- */
+.screen { display: flex; flex-direction: column; pointer-events: none; gap: 1vh; }
+.topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; padding-right: min(22vmin, 200px); }
+.brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
+.hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
+/* every player gets their own globe, the same size (JS sets --gs from the room there is) */
+.stage { --gs: 30vh; flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2vw; align-items: end;
+  padding: 0 2vw calc(var(--hill) * .55); }
+.gw { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; height: 100%; }
+.gwi { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; }
+/* shaking wobbles the base; only the short blizzard shudders the whole globe (cheaper on a weak TV) */
+.gw.shaking .base { animation: jiggle .24s ease-in-out infinite; }
+.gw.storm .gwi { animation: jiggle .2s ease-in-out infinite; }
+@keyframes jiggle { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg) translateY(-.6vh); } }
+/* inside a globe, 1em is 1% of the globe's width, so scenes scale with it */
+.globe { position: relative; width: var(--gs); height: var(--gs); border-radius: 50%; overflow: hidden; font-size: calc(var(--gs) / 100); z-index: 1;
+  background: radial-gradient(circle at 50% 32%, var(--dusk), var(--night) 78%);
+  box-shadow: inset 0 0 0 1.3em rgba(255, 255, 255, .22), 0 0 4em var(--c); }
+.ground { position: absolute; left: -10%; right: -10%; bottom: -8%; height: 34%; border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+  background: linear-gradient(var(--paper), #cfe4f5); }
+.scene { position: absolute; inset: 0; opacity: 0; transition: opacity 1.8s ease-in; }
+.globe.shown .scene { opacity: 1; }
+.globe:not(.shown) .scene * { animation-play-state: paused !important; }
+.frost { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 1; transition: opacity 2s ease-in;
+  background: radial-gradient(circle at 50% 45%, rgba(225, 242, 255, .42), rgba(200, 228, 255, .26) 60%, rgba(255, 255, 255, .45)); }
+.frost span { font-size: 34em; line-height: 1; opacity: .45; }
+.globe.shown .frost { opacity: 0; }
+.shine { position: absolute; left: 14%; top: 9%; width: 30%; height: 18%; border-radius: 50%; transform: rotate(-30deg);
+  background: radial-gradient(rgba(255, 255, 255, .55), transparent 70%); pointer-events: none; }
+.base { position: relative; z-index: 0; transform-origin: 50% 0; margin-top: calc(var(--gs) * -.07); width: calc(var(--gs) * .82); height: calc(var(--gs) * .24);
+  box-sizing: border-box; padding: calc(var(--gs) * .07) calc(var(--gs) * .06) calc(var(--gs) * .03);
+  border-radius: 8% 8% 30% 30% / 20% 20% 45% 45%; background: linear-gradient(var(--c), var(--glow-c, var(--c)));
+  border: calc(var(--gs) * .012) solid var(--ink); display: flex; align-items: center; gap: calc(var(--gs) * .04); }
+.base .badge { font-size: calc(var(--gs) * .12); line-height: 1; }
+.meter { flex: 1; height: calc(var(--gs) * .05); border-radius: 999px; background: rgba(0, 0, 0, .35); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--paper); border-radius: 999px; transform-origin: 0 50%; transform: scaleX(0); transition: transform .2s; }
+
+/* scene pieces: a spot is placed (static), the thing inside it moves (transform only) */
+.spot { position: absolute; transform: translate(-50%, -50%); line-height: 1; }
+.thing, .hero { position: relative; display: block; }
+.hero .face { display: block; }
+.hat { position: absolute; left: 50%; top: -.34em; width: .64em; margin-left: -.32em; }
+/* the hat blows off in a gust once the scene is showing (a transition started under the frost may never be drawn) */
+.hat.blow { animation: blow 1s ease-in forwards; }
+.hat.off { visibility: hidden; }
+@keyframes blow { 0% { transform: rotate(0); } 25% { transform: translate(.1em, -.3em) rotate(-25deg); } 100% { transform: translate(1.8em, -2.8em) rotate(320deg); opacity: 0; } }
+.hat.wonky { transform: rotate(18deg); }
+.hat.wonky.plonk { animation: plonk .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes plonk { from { transform: translateY(-1em) rotate(18deg); opacity: 0; } to { transform: rotate(18deg); opacity: 1; } }
+.hpants { position: absolute; left: 50%; top: -.6em; margin-left: -.3em; font-size: .6em; opacity: 0; }
+.hpants.on { opacity: 1; animation: plonk .45s cubic-bezier(.3, 1.6, .5, 1); }
+.ride { position: absolute; left: 50%; bottom: -.38em; margin-left: -.5em; width: 1em; font-size: .9em; text-align: center; }
+.pants { position: absolute; transform: translate(-50%, -50%); font-size: 13em; line-height: 1; opacity: 0; transition: transform 1s ease-in, opacity .8s; }
+.pants.on { opacity: 1; animation: flap .5s ease-in-out infinite; }
+.pants.away { opacity: 0; transform: translate(260%, -190%) rotate(140deg); }
+@keyframes flap { 0%, 100% { transform: translate(-50%, -50%) rotate(-10deg); } 50% { transform: translate(-50%, -50%) rotate(10deg); } }
+.ice { width: 74em; height: 15em; border-radius: 50%; background: linear-gradient(rgba(190, 230, 255, .95), rgba(140, 200, 245, .9)); }
+.mound { width: 80em; height: 46em; border-radius: 50%; background: var(--paper); }
+.pudding { position: relative; width: 44em; height: 36em; border-radius: 50% 50% 46% 46%; background: radial-gradient(circle at 38% 34%, #8a4a2a, #43200f 72%); }
+.pudding::before { content: ""; position: absolute; left: 8%; right: 8%; top: -3%; height: 40%; background: var(--paper);
+  border-radius: 50% 50% 40% 40% / 70% 70% 35% 35%; }
+.pudding::after { content: "🌿"; position: absolute; left: 50%; top: -14%; margin-left: -.5em; font-size: 12em; line-height: 1; }
+.glide { animation: glide 3s ease-in-out infinite alternate; }
+@keyframes glide { from { transform: translateX(-70%) rotate(-10deg); } to { transform: translateX(70%) rotate(10deg); } }
+.sled { animation: sled 2.6s ease-in infinite; }
+@keyframes sled { 0% { transform: translate(-120%, -70%) rotate(18deg); opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; }
+  100% { transform: translate(120%, 60%) rotate(18deg); opacity: 0; } }
+.pop { animation: popup 1.6s ease-in-out infinite; }
+@keyframes popup { 0%, 100% { transform: translateY(55%); } 45%, 60% { transform: translateY(-8%) rotate(8deg); } }
+.bounce { animation: bounce2 .8s cubic-bezier(.3, 0, .6, 1) infinite; }
+@keyframes bounce2 { 0%, 100% { transform: translateY(0) scale(1.1, .9); } 50% { transform: translateY(-55%) scale(.95, 1.06); } }
+.throw { animation: throw 1.4s ease-in-out infinite; }
+@keyframes throw { 0%, 100% { transform: rotate(-12deg); } 30% { transform: rotate(14deg); } }
+.ball { animation: ball 1.4s ease-in infinite; }
+@keyframes ball { 0%, 20% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 60% { transform: translate(330%, -220%); }
+  95% { transform: translate(660%, 20%); opacity: 1; } 100% { transform: translate(660%, 20%); opacity: 0; } }
+.hit { animation: hit 1.4s ease-in-out infinite; }
+@keyframes hit { 0%, 85% { transform: rotate(0); } 92% { transform: rotate(16deg) translateX(10%); } 100% { transform: rotate(0); } }
+.dance { animation: dance .7s ease-in-out infinite alternate; }
+.dance2 { animation: dance .7s ease-in-out infinite alternate-reverse; }
+@keyframes dance { from { transform: rotate(-14deg) translateY(0); } to { transform: rotate(14deg) translateY(-14%); } }
+
+/* the Robin: helps shake the slowest globe, and brings the blown-away hat back */
+.robin { position: fixed; z-index: 3; left: 0; top: 0; pointer-events: none; transform: translate(var(--x, 45vw), var(--y, 1vh));
+  transition: transform 1s ease-in-out; }
+.robin .rb { position: relative; display: block; font-size: 9vh; line-height: 1; }
+.robin.fly .rb { animation: flutter .3s ease-in-out infinite; }
+.robin.help .rb { animation: peck .25s ease-in-out infinite; }
+.robin .hat { top: -.3em; width: .7em; margin-left: -.35em; visibility: hidden; }
+.robin.carry .hat { visibility: visible; }
+@keyframes flutter { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14%) rotate(6deg); } }
+@keyframes peck { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-16deg) translateY(8%); } }
+/* each globe has its own small snow canvas (a full-screen one over the backdrop halved a weak TV's frame rate) */
+.gsnow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.lobby-msg { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 92vw;
+  background: var(--glass); border-radius: 999px; padding: .4rem 1.4rem; text-align: center;
+  font-size: clamp(1.1rem, 2.4vw, 2rem); font-weight: 800; pointer-events: none; }
+.prizes { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: rgba(0, 0, 0, .55); pointer-events: none; padding-inline: 4vw; }
+.prizes h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.4rem, 7vw, 6rem); color: var(--candy); text-align: center; }
+.prize-row { display: flex; gap: 3vw; justify-content: center; flex-wrap: wrap; }
+.prize { display: flex; flex-direction: column; align-items: center; animation: popin .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.prize .mini { position: relative; width: 22vh; height: 22vh; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 32%, var(--dusk), var(--night) 78%); box-shadow: inset 0 0 0 1.2vh rgba(255, 255, 255, .25), 0 0 4vh var(--c); }
+.prize .mini::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -10%; height: 32%; border-radius: 50% 50% 0 0; background: var(--paper); }
+.prize .mini::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 22% 30%, var(--paper) 2.5%, transparent 3%), radial-gradient(circle at 70% 22%, var(--c) 2.5%, transparent 3%),
+              radial-gradient(circle at 80% 52%, var(--paper) 2%, transparent 2.5%), radial-gradient(circle at 30% 60%, var(--c) 2%, transparent 2.5%),
+              radial-gradient(circle at 55% 40%, var(--paper) 1.6%, transparent 2.1%); }
+.prize .mini span { position: relative; z-index: 1; font-size: 11vh; line-height: 1; margin-top: 2vh; }
+.prize .mbase { width: 17vh; height: 5vh; margin-top: -1.4vh; border-radius: 1vh 1vh 3vh 3vh; background: var(--c); border: .5vh solid var(--ink); }
+.prize .what { margin-top: .6vh; font-weight: 800; font-size: clamp(1rem, 2.2vw, 2rem); color: var(--c); text-align: center; }
+@keyframes popin { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+.start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  text-align: center; pointer-events: auto; padding-inline: 16px; }
+.start button { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; padding: .5rem 2.4rem; background: var(--candy); color: var(--ink); }
+.start p { margin: 0; font-size: clamp(1rem, 2vw, 1.4rem); max-width: 46ch; }
+
+/* ---------- Controller (phone) ---------- */
+.pad { display: flex; flex-direction: column; align-items: center; gap: 1rem; height: 100dvh; box-sizing: border-box; }
+.pad-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.status { font-size: .95rem; display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 1; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
+.dot.ok { background: var(--slime); }
+.small-btn { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: .4rem 1rem; font-size: .95rem; font-weight: 700; flex: none; }
+.who { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; width: 100%; }
+.who h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 2.2rem; color: var(--candy); }
+.whogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(520px, 100%, calc(100dvh - 12rem)); margin-inline: auto; }
+.pick { aspect-ratio: 1; max-width: 100%; background: var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 4.2rem; line-height: 1; }
+.pick span { font-size: 1.3rem; font-weight: 800; color: var(--ink); margin-top: .3rem; }
+.play { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.pad-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 9vw, 3.2rem); line-height: 1.05; color: var(--candy); text-wrap: balance; }
+.bigbtn {
+  position: relative; width: min(80vw, 56dvh); aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 32%), var(--c);
+  font-size: min(30vw, 21dvh); line-height: 1; display: flex; align-items: center; justify-content: center;
+  transition: transform .08s, opacity .2s; touch-action: none;
+}
+.bigbtn .bface { display: block; pointer-events: none; }
+/* the "shake me" picture: a phone with motion lines, wiggling */
+.bigbtn .phone { position: absolute; right: 4%; top: 2%; font-size: .45em; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.bigbtn .phone b { position: absolute; top: 20%; font-size: .5em; font-weight: 800; color: var(--ink); }
+.bigbtn .phone b:first-child { left: -22%; } .bigbtn .phone b:last-child { right: -22%; }
+.bigbtn.shake .phone { opacity: 1; animation: wag .5s ease-in-out infinite; }
+@keyframes wag { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+.bigbtn.press { transform: scale(.92) translateY(6px); }
+.bigbtn.wait { opacity: .45; }
+.bigbtn.go { animation: nudge 1s ease-in-out infinite; }
+.bigbtn.moving { animation: buzz .12s linear infinite; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes buzz { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.btn-label { font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 800; }
+.ripple { position: absolute; inset: 0; border-radius: 50%; border: 6px solid var(--text); animation: ripple .5s ease-out forwards; pointer-events: none; }
+@keyframes ripple { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+@media (orientation: landscape) {
+  .whogrid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(900px, 100%, calc((100dvh - 10rem) * 4 + 3rem)); }
+  .play { flex-direction: row; gap: 4vw; }
+  .play .words { display: flex; flex-direction: column; gap: 1rem; max-width: 40vw; }
+  .bigbtn { width: min(60vw, 70dvh); font-size: min(26vw, 27dvh); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick { font-size: 2.6rem; }
+  .pick span { font-size: 1rem; }
+  .who h2 { font-size: 1.5rem; }
+  .pad-title { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast span, .bigbtn.go, .bigbtn.moving, .bigbtn.shake .phone, .gw.shaking .base, .gw.storm .gwi, .robin .rb, .scene *, .pants.on { animation: none !important; }
+  .prize, .ripple, .hat.plonk, .hat.blow, .hpants.on { animation-duration: .01s; }
+}
+</style>
+<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<style>
+/* this game only */
+:root { --hill: 13vh; }
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
+<div class="kit-land" aria-hidden="true"></div>
+<div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
+<div class="moon" aria-hidden="true"><i></i></div>
+<script src="../shared/kit.js?v=6bf5511c"></script>
+
+<section class="view home" id="home">
+  <div class="cast" aria-hidden="true" id="cast"></div>
+  <h1>Snow Globes<span>Christmas Party</span></h1>
+  <p>Open this page on the TV and tap Big screen. Then scan the QR code on the TV with each phone.</p>
+  <div class="choices">
+    <button class="choice" id="goScreen"><span class="big">📺</span>Big screen<small>The TV or laptop</small></button>
+    <button class="choice" id="goPad"><span class="big">📱</span>Controller<small>One per player</small></button>
+  </div>
+</section>
+
+<section class="view screen" id="screen" hidden>
+  <div class="topbar">
+    <div class="brand">Snow Globes</div>
+    <div class="hint" id="hint">Open this link on a phone and tap Controller</div>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+<div class="robin" id="robin" hidden aria-hidden="true"><span class="rb" id="robinFace"></span></div>
+<div class="lobby-msg" id="lobbyMsg" hidden></div>
+<div class="prizes" id="prizes" hidden>
+  <h2>A snow globe each!</h2>
+  <div class="prize-row" id="prizeRow"></div>
+</div>
+<div class="start" id="start" hidden>
+  <button id="startBtn">Start!</button>
+  <p>Starting turns the sound on. Without phones: press 1–4 to shake as a player, and Space to start.</p>
+</div>
+
+<section class="view pad" id="pad" hidden>
+  <div class="pad-top">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
+    <button class="small-btn" id="swap" hidden>Change</button>
+  </div>
+  <div class="who" id="who">
+    <h2>Who are you?</h2>
+    <div class="whogrid" id="whogrid"></div>
+  </div>
+  <div class="play" id="play" hidden>
+    <div class="words">
+      <h2 class="pad-title" id="padTitle">Ready?</h2>
+      <div class="btn-label" id="btnLabel">Tap to start!</div>
+    </div>
+    <button class="bigbtn" id="bigbtn" aria-label="Shake or tap"><span class="bface" id="bface"></span><span class="phone" aria-hidden="true"><b>(</b>📱<b>)</b></span></button>
+  </div>
+</section>
+
+<script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
+<script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
+<script src="theme.js?v=fa32c47e"></script>
+<script src="../shared/net.js?v=73903b29"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const GAME = "globe";                       // must match the file name and an entry in SEASON.games
+  const PLAYERS = SEASON.players;              // the season's cast, from theme.js
+  const okPlayer = (p) => Number.isInteger(p) && p >= 0 && p < PLAYERS.length;
+  const ROUND = 3;                              // everyone gets the same number of scenes, then a mini globe
+  const GOAL = 100;                             // snow to fill a globe
+  const RATE = 12, BURST = 6;                   // most snow a player can add per second (shake or tap: the same)
+  const SHAKE = 2.5, TAP = 6;                   // snow per shake message (≤10 a second) and per tap
+  // tests set window.__testSpeed (party.mjs) to fast-forward the game's own waits; real play is 1
+  const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const thief = (name, face) => (SEASON.gags.thieves || []).find((t) => t.name === name) || { name, face };
+  const ROBIN = thief("Robin", "🐦");
+  const PANTS = "🩲";
+  // The scenes, in a fixed rotation (kept for the visit, so playing again shows new ones). Every globe
+  // shows the same scene, starring its own player. Positions are % of the globe; s is the size in %.
+  const SCENES = [
+    { id: "skate", say: (n) => `${n} is ice skating on Frosty Fields!`,
+      props: [{ cls: "ice", x: 50, y: 76 }, { e: "🌲", x: 14, y: 56, s: 20 }, { e: "🌲", x: 86, y: 54, s: 16 }],
+      hero: { x: 50, y: 62, s: 24, move: "glide" }, tree: [14, 50] },
+    { id: "sledge", say: (n) => `${n} is sledging down Snowball Street!`,
+      props: [{ cls: "mound", x: 8, y: 80 }, { e: "🏠", x: 80, y: 60, s: 18 }, { e: "🌲", x: 26, y: 40, s: 14 }],
+      hero: { x: 46, y: 56, s: 20, move: "sled", ride: "🛷" }, tree: [26, 36] },
+    { id: "chimney", say: (n) => `${n} is stuck in a chimney on Tinsel Terrace!`,
+      hero: { x: 61, y: 40, s: 17, move: "pop" },
+      props: [{ e: "🏠", x: 52, y: 62, s: 46 }, { e: "🌲", x: 14, y: 62, s: 16 }], tree: [14, 57] },
+    { id: "pudding", say: (n) => `${n} is bouncing on a pudding on Pudding Parade!`,
+      props: [{ cls: "pudding", x: 50, y: 70 }, { e: "🌲", x: 86, y: 60, s: 15 }],
+      hero: { x: 50, y: 37, s: 22, move: "bounce" }, tree: [86, 55] },
+    { id: "snowball", say: (n) => `${n} is having a snowball fight in Gingerbread Grove!`,
+      props: [{ e: "⛄", x: 76, y: 62, s: 22, move: "hit" }, { e: "⚪", x: 32, y: 58, s: 6, move: "ball" }, { e: "🌲", x: 54, y: 44, s: 13 }],
+      hero: { x: 28, y: 62, s: 22, move: "throw" }, tree: [54, 40] },
+    { id: "dance", say: (n) => `${n} is dancing with Santa on Jingle Junction!`,
+      props: [{ e: "🎅", x: 68, y: 60, s: 24, move: "dance2" }, { e: "🌲", x: 14, y: 58, s: 16 }, { e: "🎄", x: 88, y: 56, s: 14 }],
+      hero: { x: 36, y: 60, s: 24, move: "dance" }, tree: [14, 53] },
+  ];
+  const SVG = "http://www.w3.org/2000/svg";
+  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  // a woolly bobble hat in the player's colour (the hat in "I want my hat back!")
+  function hatSvg(color) {
+    const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", "hat"); s.setAttribute("viewBox", "0 0 100 86");
+    const part = (tag, attrs, fill) => {
+      const p = document.createElementNS(SVG, tag);
+      for (const k in attrs) p.setAttribute(k, attrs[k]);
+      p.style.fill = fill; p.style.stroke = "var(--ink)"; p.style.strokeWidth = "4"; s.appendChild(p);
+    };
+    part("path", { d: "M12 70 Q12 24 50 22 Q88 24 88 70 Z" }, color);
+    part("rect", { x: 7, y: 62, width: 86, height: 20, rx: 10 }, "var(--paper)");
+    part("circle", { cx: 50, cy: 16, r: 13 }, "var(--paper)");
+    return s;
+  }
+
+  // ---------- Audio and voice ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = KIT.ctx(); } catch (e) { ac = null; } }
+    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  const PITCH = [1, 1.25, 1.5, 0.85];          // each player has their own voice
+  const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1.7), vol);
+  // queue = true waits for whatever is being said (globes can reveal at the same moment)
+  function speak(text, queue = false) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      if (!queue) s.cancel();
+      const v = SEASON.voice || {};
+      const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.pitch = v.pitch || 1.3; u.rate = v.rate || 1.05;
+      s.speak(u);
+    } catch (e) {}
+  }
+
+  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+
+  // ---------- Home ----------
+  $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
+  $("goPad").onclick = () => { $("home").hidden = true; startPad(Net.codeFromUrl()); };
+  if (Net.codeFromUrl()) { $("home").hidden = true; startPad(Net.codeFromUrl()); }
+  else if (Net.tvFromUrl()) { $("home").hidden = true; startScreen(); }
+
+  // =====================================================================
+  // BIG SCREEN
+  // =====================================================================
+  function startScreen() {
+    document.body.classList.add("on-screen");
+    Net.tvMenuButton();
+    $("screen").hidden = false; $("start").hidden = false;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // stage: idle (covered, waiting) → shake → blizzard → settle → shown
+    const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, stage: "idle", fill: 0, bucket: BURST, lastIn: 0,
+      kick: 0, energy: 0, activeUntil: 0, shaking: false, swishAt: 0, sparkAt: 0, hat: "on", busy: false, timers: [], g: null, circle: null, flakes: [] }));
+    let phase = "lobby", started = false, playersKey = "", layoutKey = "", scene = 0, sceneIdx = 0, plan = null, cheering = false, gTimers = [], doneAt = 0;
+
+    const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
+    const later = (x, fn, ms) => { const t = setTimeout(fn, ms / FAST); (x ? x.timers : gTimers).push(t); return t; };
+    const clearTimers = (x) => { (x ? x.timers : gTimers).forEach(clearTimeout); if (x) x.timers = []; else gTimers = []; };
+    const SKEY = `${SEASON.id}-${GAME}-scene`;
+    function nextScene() {
+      let n = 0;
+      try { n = Number(sessionStorage.getItem(SKEY)) || 0; sessionStorage.setItem(SKEY, String(n + 1)); } catch (e) { n = Math.floor(Math.random() * SCENES.length); }
+      return ((n % SCENES.length) + SCENES.length) % SCENES.length;
+    }
+
+    // ----- each player's globe. Built with DOM calls: names are data, never HTML. -----
+    function spot(x, y, child) { const s = el("div", "spot"); s.style.left = x + "%"; s.style.top = y + "%"; s.appendChild(child); return s; }
+    function buildScene(x) {
+      const g = x.g, sc = SCENES[sceneIdx], box = g.scene;
+      box.textContent = "";
+      const h = sc.hero, hero = el("div", "hero " + h.move); hero.style.fontSize = h.s + "em";
+      const face = el("span", "face", x.pl.face), hat = hatSvg(x.pl.color), hp = el("span", "hpants", PANTS);
+      hero.append(face, hat, hp);
+      if (h.ride) hero.appendChild(el("span", "ride", h.ride));
+      hat.classList.toggle("off", x.hat === "off"); hat.classList.toggle("wonky", x.hat === "wonky");
+      const heroSpot = spot(h.x, h.y, hero);
+      for (const p of sc.props) {
+        const t = el("div", "thing " + (p.cls || "") + " " + (p.move || ""), p.e || null);
+        if (p.s) t.style.fontSize = p.s + "em";
+        box.appendChild(spot(p.x, p.y, t));
+        if (sc.id === "chimney" && p.e === "🏠") box.insertBefore(heroSpot, box.lastChild);   // peeking out from behind the house
+      }
+      if (!heroSpot.parentNode) box.appendChild(heroSpot);
+      const pants = el("div", "pants", PANTS); pants.style.left = sc.tree[0] + "%"; pants.style.top = sc.tree[1] + "%";
+      box.appendChild(pants);
+      Object.assign(g, { hero, hat, hpants: hp, pants });
+    }
+    function makeGlobe(x) {
+      const cell = el("div", "gw"); cell.style.setProperty("--c", x.pl.color); cell.style.setProperty("--glow-c", x.pl.glow);
+      const inner = el("div", "gwi"), globe = el("div", "globe"), scene = el("div", "scene"), frost = el("div", "frost");
+      frost.appendChild(el("span", "", "❄️"));
+      const cv = el("canvas", "gsnow");
+      globe.append(el("div", "ground"), scene, frost, cv, el("div", "shine"));
+      const base = el("div", "base"), meter = el("div", "meter"), fill = el("i");
+      meter.appendChild(fill); base.append(el("span", "badge", x.pl.face), meter);
+      inner.append(globe, base); cell.appendChild(inner);
+      x.g = { cell, inner, globe, scene, fill, cv, ctx: cv.getContext("2d"), px: 0 };
+      buildScene(x); drawGlobe(x);
+      if (!x.flakes.length) x.flakes = makeFlakes(FLAKES[quality]);
+      x.dirty = true;
+      return cell;
+    }
+    function drawGlobe(x) {
+      if (!x.g) return;
+      x.g.globe.classList.toggle("shown", x.stage === "settle" || x.stage === "shown");
+      x.g.fill.style.transform = `scaleX(${x.stage === "shake" || x.stage === "idle" ? x.fill.toFixed(3) : 1})`;
+    }
+    function layout(force = false) {
+      const list = present(), key = list.map((x) => x.i).join(",");
+      if (key === layoutKey && !force) return;
+      layoutKey = key;
+      const stage = $("stage"); stage.textContent = "";
+      P.forEach((x) => { if (!list.includes(x)) { x.g = null; x.circle = null; } });
+      for (const x of list) {
+        if (phase === "play" && x.stage === "idle") resetGlobe(x);   // joined mid-round: starts this scene
+        stage.appendChild(makeGlobe(x));
+      }
+      sizeGlobes();
+      if (phase === "play") checkCheer();
+    }
+    // every globe is the same size: as big as the narrowest column and the height allow
+    function sizeGlobes() {
+      const stage = $("stage"), n = present().length, cs = getComputedStyle(stage);
+      const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const col = (w - parseFloat(cs.columnGap || 0) * (n - 1)) / n;
+      const gs = Math.max(60, Math.min(col * .94, h / 1.18, window.innerHeight * .62));
+      stage.style.setProperty("--gs", Math.floor(gs) + "px");
+      requestAnimationFrame(measure);
+    }
+    // where each globe is (from untransformed offsets, so the jiggle doesn't matter), and its snow canvas size
+    function measure() {
+      for (const x of present()) {
+        if (!x.g) continue;
+        const r = x.g.cell.getBoundingClientRect(), gl = x.g.globe, size = gl.offsetWidth;
+        x.circle = { cx: r.left + gl.offsetLeft + size / 2, cy: r.top + gl.offsetTop + size / 2, r: size / 2 };
+        const px = Math.max(1, Math.round(size * dpr));
+        if (x.g.cv.width !== px) { x.g.cv.width = x.g.cv.height = px; }
+        x.g.px = px; x.dirty = true;
+      }
+    }
+    window.addEventListener("resize", () => { resize(); sizeGlobes(); });
+
+    let link = null, shareTimer = 0;
+    function share() {
+      clearTimeout(shareTimer); shareTimer = 0;
+      const globes = {};
+      present().forEach((x) => { globes[x.i] = { stage: x.stage, fill: Math.round(x.fill * 100) / 100, hat: x.hat }; });
+      if (link) link.share({ phase, scene, scenes: ROUND, sceneId: SCENES[sceneIdx].id, globes,
+        hatBack: !!(plan && plan.hatDone), pantsDone: !!(plan && plan.pantsDone), robin: robin.at });
+    }
+    const shareSoon = () => { if (!shareTimer) shareTimer = setTimeout(share, 300); };
+    function lobbyMessage() {
+      const m = $("lobbyMsg");
+      if (!started || phase === "play") { m.hidden = true; return; }
+      m.hidden = false;
+      m.textContent = phase === "done" ? "Tap a phone to shake again!" : "Tap the big button on a phone to start!";
+    }
+
+    // ----- shaking and catch-up -----
+    // behind the others? your snow counts more. Once a globe is showing its scene, the rest get double.
+    function boost(x) {
+      const list = present().filter((y) => y.g);
+      if (list.some((y) => y.stage === "settle" || y.stage === "shown")) return 2;
+      const lead = Math.max(...list.map((y) => y.stage === "shake" ? y.fill : 1));
+      return lead - x.fill > .15 ? 1.6 : 1;
+    }
+    function addSnow(x, amount) {
+      if (phase !== "play" || x.stage !== "shake") return;
+      x.fill = Math.min(1, x.fill + amount / GOAL);
+      drawGlobe(x);
+      if (x.fill >= 1) blizzard(x); else shareSoon();
+    }
+    // a shake or tap from player x. The bucket caps everyone at the same rate, so shaking and tapping are equal.
+    function input(x, raw) {
+      const now = performance.now();
+      x.bucket = Math.min(BURST * FAST, x.bucket + (now - x.lastIn) / 1000 * RATE * FAST); x.lastIn = now;
+      const gain = Math.min(raw * FAST, x.bucket); x.bucket -= gain;
+      x.kick = Math.max(x.kick, Math.min(1, .55 + raw / TAP * .45)); x.activeUntil = now + 450;
+      if (phase !== "play" || !x.g) return;
+      if (x.stage === "shake") {
+        if (now > x.swishAt) {                                 // a swish, in this player's own pitch
+          x.swishAt = now + 230;
+          const pt = PITCH[x.i] || 1;
+          KIT.noise({ f0: 600 * pt, f1: 1500 * pt, q: 1.4, dur: .22, vol: .05 + x.fill * .07, echo: .3 });
+        }
+        addSnow(x, gain * boost(x));
+      } else if (x.stage === "shown" && now > x.sparkAt) { x.sparkAt = now + 600; KIT.sparkle(.06, 3); }
+    }
+
+    function resetGlobe(x) {
+      clearTimers(x);
+      x.stage = "shake"; x.fill = 0; x.busy = false;
+      x.bucket = BURST * FAST;
+      if (x.hat === "off") x.hat = "on";                     // a wonky hat stays wonky for the round
+      if (x.g) { buildScene(x); drawGlobe(x); }
+    }
+    function blizzard(x) {
+      x.stage = "blizzard"; x.fill = 1; drawGlobe(x);
+      if (x.g) x.g.cell.classList.add("storm");
+      KIT.whoosh(.2); KIT.wind(.1);
+      later(x, () => settle(x), 1500);
+      share();
+    }
+    function settle(x) {
+      x.stage = "settle"; drawGlobe(x);
+      if (x.g) x.g.cell.classList.remove("storm");
+      KIT.sparkle(.12, 7);
+      later(x, () => reveal(x), 2400);
+      share();
+    }
+    function reveal(x) {
+      x.stage = "shown"; drawGlobe(x);
+      KIT.bell(523 * (PITCH[x.i] || 1), .18); KIT.ding(1047, .1);
+      speak(SCENES[sceneIdx].say(x.pl.name), true);
+      if (plan && !plan.hatDone && plan.hatP === x.i && scene === plan.hatAt) hatBack(x);
+      else if (plan && !plan.pantsDone && plan.pantsP === x.i && scene === plan.pantsAt) pantsGag(x);
+      share(); checkCheer();
+    }
+    // "I want my hat back!": a gust blows the hat off, then the Robin flies in with it and pops it back on, a bit wonky
+    function hatBack(x) {
+      x.busy = true; robin.task = "hat";
+      later(x, () => { KIT.wind(.12); if (x.g) x.g.hat.classList.add("blow"); }, 900);
+      later(x, () => { x.hat = "off"; if (x.g) { x.g.hat.classList.remove("blow"); x.g.hat.classList.add("off"); } share(); }, 1900);
+      later(x, () => {
+        speak(SEASON.gags.hat, true);
+        const fresh = hatSvg(x.pl.color); robinFace.replaceChild(fresh, robinHat); robinHat = fresh;
+        robinEl.classList.add("carry");
+        const r = x.g ? x.g.hero.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0 };
+        robinTo(r.left + r.width / 2 - robinSize() / 2, r.top - robinSize() * 1.05, 1.2);
+      }, 2000);
+      later(x, () => {
+        robinEl.classList.remove("carry");
+        x.hat = "wonky";
+        if (x.g) { x.g.hat.classList.remove("off"); x.g.hat.classList.add("wonky", "plonk"); }
+        KIT.ding(1175, .18); KIT.sparkle(.12, 5);
+        speak("Here you go!", true);
+        plan.hatDone = true; share();
+      }, 3400);
+      later(x, () => { robin.task = null; robin.at = -2; x.busy = false; checkCheer(); }, 4400);
+    }
+    // "Where are my pants?!": pants on the tree, blown away, and back… on their head
+    function pantsGag(x) {
+      x.busy = true;
+      if (x.g) x.g.pants.classList.add("on");
+      KIT.boing(330, .2); speak(SEASON.gags.pants, true);
+      later(x, () => { KIT.wind(.12); if (x.g) { x.g.pants.classList.remove("on"); x.g.pants.classList.add("away"); } }, 2400);
+      later(x, () => {
+        if (x.g) x.g.hpants.classList.add("on");
+        KIT.boing(440, .22); speak("There they are! On your head!", true);
+        plan.pantsDone = true; x.busy = false; share(); checkCheer();
+      }, 3600);
+    }
+    // all globes showing: one big fanfare together, then the next scene (or the prizes)
+    function checkCheer() {
+      if (phase !== "play" || cheering) return;
+      const list = present();
+      if (!list.every((x) => x.stage === "shown" && !x.busy)) return;
+      cheering = true;
+      later(null, () => {
+        KIT.bellFanfare();
+        if (scene < ROUND - 1) {
+          speak("Hooray! Shake again!", true);
+          later(null, () => { cheering = false; scene++; startScene(); }, 3800);
+        } else later(null, prizeTime, 2000);
+      }, 900);
+    }
+    function startScene() {
+      sceneIdx = nextScene();
+      present().forEach(resetGlobe);
+      P.forEach((x) => { if (!present().includes(x)) x.stage = "idle"; });
+      KIT.jingle(.14, 3);
+      share();
+    }
+
+    // ----- prizes and rounds -----
+    function prizeTime() {
+      if (phase !== "play") return;
+      phase = "done"; cheering = false; doneAt = performance.now();
+      const row = $("prizeRow"); row.textContent = "";
+      present().forEach((x, k) => {                      // everyone takes home a mini globe
+        const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
+        const mini = el("div", "mini"); mini.appendChild(el("span", "", x.pl.face));
+        d.append(mini, el("div", "mbase"), el("div", "what", x.pl.name));
+        row.appendChild(d);
+      });
+      $("prizes").hidden = false;
+      KIT.jingle(.18, 4);
+      speak("Everyone gets a snow globe to keep!", true);
+      lobbyMessage(); share();
+    }
+    function begin() {
+      if (!started || phase === "play") return;
+      if (phase === "done" && performance.now() - doneAt < 4000 / FAST) return;   // taps still landing: let the prizes show first
+      clearTimers(null); P.forEach((x) => clearTimers(x));
+      $("prizes").hidden = true;
+      phase = "play"; scene = 0; cheering = false;
+      P.forEach((x) => { x.hat = "on"; });
+      const ids = present().map((x) => x.i), pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const hatP = pick(ids);
+      plan = { hatP, hatAt: 1, hatDone: false,
+               pantsP: pick(ids.length > 1 ? ids.filter((i) => i !== hatP) : ids), pantsAt: pick([0, 2]), pantsDone: false };
+      startScene();
+      lobbyMessage();
+      speak(ids.length === 1 ? "Shake your snow globe! The Robin will help!" : "Shake your snow globes!");
+    }
+
+    // Phones' messages: check every field against fixed lists before using it.
+    function handleAct(p, a) {
+      const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (a.a === "shake") { const s = Number(a.s); if (s >= .1 && s <= 1) input(x, SHAKE * s); }
+      else if (a.a === "tap") input(x, TAP);
+      else if (a.a === "start") begin();
+    }
+
+    // ----- the Robin: helps the lone player, and the slowest globe once one is showing -----
+    const robinEl = $("robin"), robinFace = $("robinFace"); let robinHat = hatSvg("var(--paper)");
+    robinFace.textContent = ROBIN.face; robinFace.appendChild(robinHat); robinEl.hidden = false;
+    const robin = { at: -1, task: null, arrive: 0, home: true };
+    const robinSize = () => window.innerHeight * .09;
+    function robinTo(px, py, secs = 1) {
+      robinEl.style.transitionDuration = (secs / FAST).toFixed(2) + "s";
+      robinEl.style.setProperty("--x", Math.round(px) + "px"); robinEl.style.setProperty("--y", Math.round(py) + "px");
+      robinEl.classList.add("fly"); robinEl.classList.remove("help");
+      clearTimeout(robin.flyT); robin.flyT = setTimeout(() => robinEl.classList.remove("fly"), secs * 1000 / FAST);
+    }
+    function robinStep(dt, now) {
+      if (robin.task) return;
+      const list = present().filter((x) => x.g && x.circle);
+      const lone = list.length === 1, someShown = list.some((x) => x.stage === "settle" || x.stage === "shown");
+      const todo = list.filter((x) => x.stage === "shake");
+      if (phase !== "play" || !todo.length || !(lone || someShown)) {
+        if (robin.at !== -1) { robin.at = -1; robinTo(window.innerWidth / 2 - robinSize() / 2, window.innerHeight * .01, 1.2); shareSoon(); }
+        return;
+      }
+      const x = todo.reduce((a, b) => (b.fill < a.fill ? b : a));
+      if (robin.at !== x.i) {
+        robin.at = x.i; robin.arrive = now + 1100 / FAST;
+        robinTo(x.circle.cx - robinSize() / 2, x.circle.cy - x.circle.r - robinSize() * .8, 1.1); shareSoon();
+        return;
+      }
+      if (now < robin.arrive) return;
+      robinEl.classList.add("help");
+      x.kick = Math.max(x.kick, .5); x.activeUntil = now + 300;
+      addSnow(x, (lone ? 3 : 6) * dt * FAST);
+    }
+
+    // ----- the snow: a small canvas in each globe, pictures drawn once, quality drops on a slow TV -----
+    const FLAKES = [22, 34, 52];                  // per globe, by quality
+    let dpr = 1, quality = 2;
+    const sprites = new Map();
+    function sprite(color) {
+      let c = sprites.get(color);
+      if (!c) {
+        const S = 24; c = document.createElement("canvas"); c.width = c.height = Math.ceil(S * dpr);
+        const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const gr = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+        gr.addColorStop(0, "#ffffff"); gr.addColorStop(.35, color); gr.addColorStop(.6, color); gr.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = gr; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 6.2832); g.fill();
+        sprites.set(color, c);
+      }
+      return c;
+    }
+    function resize() {
+      dpr = Math.max(.5, Math.min(window.devicePixelRatio || 1, 2) * [.6, .8, 1][quality]);
+      sprites.clear(); measure();
+    }
+    // flakes live in the globe's own space: -1…1 across, resting on the snowy ground
+    function makeFlakes(n) {
+      return Array.from({ length: n }, (_, k) => {
+        const x = (Math.random() * 2 - 1) * .8, rest = .5 + Math.random() * .32;
+        return { x, y: Math.min(rest, Math.sqrt(Math.max(0, .77 - x * x))), rest, w: Math.random(), ph: Math.random() * 6.28,
+                 s: .045 + Math.random() * .045, mine: k % 2 === 0, resting: true };
+      });
+    }
+    let fpsFrames = 0, fpsSince = performance.now();
+    function watchSpeed(now) {
+      fpsFrames++;
+      if (now - fpsSince < 1500) return;
+      const fps = fpsFrames * 1000 / (now - fpsSince);
+      fpsFrames = 0; fpsSince = now;
+      if (fps < 40 && quality > 0 && !document.hidden) {
+        quality--; resize(); document.body.classList.add("kit-calm");
+        P.forEach((x) => { x.flakes.length = Math.min(x.flakes.length, FLAKES[quality]); });
+      }
+    }
+    function stepGlobe(x, dt, now) {
+      x.kick = Math.max(0, x.kick - dt * 1.4);
+      let target = x.stage === "blizzard" ? 1 : x.stage === "shake" ? Math.max(.1 + x.fill * .35, x.kick) : Math.min(.3, x.kick * .5);
+      if (reduce) target *= .5;
+      x.energy += (target - x.energy) * Math.min(1, dt * (target > x.energy ? 4 : 1.1));
+      const e = x.energy; let moved = e > .01;
+      for (const f of x.flakes) {
+        if (f.resting && e < .2) continue;
+        f.resting = false; moved = true;
+        const sp = e * (1.3 + f.w * 1.4);
+        f.x += (-f.y * sp + Math.sin(now * .002 * (1 + f.w) + f.ph) * .12 * e) * dt;
+        f.y += (f.x * sp - e * .2 + (1 - e) * (.2 + f.w * .12)) * dt;
+        const d = Math.hypot(f.x, f.y); if (d > .88) { f.x *= .88 / d; f.y *= .88 / d; }
+        if (e < .2 && f.y >= Math.min(f.rest, Math.sqrt(Math.max(0, .77 - f.x * f.x)))) f.resting = true;
+      }
+      return moved;
+    }
+    // canvas pixels: the flakes stay inside .88 of the radius, so no clipping is needed
+    function draw(x) {
+      const g = x.g, ctx = g.ctx, R = g.px / 2;
+      ctx.clearRect(0, 0, g.px, g.px);
+      const mine = sprite(x.pl.color), white = sprite("#ffffff");
+      for (const f of x.flakes) {
+        const s = R * f.s;
+        ctx.drawImage(f.mine ? mine : white, R + f.x * R - s / 2, R + f.y * R - s / 2, s, s);
+      }
+    }
+    let lastT = performance.now();
+    function frame(now) {
+      const dt = Math.min(.12, (now - lastT) / 1000); lastT = now;   // capped, so a slow TV keeps normal speed
+      watchSpeed(now);
+      robinStep(dt, now);
+      for (const x of present()) {
+        if (!x.g) continue;
+        const shaking = now < x.activeUntil && x.stage !== "settle";
+        if (shaking !== x.shaking) { x.shaking = shaking; x.g.cell.classList.toggle("shaking", shaking); }
+        const moved = stepGlobe(x, dt, now);
+        if (moved || x.dirty) { x.dirty = false; draw(x); }   // snow all settled? leave that canvas alone
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // local play (no phones)
+    window.addEventListener("keydown", (e) => {
+      if (!started) return;
+      if (["1", "2", "3", "4"].includes(e.key)) { const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); share(); } input(x, TAP); }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
+    });
+    // The TV start must never wait on fullscreen or wake lock: some TV browsers leave them hanging.
+    $("startBtn").onclick = () => {
+      audio(); $("start").hidden = true; started = true; boing(0);
+      lobbyMessage(); share();
+      try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    };
+    link = connectScreen({
+      onAct: (p, a) => handleAct(p, a),
+      onPlayers: (set) => {
+        const key = [...set].sort().join(",");
+        if (key === playersKey) return;
+        playersKey = key;
+        P.forEach((x) => { x.here = set.has(x.i); });
+        layout(); lobbyMessage(); share();
+      },
+    });
+    resize(); layout(); share();
+    robinTo(window.innerWidth / 2 - robinSize() / 2, window.innerHeight * .01, 0);
+    requestAnimationFrame(frame);
+  }
+
+  // =====================================================================
+  // CONTROLLER
+  // =====================================================================
+  function startPad(code) {
+    if (!code) { Net.askCode((c) => startPad(c)); return; }
+    $("pad").hidden = false; document.body.classList.add("on-pad");
+    const KEY = `${SEASON.id}-${GAME}-player`;
+    let me = -1, last = null;
+    try { const s = localStorage.getItem(KEY); if (s !== null && okPlayer(Number(s))) me = Number(s); } catch (e) {}
+    const link = connectPad(code, { onState });
+    const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
+
+    // iPhone and iPad only send motion after a tap says yes. Ask inside a tap ("Who are you?" or the big button).
+    let motionAsked = false;
+    function askMotion() {
+      if (motionAsked) return; motionAsked = true;
+      try {
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().catch(() => {});
+      } catch (e) {}
+    }
+
+    PLAYERS.forEach((pl, i) => {
+      const b = document.createElement("button");
+      b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
+      b.textContent = pl.face;
+      const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
+      b.onclick = () => { audio(); askMotion(); boing(i, .25); choose(i); };
+      $("whogrid").appendChild(b);
+    });
+    function choose(i) {
+      me = i;
+      try { localStorage.setItem(KEY, String(i)); } catch (e) {}
+      link.setMe(i);
+      const pl = PLAYERS[i];
+      $("bface").textContent = pl.face; $("bigbtn").style.setProperty("--c", pl.color);
+      $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
+      render();
+    }
+    function showWho() { $("who").hidden = false; $("play").hidden = true; $("swap").hidden = true; }
+    $("swap").onclick = () => { audio(); showWho(); };
+
+    // what the big button does right now, from the TV's latest state
+    function mode() {
+      if (!last) return { kind: "wait", title: "Looking for the TV…", label: "" };
+      if (last.phase === "play") {
+        const g = last.globes && last.globes[me], st = g && typeof g === "object" ? g.stage : "";
+        if (st === "shake") return { kind: "shake", title: "Shake! Shake!", label: "" };
+        if (st === "blizzard") return { kind: "shake", title: "Whoosh! ❄️", label: "" };
+        if (st === "settle") return { kind: "shake", title: "Look at the TV! 👀", label: "" };
+        if (st === "shown") return { kind: "shake", title: "Hooray! 🎉", label: "" };
+        return { kind: "wait", title: "Joining in…", label: "" };
+      }
+      if (last.phase === "done") return { kind: "start", title: "A snow globe each! 🎁", label: "Tap to play again!" };
+      return { kind: "start", title: "Ready?", label: "Tap to start!" };
+    }
+    function render() {
+      if (me < 0) return;
+      const m = mode(), btn = $("bigbtn");
+      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      btn.classList.toggle("wait", m.kind === "wait");
+      btn.classList.toggle("go", m.kind === "start");
+      btn.classList.toggle("shake", m.kind === "shake");
+    }
+    function onState(st) { if (!st || typeof st !== "object") return; last = st; render(); }
+
+    const btn = $("bigbtn");
+    btn.addEventListener("click", askMotion);    // iOS counts a click (not pointerdown) as a tap that may ask
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      const m = mode();
+      if (m.kind === "wait") return;
+      act({ a: m.kind === "shake" ? "tap" : "start" });
+      if (m.kind === "shake") boing(me, .12);
+      try { navigator.vibrate && navigator.vibrate(25); } catch (err) {}
+      btn.classList.add("press");
+      const r = document.createElement("span"); r.className = "ripple"; btn.appendChild(r);
+      setTimeout(() => r.remove(), 520);
+    });
+    const up = () => btn.classList.remove("press");
+    btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
+
+    // Shaking: how hard the phone is moving, sent at most 10 times a second as s (0…1).
+    let prev = null, peak = 0, lastSend = 0, buzzAt = 0, stillT = 0;
+    window.addEventListener("devicemotion", (e) => {
+      const a = e.accelerationIncludingGravity || e.acceleration;
+      if (!a || a.x == null) return;
+      const cur = { x: Number(a.x) || 0, y: Number(a.y) || 0, z: Number(a.z) || 0 };
+      if (prev) peak = Math.max(peak, Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) + Math.abs(cur.z - prev.z));
+      prev = cur;
+      const now = performance.now();
+      if (now - lastSend < 100) return;
+      const s = Math.min(1, Math.max(0, (peak - 3) / 15)); peak = 0;
+      if (s < .12 || me < 0 || mode().kind !== "shake") return;
+      lastSend = now;
+      act({ a: "shake", s: Math.round(s * 100) / 100 });
+      btn.classList.add("moving"); clearTimeout(stillT); stillT = setTimeout(() => btn.classList.remove("moving"), 300);
+      if (now > buzzAt) { buzzAt = now + 350; try { navigator.vibrate && navigator.vibrate(18); } catch (err) {} }
+    });
+
+    if (me >= 0) choose(me); else showWho();
+  }
+
+  // ---------- connection START ----------
+  // Same in every game: the TV broadcasts {t:"state", …}; phones send {t:"hello", p} and {t:"act", p, a:…}.
+  function connectScreen({ onAct, onPlayers }) {
+    let net = null, last = null;
+    const who = new Map();
+    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); };
+    $("hint").textContent = "Getting ready for phones…";
+    net = Net.host(GAME, {
+      onReady: (code) => { Net.joinCard(code); $("hint").hidden = true; },
+      onJoin: (c) => { who.set(c, -1); update(); if (last) net.send(c, last); },
+      onLeave: (c) => { who.delete(c); update(); },
+      onMessage: (m, c) => {
+        const p = Number(m.p); if (!okPlayer(p)) return;
+        if (who.get(c) !== p) { who.set(c, p); update(); }
+        if (m.t === "act") onAct(p, m);
+      },
+      onProblem: () => { $("hint").hidden = false; $("hint").textContent = "Phones can't connect right now. Check the internet connection and reload."; },
+    });
+    return { share(state) { last = { t: "state", ...state }; if (net) net.broadcast(last); } };
+  }
+  function connectPad(code, { onState }) {
+    let me = -1, link = null;
+    link = Net.join(GAME, code, {
+      onStatus: (s) => {
+        const ok = s === "open";
+        $("dot").classList.toggle("ok", ok);
+        $("statusText").textContent = ok ? "Connected" : s === "notfound" ? `Looking for game ${code}…` : "Connecting to the TV…";
+        if (ok && me >= 0) link.send({ t: "hello", p: me });
+      },
+      onMessage: (m) => { if (m.t === "state") onState(m); },
+    });
+    Net.padMenuButton(link);
+    return {
+      act(a) { link.send({ t: "act", ...a }); },
+      setMe(p) { me = p; link.send({ t: "hello", p }); },
+    };
+  }
+  // ---------- connection END ----------
+})();
+</script>
+</body>
+</html>

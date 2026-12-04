@@ -38,3 +38,11 @@ speedTest({ season: "christmas", game: "cracker", phones: 4, drive: tapAll("#big
 speedTest({ season: "christmas", game: "band", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); }, drive: tapAll("#bigbtn") });
 // Snowman Builder: four snowmen being redressed all the time (surprise = every part at once)
 speedTest({ season: "christmas", game: "snowman", phones: 4, drive: tapAll("#surpriseBtn") });
+// Snow Globes: four globes in a blizzard at once (each phone shakes and taps), snow swirling on the canvas
+const shakeAll = async ({ phones }) => {
+  for (const p of phones) {
+    await p.evaluate(() => { for (let k = 0; k < 8; k++) window.dispatchEvent(new DeviceMotionEvent("devicemotion", { accelerationIncludingGravity: { x: k % 2 ? 16 : -16, y: 0, z: 9.8 }, interval: 16 })); }).catch(() => {});
+    await tryTap(p.locator("#bigbtn"));
+  }
+};
+speedTest({ season: "christmas", game: "globe", phones: 4, drive: shakeAll });
