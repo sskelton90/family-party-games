@@ -36,3 +36,5 @@ speedTest({ season: "halloween", game: "pumpkin", drive: async ({ phones }) => {
 // Cracker Pull: everyone pulls (two crackers at once: bangs, confetti, toys and Rudolph), and a new round starts when it ends
 speedTest({ season: "christmas", game: "cracker", phones: 4, drive: tapAll("#bigbtn") });
 speedTest({ season: "christmas", game: "band", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); }, drive: tapAll("#bigbtn") });
+// Snowman Builder: four snowmen being redressed all the time (surprise = every part at once)
+speedTest({ season: "christmas", game: "snowman", phones: 4, drive: tapAll("#surpriseBtn") });
