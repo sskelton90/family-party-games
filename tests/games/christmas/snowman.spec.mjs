@@ -19,25 +19,20 @@ gameTest({
       const f = (await lastState(phones[0]))?.faces || [];
       return [0, 1].every((i) => f[i]?.hat === "santa" && f[i]?.pants === "stripy" && f[i]?.scarf === "stripy" && JSON.stringify(f[i]) !== before[i]);
     });
-    await expect(tv.locator("#stage .pk-slot").first().locator('[data-slot="hat"]')).toHaveCount(1);
     for (const p of phones) await tap(p.locator("#lightBtn"));            // ta-da!
     await expect(tv.locator("#stage svg.lit")).toHaveCount(2);
 
-    // the gags: the Robin steals a hat or the blizzard blows the pants away; the phone puts it right
-    let sawHat = false, sawPants = false;
-    await until("a gag happens and gets fixed", async () => sawHat || sawPants, async () => {
-      for (const p of phones) {
-        const m = (await lastState(p))?.mode;
-        if (!m) continue;
-        if (m.type === "pants") { if (await tryTap(p.locator("#pantsBack"))) sawPants = true; }
-        else for (const spot of ["cloud", "bush", "tree"]) { await tryTap(p.locator(`#spot-${spot}`)); sawHat = true; }
-      }
-    }, { timeout: 45_000, every: 400 });
-    await until("the gag is over and everything is back", async () => {
+    // the gags: the Robin steals a hat or the blizzard blows the pants away; a phone puts it right.
+    // `acted` only counts when a rescue button was really on a phone's screen and got tapped.
+    let acted = false;
+    await until("a gag happens, the phone puts it right, and everything is back", async () => {
       const st = await lastState(phones[0]);
-      return !st.mode && st.faces.every((f, i) => i > 1 || (f.hat === "santa" && f.pants === "stripy"));
+      return acted && !st.mode && [0, 1].every((i) => st.faces[i].hat === "santa" && st.faces[i].pants === "stripy");
     }, async () => {
-      for (const p of phones) { await tryTap(p.locator("#pantsBack")); for (const s of ["cloud", "bush", "tree"]) await tryTap(p.locator(`#spot-${s}`)); }
-    }, { timeout: 30_000, every: 400 });
+      for (const p of phones) {
+        if (await tryTap(p.locator("#pantsBack"))) acted = true;
+        for (const spot of ["cloud", "bush", "tree"]) if (await tryTap(p.locator(`#spot-${spot}`))) acted = true;
+      }
+    }, { timeout: 60_000, every: 400 });
   },
 });

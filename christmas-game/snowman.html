@@ -142,17 +142,18 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .tile { border-radius: 24px; border: 4px solid transparent; background: rgba(0,0,0,.25); padding: .3rem; display: flex; flex-direction: column; align-items: center; gap: .1rem; transition: transform .1s; }
 .tile svg { width: 100%; height: auto; aspect-ratio: 1.4; max-width: 100%; overflow: hidden; border-radius: 16px; }
 .tile span { font-weight: 800; font-size: 1.05rem; }
-.tile.on { border-color: var(--slime); background: rgba(156, 242, 107, .15); }
+.tile.on { border-color: var(--slime); background: var(--glass); }
 .tile:active { transform: scale(.94); }
 .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: .7rem; }
 .act { border: 0; border-radius: 22px; padding: .8rem .5rem; font-size: 1.35rem; font-weight: 800; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
 .act:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
 .act.surprise { background: var(--glow); }
 .act.light { background: var(--moon); color: var(--ink); }
-.event { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center;
-  background: rgba(13, 24, 56, .96);
+/* the rescue screen leaves the top bar (me, status, 🎮) uncovered */
+.event { position: fixed; inset: calc(64px + env(safe-area-inset-top, 0px)) 0 0 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center;
+  background: var(--night);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)); }
+  padding-block: 16px calc(16px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 .event h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 9vw, 3rem); color: var(--candy); line-height: 1.05; text-wrap: balance; }
 .bigpants { width: min(86vw, 380px); max-width: 100%; border-radius: 32px; border: 4px solid var(--candy); background: var(--glass); padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: .5rem; font-size: 1.6rem; font-weight: 800; animation: nudge 1.2s ease-in-out infinite; }
 .bigpants svg { width: 100%; height: auto; overflow: visible; }
@@ -164,7 +165,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .spotbtn.tried span::after { content: " – not here!"; font-size: .7em; font-weight: 700; }
 .spotbtn:active { transform: scale(.96); }
 /* ---------- Controller sizing: phones, iPads, either way round ---------- */
-.pad, .event { height: 100dvh; box-sizing: border-box; }
+.pad { height: 100dvh; }
+.pad, .event { box-sizing: border-box; }
 .tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; max-width: 680px; margin-inline: auto; }
 .tab { aspect-ratio: auto; height: clamp(46px, 11vw, 70px); }
 .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
@@ -340,8 +342,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const pantsSvg = (k) => `<g transform="translate(0 12)"><path d="${PANTS_PATH}" fill="url(#pp-${k})" stroke="#1b1f3b" stroke-width="4" stroke-linejoin="round"/><rect x="113" y="309" width="174" height="16" rx="7" fill="#fffaf0" stroke="#1b1f3b" stroke-width="4"/></g>`;
   const PANTS_VIEW = "104 310 192 100";                 // the pants on their own (flying about)
   const wornPants = (k) => `<g transform="translate(0 130)">${pantsSvg(k)}</g>`;
-  const PANTS_AT = [200, 495];
-  const HAT_W = 192;                                    // a hat's picture is this wide in snowman units                          // where the pants sit on the snowman
+  const PANTS_AT = [200, 495];                          // where the pants sit on the snowman
+  const HAT_W = 192;                                    // a hat's picture is this wide in snowman units
 
   // a scarf round the neck with a tail hanging down; `fill` is a colour or a pattern
   const scarf = (fill) => `<path d="M236 280 L274 270 L290 360 L252 372 Z" fill="${fill}" stroke="#1b1f3b" stroke-width="4" stroke-linejoin="round"/>`
@@ -433,7 +435,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const blankFace = () => ({ colour: "snowy", eyes: null, nose: null, mouth: null, hat: null, scarf: null, buttons: null, pants: null, extra: null });
   function cleanFace(f) {
     const nf = blankFace(); if (!f || typeof f !== "object") return nf;
-    for (const k of Object.keys(nf)) { const v = f[k]; if (v === null || (typeof v === "string" && SLOT[k].options[v])) nf[k] = v; }
+    for (const k of Object.keys(nf)) { const v = f[k]; if (v === null || (typeof v === "string" && has(SLOT[k].options, v))) nf[k] = v; }
     if (!nf.colour) nf.colour = "snowy";
     return nf;
   }
@@ -468,12 +470,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   function snowmanSVG(face, droppedSlot) {
     let s = `<circle class="halo" cx="200" cy="320" r="300" fill="url(#halo-g)"/><g class="body">${body(face.colour)}</g>`;
     for (const id of ORDER.slice(1)) {
-      const v = face[id]; if (!v || !SLOT[id].options[v]) continue;
+      const v = face[id]; if (!v || !has(SLOT[id].options, v)) continue;
       s += `<g class="part${id === droppedSlot ? " drop" : ""}" data-slot="${id}">${partSvg(id, v)}</g>`;
     }
     return s;
   }
-  const validPick = (s, v) => !!(SLOT[s] && Object.prototype.hasOwnProperty.call(SLOT[s].options, v));
+  const has = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);   // a fixed-list check that "constructor" can't pass
+  const validPick = (s, v) => has(SLOT, s) && has(SLOT[s].options, v);
 
   // ---------- Audio and voice ----------
   let ac = null;
@@ -530,7 +533,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     let started = false, event = null, nextEventAt = Infinity, sayTimer = 0, toastTimer = 0, layoutKey = "", playersKey = "";
     for (const [k, s] of Object.entries(SPOTS)) $("prop-" + k).innerHTML = `<svg viewBox="${s.view}" aria-hidden="true">${s.svg}</svg>`;
 
-    // ----- which pumpkins are on screen -----
+    // ----- which snowmen are on screen -----
     function visible() { const v = P.filter(x => x.here || x.local); return v.length ? v : [P[0]]; }
     function makeSlot(x) {
       const d = document.createElement("div");
@@ -574,7 +577,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const t = $("toast"); t.textContent = text; t.hidden = false; t.style.opacity = 1;
       clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, 1400);
     }
-    // pumpkin coordinates -> screen pixels
+    // snowman coordinates -> screen pixels
     function pt(x, px, py) { const m = x.svg.getScreenCTM(); const p = x.svg.createSVGPoint(); p.x = px; p.y = py; const s = p.matrixTransform(m); return { x: s.x, y: s.y }; }
     const scale = (x) => x.svg.getScreenCTM().a;
     function say(x, text, mood = "happy", ms = 3400) {
@@ -621,12 +624,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const mine = event && event.p === x.i;
       if (slot === "pants") {
         if (value === "off") {
-          if (mine && event.type === "pants") return;
+          if (mine && event.type === "pants") { share(); return; }
           const had = !!x.face.pants; x.face.pants = null; render(x); restart(x.pkg, "shiver"); wah();
           say(x, had ? SEASON.gags.pants : "I've got no pants on!", "wail"); share(); return;
         }
         if (mine && event.type === "pants") { pantsBack(x.i, value); return; }
       }
+      if (slot === "hat" && mine && event.type === "hat" && event.busy) { share(); return; }   // the Robin is still flying off with it
       if (slot === "hat" && mine && event.type === "hat" && !event.busy) { endHatHunt(); x.face.hat = value; render(x, "hat"); boing("hat"); say(x, "Ooh! A new hat!", "happy"); share(); return; }
       x.face[slot] = value;
       render(x, slot === "colour" ? null : slot);
@@ -717,7 +721,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         });
     }
 
-    // ----- gag 2: the bat pinches the hat -----
+    // ----- gag 2: the Robin pinches the hat -----
     async function hatSteal(x) {
       const saved = x.face.hat; if (!saved || !x.svg) return;
       const keys = Object.keys(SPOTS), spot = keys[Math.floor(Math.random() * keys.length)];
@@ -745,7 +749,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       share();
     }
     function guess(p, spot) {
-      if (!event || event.type !== "hat" || event.busy || !SPOTS[spot]) return;
+      if (!event || event.type !== "hat" || event.busy || !has(SPOTS, spot)) return;
       if (p !== null && p !== event.p) return;
       const x = P[event.p];
       const prop = $("prop-" + spot); restart(prop, "rummage"); rustle();
@@ -791,7 +795,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     const FAST = Math.max(1, Number(window.__testSpeed) || 1);
     function scheduleEvent() { nextEventAt = performance.now() + (30000 + Math.random() * 30000) / FAST; }
     setInterval(() => {
-      if (!started || event || performance.now() < nextEventAt) return;
+      if (event || performance.now() < nextEventAt) return;
       const ready = visible().filter(x => x.slot && !x.busy && !x.queue.length && (x.face.pants || x.face.hat));
       if (!ready.length) { nextEventAt = performance.now() + 8000 / FAST; return; }
       const x = ready[Math.floor(Math.random() * ready.length)];
@@ -803,6 +807,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (nextEventAt === Infinity) scheduleEvent();                // the gags start when play does, even before the TV's Start tap
       if (a.a === "pick" && validPick(String(a.s), String(a.v))) enqueue(x, { type: "pick", s: String(a.s), v: String(a.v) });
       else if (a.a === "light") enqueue(x, { type: "light" });
       else if (a.a === "new") enqueue(x, { type: "new" });
@@ -915,7 +920,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       }
     }
 
-    // rescue screens for my pumpkin
+    // rescue screens for my snowman
     function renderEvent(mode) {
       const panel = $("eventPanel"), bodyEl = $("eventBody");
       const key = JSON.stringify(mode);
