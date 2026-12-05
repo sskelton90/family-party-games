@@ -8,7 +8,7 @@ window.SEASON = {
   prefix: "familyxmas",
   // every page phones may be sent to, besides "menu" (index.html). Add a game here when it's ready,
   // in the same pull request that adds its card to index.html.
-  games: ["cracker", "band", "snowman", "globe", "icing"],
+  games: ["cracker", "band", "snowman", "globe", "icing", "unwrap"],
   // up to four players, each with a character and a colour (provisional: more character ideas to come)
   players: [
     { name: "Snowman",  face: "⛄", color: "#bfe9ff", glow: "#7fd0ff" },
