@@ -58,3 +58,5 @@ const iceAll = async ({ phones }) => {
   }
 };
 speedTest({ season: "christmas", game: "icing", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); }, drive: iceAll });
+// Unwrap It!: four players ripping paper at once (flying strips, surprises, the Robin), and new rounds when it ends
+speedTest({ season: "christmas", game: "unwrap", phones: 4, drive: tapAll("#bigbtn") });
