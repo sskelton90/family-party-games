@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en" data-season="christmas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=f61fc80b"></script>
+<title>Sleigh Ride</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<style>
+/* Sleigh Ride: every player flies their own sleigh in their own strip of sky, catching presents and
+   dropping them down chimneys. Everything they deliver goes into one team sack (a shared score).
+   Things move by transform only, set from one animation loop; colours come from the season tokens. */
+:root { --body: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color-scheme: dark; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--text); font-family: var(--body);
+  overflow: hidden; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.sky { position: fixed; inset: 0; z-index: 0; }
+.moon { position: fixed; z-index: 0; top: calc(4vh + env(safe-area-inset-top, 0px)); right: max(5vw, env(safe-area-inset-right, 0px));
+  width: min(14vmin, 140px); aspect-ratio: 1; border-radius: 50%; color: var(--ink);
+  background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
+.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
+.moon::before { left: 32%; } .moon::after { right: 32%; }
+.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
+body.on-pad .moon { display: none; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.view {
+  position: fixed; inset: 0; z-index: 1;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+button { font-family: var(--body); color: inherit; cursor: pointer; }
+button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
+.santa { display: block; overflow: visible; }
+.sh-red { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.sh-fur { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
+
+/* ---------- Home ---------- */
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
+.home h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.8rem, 11vw, 7rem); line-height: .95; color: var(--candy); text-wrap: balance; }
+.home h1 span { display: block; color: var(--slime); font-size: .5em; }
+.home p { margin: 0; max-width: 34ch; font-size: 1.15rem; opacity: .9; }
+.cast { font-size: clamp(2.2rem, 8vw, 3.6rem); display: flex; gap: .6rem; }
+.cast span { display: inline-block; animation: hop .9s ease-in-out infinite; }
+.cast span:nth-child(2) { animation-delay: .15s; } .cast span:nth-child(3) { animation-delay: .3s; } .cast span:nth-child(4) { animation-delay: .45s; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(-6deg); } }
+.choices { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; width: 100%; max-width: 640px; }
+.choice { flex: 1 1 240px; min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  font-size: 1.6rem; font-weight: 800; transition: transform .12s; }
+.choice small { font-size: 1rem; font-weight: 500; }
+.choice .big { font-size: 2.8rem; line-height: 1; }
+.choice:active { transform: scale(.96); }
+
+/* ---------- Big screen ---------- */
+.screen { display: flex; flex-direction: column; pointer-events: none; gap: 1.2vh; }
+.topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding-right: min(22vmin, 200px); min-height: 8vh; }
+.brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
+.hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
+/* Santa and the team sack: one shared score */
+.team { display: flex; align-items: center; gap: 1.2vw; background: var(--glass); border: .4vh solid var(--gold); border-radius: 999px;
+  padding: .2vh 2vw .2vh 1vw; font-weight: 800; font-size: 5vh; line-height: 1.1; }
+.team .sf { display: inline-block; font-size: 6.4vh; }
+.team .sf.bump { animation: bump .4s ease-out; }
+.team .count { min-width: 2ch; color: var(--gold); }
+.team .count.bump { display: inline-block; animation: bump .4s ease-out; }
+.team { position: relative; }
+.team .tp { position: absolute; left: 4.6vh; bottom: -.6vh; font-size: 4.4vh; opacity: 0; transform: scale(.2); transition: opacity .3s, transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.team .tp.on { opacity: 1; transform: none; }
+@keyframes bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-6deg); } }
+
+/* every player gets their own strip of sky, the same size */
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vh; padding: 0 1vw calc(var(--hill) * .5); }
+.lane { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 2.4vh; border: .45vh solid var(--c);
+  background: linear-gradient(to bottom, transparent 55%, var(--glass)); --u: 1px; --hu: 1px; }
+.lane > .head { left: 1vw; top: .5vh; z-index: 4; display: flex; align-items: center; gap: 1vw; }
+.lane .tag { font-weight: 800; font-size: clamp(1rem, 2.2vh, 1.6rem); color: var(--c); background: var(--glass); border-radius: 999px; padding: 0 .8vw; }
+.lane .got { display: flex; gap: .2vw; font-size: clamp(.9rem, 3vh, 2.4rem); line-height: 1.2; }
+.lane .got span { opacity: .22; }
+.lane .got span.on { opacity: 1; animation: popin .4s cubic-bezier(.3, 1.6, .5, 1); }
+.lane > * { position: absolute; left: 0; top: 0; }
+
+/* the sleigh: the player's character riding a sled, with a sack of presents behind */
+.sleigh { width: calc(var(--u) * 36); height: calc(var(--u) * 30); z-index: 3; will-change: transform; line-height: 1; }
+.sleigh > * { position: absolute; }
+.sleigh .ride { left: 0; bottom: 0; font-size: calc(var(--u) * 24); }
+.sleigh .face { left: calc(var(--u) * 9); bottom: calc(var(--u) * 9); font-size: calc(var(--u) * 17); }
+.sleigh .cargo { left: calc(var(--u) * -3); bottom: calc(var(--u) * 10); font-size: calc(var(--u) * 12); opacity: 0; transform: scale(.3); transition: opacity .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.sleigh .cargo.on { opacity: 1; transform: none; }
+.sleigh .face.bounce { animation: bounce .4s ease-out; }
+.lane.done .sleigh .face { animation: party .6s ease-in-out infinite; }
+.sleigh .santa { left: calc(var(--u) * 13); top: calc(var(--u) * -4); width: calc(var(--u) * 13); height: calc(var(--u) * 10.4); opacity: 0; transform: rotate(-12deg); transition: opacity .2s; }
+.sleigh .santa.on { opacity: 1; }
+.sleigh .hp { left: calc(var(--u) * 11); top: calc(var(--u) * -6); font-size: calc(var(--u) * 13); opacity: 0; }
+.sleigh .hp.on { opacity: 1; animation: land .7s cubic-bezier(.3, 1.4, .5, 1); }
+.sleigh .hp.off { opacity: 0; animation: fling .6s ease-in; }
+@keyframes land { from { transform: translateY(calc(var(--u) * -60)) rotate(-40deg); } to { transform: none; } }
+@keyframes fling { from { transform: none; opacity: 1; } to { transform: translate(calc(var(--u) * -30), calc(var(--u) * 30)) rotate(-120deg); opacity: 0; } }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(var(--u) * -6)) rotate(-10deg); } }
+@keyframes party { 0%, 100% { transform: rotate(-10deg); } 50% { transform: translateY(calc(var(--u) * -4)) rotate(10deg); } }
+/* the lone player's helper: a friendly Robin flying alongside */
+.helper { z-index: 3; font-size: calc(var(--u) * 13); line-height: 1; will-change: transform; }
+.helper i { display: inline-block; font-style: normal; animation: flap .35s ease-in-out infinite; }
+
+/* things in the sky to catch: presents, a stolen hat, and (once you're done) snowflakes */
+.item { z-index: 2; width: calc(var(--u) * 16); height: calc(var(--u) * 16); font-size: calc(var(--u) * 15); line-height: 1; text-align: center; will-change: transform; }
+.item i { display: inline-block; font-style: normal; animation: bob 1.4s ease-in-out infinite; }
+.item .santa { width: calc(var(--u) * 16); height: calc(var(--u) * 12.8); }
+.item.hat i { animation: spin 1.6s ease-in-out infinite; }
+.item.gone i { animation: grab .3s ease-in forwards; }
+@keyframes bob { 0%, 100% { transform: translateY(calc(var(--u) * -2)); } 50% { transform: translateY(calc(var(--u) * 2)) rotate(6deg); } }
+@keyframes spin { 0%, 100% { transform: rotate(-20deg); } 50% { transform: rotate(20deg) translateY(calc(var(--u) * 3)); } }
+@keyframes grab { to { transform: scale(.2); opacity: 0; } }
+
+/* houses: the chimney is where the house "is"; a delivered present lights the window */
+.house { --u: var(--hu); z-index: 1; top: auto; bottom: 0; width: calc(var(--u) * 40); height: calc(var(--u) * 34); margin-left: calc(var(--u) * -11.2); will-change: transform; }
+.lane > .house { top: auto; bottom: 0; }
+.house > * { position: absolute; }
+.house .wall { left: calc(var(--u) * 4); right: calc(var(--u) * 4); bottom: calc(var(--u) * -1); height: calc(var(--u) * 18); background: var(--hill-back);
+  border: calc(var(--u) * .6) solid var(--ink); border-radius: calc(var(--u) * 1); }
+.house .roof { left: 0; right: 0; bottom: calc(var(--u) * 16); height: calc(var(--u) * 14); background: var(--candy); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.house .snowcap { left: calc(var(--u) * 10); right: calc(var(--u) * 10); bottom: calc(var(--u) * 24); height: calc(var(--u) * 6); background: var(--paper); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.house .chim { left: calc(var(--u) * 8.2); bottom: calc(var(--u) * 22); width: calc(var(--u) * 6); height: calc(var(--u) * 12); z-index: 2; background: var(--dusk);
+  border: calc(var(--u) * .6) solid var(--ink); border-top-width: calc(var(--u) * 2); border-top-color: var(--paper); box-sizing: border-box; }
+.house .win { left: calc(var(--u) * 15); bottom: calc(var(--u) * 4); width: calc(var(--u) * 10); height: calc(var(--u) * 9); background: var(--ink);
+  border: calc(var(--u) * .6) solid var(--ink); border-radius: calc(var(--u) * 1); overflow: hidden; }
+.house .win::after { content: ""; position: absolute; inset: 0; background: var(--gold); opacity: 0; transition: opacity .5s; }
+.house.lit .win::after { opacity: 1; }
+.house .gift { left: calc(var(--u) * 26); bottom: 0; font-size: calc(var(--u) * 8); line-height: 1; opacity: 0; transform: scale(.2); transition: opacity .3s .5s, transform .4s .5s cubic-bezier(.3, 1.6, .5, 1); }
+.house.lit .gift { opacity: 1; transform: none; }
+.house .drop { left: calc(var(--u) * 5.2); top: calc(var(--u) * -12); font-size: calc(var(--u) * 12); line-height: 1; z-index: 1;
+  animation: drop .6s ease-in forwards; }
+@keyframes drop { from { transform: translateY(var(--from)); } 80% { transform: translateY(calc(var(--u) * 6)) scale(.7); opacity: 1; } to { transform: translateY(calc(var(--u) * 12)) scale(.4); opacity: 0; } }
+.house .puff { left: calc(var(--u) * 5); top: calc(var(--u) * -10); font-size: calc(var(--u) * 10); line-height: 1; opacity: 0; z-index: 3; }
+.house .puff.go { animation: puff .8s ease-out; }
+@keyframes puff { 0% { transform: scale(.3) rotate(-90deg); opacity: 1; } 100% { transform: translateY(calc(var(--u) * -16)) scale(1.6) rotate(-90deg); opacity: 0; } }
+/* Santa's washing line, between two chimneys */
+.house .line { left: calc(var(--u) * 11.2); top: calc(var(--u) * -2); width: var(--lw); height: calc(var(--u) * 8); z-index: 3;
+  border-bottom: calc(var(--u) * .6) solid var(--paper); border-radius: 0 0 50% 50%; }
+.house .line span { position: absolute; top: calc(var(--u) * 4); font-size: calc(var(--u) * 11); line-height: 1; }
+.house .line .lp { left: 30%; } .house .line .ls { left: 62%; }
+.house .line .lp.blow { animation: blow 1.4s ease-in forwards; }
+@keyframes blow { 0% { transform: none; } 30% { transform: translate(calc(var(--u) * 6), calc(var(--u) * -12)) rotate(40deg); }
+  100% { transform: translate(calc(var(--u) * 50), calc(var(--u) * -120)) rotate(400deg); opacity: 0; } }
+
+/* the Robin, the hat thief (an extra character, never a player) */
+.robin { position: fixed; z-index: 4; left: 0; top: 0; pointer-events: none; font-size: 10vh; line-height: 1;
+  transform: translate(var(--x, -20vw), var(--y, 10vh)); transition: transform 1s ease-in-out; }
+.robin.jump { transition: none; }
+.robin .rb { display: inline-block; animation: flap .35s ease-in-out infinite; }
+.robin .santa { position: absolute; left: 30%; top: -30%; width: .62em; height: .5em; opacity: 0; transform: rotate(14deg); }
+.robin .santa.on { opacity: 1; }
+@keyframes flap { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12%) rotate(6deg) scaleY(.9); } }
+@keyframes popin { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+body.kit-calm .item i { animation: none; }
+
+.lobby-msg { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 92vw;
+  background: var(--glass); border-radius: 999px; padding: .4rem 1.4rem; text-align: center;
+  font-size: clamp(1.1rem, 2.4vw, 2rem); font-weight: 800; pointer-events: none; }
+.prizes { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: rgba(0, 0, 0, .55); pointer-events: none; padding-inline: 4vw; }
+.prizes h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.4rem, 7vw, 6rem); color: var(--candy); text-align: center; }
+.prizes .total { font-weight: 800; font-size: clamp(1.6rem, 4vw, 3.4rem); color: var(--gold); }
+.prize-row { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; }
+.prize { display: flex; flex-direction: column; align-items: center; gap: .6vh; padding: 2vh 2vw; border-radius: 3vh; background: var(--glass); border: .5vh solid var(--c);
+  min-width: 14vw; animation: popin .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.prize .who { font-size: 12vh; line-height: 1.15; }
+.prize .gift { font-size: 7vh; line-height: 1; }
+.prize .what { font-weight: 800; font-size: clamp(1rem, 2.2vw, 2rem); text-align: center; }
+.start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  text-align: center; pointer-events: auto; padding-inline: 16px; }
+.start button { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; padding: .5rem 2.4rem; background: var(--candy); color: var(--ink); }
+.start p { margin: 0; font-size: clamp(1rem, 2vw, 1.4rem); max-width: 46ch; }
+
+/* ---------- Controller (phone) ---------- */
+.pad { display: flex; flex-direction: column; align-items: center; gap: 1rem; height: 100dvh; box-sizing: border-box; }
+.pad-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.status { font-size: .95rem; display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 1; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
+.dot.ok { background: var(--slime); }
+.small-btn { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: .4rem 1rem; font-size: .95rem; font-weight: 700; flex: none; }
+.who { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; width: 100%; }
+.who h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 2.2rem; color: var(--candy); }
+.whogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(520px, 100%, calc(100dvh - 12rem)); margin-inline: auto; }
+.pick { aspect-ratio: 1; max-width: 100%; background: var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 4.2rem; line-height: 1; }
+.pick span { font-size: 1.3rem; font-weight: 800; color: var(--ink); margin-top: .3rem; }
+.play { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.pad-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 9vw, 3.2rem); line-height: 1.05; color: var(--candy); text-wrap: balance; }
+.bigbtn {
+  position: relative; width: min(80vw, 56dvh); aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 32%), var(--c);
+  font-size: min(34vw, 24dvh); line-height: 1; display: flex; align-items: center; justify-content: center;
+  transition: transform .08s, opacity .2s; touch-action: none;
+}
+.bigbtn.press { transform: scale(.92) translateY(6px); }
+.bigbtn.wait { opacity: .45; }
+.bigbtn.go { animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.btn-label { font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 800; }
+.ripple { position: absolute; inset: 0; border-radius: inherit; border: 6px solid var(--text); animation: ripple .5s ease-out forwards; pointer-events: none; }
+@keyframes ripple { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.15); opacity: 0; } }
+/* steering: two huge buttons, up and down */
+.play.steering { gap: .6rem; }
+.play.steering .pad-title { font-size: clamp(1.6rem, 7vw, 2.4rem); }
+.play.steering .btn-label { display: none; }
+.steer { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 3dvh; }
+.sbtn { position: relative; flex: 1; min-height: 0; width: 100%; border-radius: 6dvh; touch-action: none;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.5), transparent 40%), var(--c);
+  display: flex; align-items: center; justify-content: center; gap: 4vw; font-size: min(26vw, 17dvh); line-height: 1; transition: transform .08s; }
+.sbtn small { font-size: .5em; }
+.sbtn.press { transform: scale(.95) translateY(4px); }
+@media (orientation: landscape) {
+  .whogrid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(900px, 100%, calc((100dvh - 10rem) * 4 + 3rem)); }
+  .play { flex-direction: row; gap: 4vw; }
+  .play .words { display: flex; flex-direction: column; gap: 1rem; max-width: 40vw; }
+  .bigbtn { width: min(60vw, 70dvh); font-size: min(28vw, 30dvh); }
+  .play.steering .words { max-width: 18vw; }
+  .steer { flex-direction: row; height: 100%; gap: 3vw; }
+  .sbtn { height: 100%; border-radius: 6vw; font-size: min(17vw, 34dvh); flex-direction: column; gap: 1dvh; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick { font-size: 2.6rem; }
+  .pick span { font-size: 1rem; }
+  .who h2 { font-size: 1.5rem; }
+  .pad-title { font-size: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast span, .lane.done .sleigh .face, .bigbtn.go, .item i, .helper i, .robin .rb { animation: none !important; }
+  .sleigh .face.bounce, .prize, .ripple, .lane .got span.on { animation-duration: .01s; }
+}
+</style>
+<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<style>
+/* this game only */
+:root { --hill: 10vh; }
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
+<div class="kit-land" aria-hidden="true"></div>
+<div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
+<div class="moon" aria-hidden="true"><i></i></div>
+<script src="../shared/kit.js?v=6bf5511c"></script>
+
+<!-- the Santa hat, drawn once and reused -->
+<svg class="defs" aria-hidden="true">
+  <symbol id="santaSym" viewBox="0 0 100 80">
+    <path class="sh-red" d="M10 64 C16 34 36 8 64 6 C82 5 94 18 95 34 C86 26 76 28 72 38 C69 48 74 58 82 64 Z"/>
+    <rect class="sh-fur" x="2" y="56" width="88" height="20" rx="10"/>
+    <circle class="sh-fur" cx="94" cy="36" r="10"/>
+  </symbol>
+</svg>
+
+<section class="view home" id="home">
+  <div class="cast" aria-hidden="true" id="cast"></div>
+  <h1>Sleigh Ride<span>Christmas Party</span></h1>
+  <p>Open this page on the TV and tap Big screen. Then scan the QR code on the TV with each phone.</p>
+  <div class="choices">
+    <button class="choice" id="goScreen"><span class="big">📺</span>Big screen<small>The TV or laptop</small></button>
+    <button class="choice" id="goPad"><span class="big">📱</span>Controller<small>One per player</small></button>
+  </div>
+</section>
+
+<section class="view screen" id="screen" hidden>
+  <div class="topbar">
+    <div class="brand">Sleigh Ride</div>
+    <div class="team" id="team" aria-label="Presents delivered"><span class="sf" id="santaFace">🎅</span><span class="tp" id="santaPants">🩲</span><span>🎁</span><span class="count" id="teamCount">0</span></div>
+    <div class="hint" id="hint">Open this link on a phone and tap Controller</div>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+<div class="lobby-msg" id="lobbyMsg" hidden></div>
+<div class="prizes" id="prizes" hidden>
+  <h2>Every present delivered!</h2>
+  <div class="total" id="prizeTotal"></div>
+  <div class="prize-row" id="prizeRow"></div>
+</div>
+<div class="start" id="start" hidden>
+  <button id="startBtn">Start!</button>
+  <p>Starting turns the sound on. Without phones: press 1–4 to fly a sleigh (the arrow keys steer the first one), and Space to start.</p>
+</div>
+
+<section class="view pad" id="pad" hidden>
+  <div class="pad-top">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
+    <button class="small-btn" id="swap" hidden>Change</button>
+  </div>
+  <div class="who" id="who">
+    <h2>Who are you?</h2>
+    <div class="whogrid" id="whogrid"></div>
+  </div>
+  <div class="play" id="play" hidden>
+    <div class="words">
+      <h2 class="pad-title" id="padTitle">Ready?</h2>
+      <div class="btn-label" id="btnLabel">Tap to start!</div>
+    </div>
+    <button class="bigbtn" id="bigbtn" aria-label="Start"></button>
+    <div class="steer" id="steer" hidden>
+      <button class="sbtn" id="upBtn" aria-label="Up">⬆️</button>
+      <button class="sbtn" id="downBtn" aria-label="Down">⬇️</button>
+    </div>
+  </div>
+</section>
+
+<script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
+<script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
+<script src="theme.js?v=1214b735"></script>
+<script src="../shared/net.js?v=73903b29"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const GAME = "sleigh";                       // must match the file name and an entry in SEASON.games
+  const PLAYERS = SEASON.players;              // the season's cast, from theme.js
+  const okPlayer = (p) => Number.isInteger(p) && p >= 0 && p < PLAYERS.length;
+  const GOAL = 10;                              // everyone delivers the same number of presents: equal treats
+  const PRIZES = ["🧸", "🚂", "🍪", "🪀"];      // Santa gives every helper a present at the end
+  const DIRS = [-1, 0, 1];                      // steering: up, let go, down (all a phone may send)
+  // tests set window.__testSpeed (party.mjs) to fast-forward the game; real play is 1
+  const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const ROBIN = (SEASON.gags.thieves || []).find((t) => t.name === "Robin") || { name: "Robin", face: "🐦" };
+  const SVG = "http://www.w3.org/2000/svg";
+
+  function el(tag, cls = "", text = "") {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function santa(cls = "santa") {
+    const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", cls); s.setAttribute("viewBox", "0 0 100 80"); s.setAttribute("aria-hidden", "true");
+    const u = document.createElementNS(SVG, "use"); u.setAttribute("href", "#santaSym"); u.setAttribute("width", "100"); u.setAttribute("height", "80");
+    s.appendChild(u); return s;
+  }
+  function restart(e, cls) { if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
+
+  // ---------- Audio and voice ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = KIT.ctx(); } catch (e) { ac = null; } }
+    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  const PITCH = [1, 1.25, 1.5, 0.85];          // each player has their own voice
+  const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1), vol);
+  const bell = (p, vol = .16) => KIT.bell(880 * (PITCH[p] || 1), vol, .5);
+  // queue = true waits for whatever is being said; minor = true is skipped if lots is already waiting
+  function speak(text, queue = false, minor = false) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      if (minor && (s.pending || s.speaking)) return;
+      if (!queue) s.cancel();
+      const v = SEASON.voice || {};
+      const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.pitch = v.pitch || 1.3; u.rate = v.rate || 1.05;
+      s.speak(u);
+    } catch (e) {}
+  }
+
+  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+
+  // ---------- Home ----------
+  $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
+  $("goPad").onclick = () => { $("home").hidden = true; startPad(Net.codeFromUrl()); };
+  if (Net.codeFromUrl()) { $("home").hidden = true; startPad(Net.codeFromUrl()); }
+  else if (Net.tvFromUrl()) { $("home").hidden = true; startScreen(); }
+
+  // =====================================================================
+  // BIG SCREEN
+  // =====================================================================
+  function startScreen() {
+    document.body.classList.add("on-screen");
+    Net.tvMenuButton();
+    $("screen").hidden = false; $("start").hidden = false;
+
+    // The world, in lane units: x runs 0 (left) to 1 (right) of a strip; y runs 0 (top) to 1 (bottom) of its sky.
+    const SX = .2;              // where the sleigh flies
+    const FLY = .26;            // how fast the world goes by (strip widths a second)
+    const GAP = .48;            // space between things to catch
+    const HOUSES = 6, HGAP = .25;   // a row of houses going by, one every quarter strip
+    const CATCH_X = .07, CATCH_Y = .26;   // big, forgiving catches
+    const LEVELS = [.1, .5, .9];          // presents come high, middle or low
+
+    const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, el: null }));
+    let phase = "lobby", started = false, playersKey = "", layoutKey = "";
+    let team = 0, round = 0, plan = null, prizeTimer = 0, jingleAt = 0;
+    const timers = [];
+    const later = (fn, ms) => { const t = setTimeout(fn, ms / FAST); timers.push(t); return t; };
+
+    const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
+    const place = () => SEASON.places[round % SEASON.places.length];
+
+    function fresh(x) {           // a player's flight, at the start of a round
+      Object.assign(x, { y: .5, vy: 0, kick: 0, hold: 0, holdAt: 0, got: 0, given: 0, carry: 0, misses: 0, done: false,
+        items: [], hatDue: false, hatCaught: false, lastY: .5 });
+    }
+    P.forEach(fresh);
+
+    // ----- each player's strip of sky. Built with DOM calls: names are data, never HTML. -----
+    function layout() {
+      const list = present(), key = list.map((x) => x.i).join(",");
+      if (key === layoutKey) return;
+      layoutKey = key;
+      const stage = $("stage"); stage.textContent = "";
+      P.forEach((x) => { x.el = null; });
+      for (const x of list) buildLane(x, stage);
+      measure();
+      list.forEach(draw);
+    }
+    function buildLane(x, stage) {
+      const lane = el("div", "lane"); lane.style.setProperty("--c", x.pl.color);
+      const tag = el("div", "tag", x.pl.name);
+      const got = el("div", "got");
+      for (let k = 0; k < GOAL; k++) got.appendChild(el("span", "", "🎁"));
+      const sleigh = el("div", "sleigh");
+      const face = el("span", "face", x.pl.face), hat = santa(), hp = el("span", "hp", "🩲");
+      sleigh.append(el("span", "ride", "🛷"), el("span", "cargo", "🎁"), face, hat, hp);
+      const head = el("div", "head"); head.append(tag, got);
+      lane.append(head, sleigh);
+      const houses = [];
+      for (let k = 0; k < HOUSES; k++) {
+        const h = el("div", "house");
+        h.append(el("div", "roof"), el("div", "snowcap"), el("div", "wall"), el("div", "chim"), el("div", "win"), el("div", "gift", "🎁"), el("div", "puff", "💨"));
+        lane.appendChild(h);
+        houses.push({ el: h, x: .1 + k * HGAP, want: false, lit: false, line: null });
+      }
+      const helper = el("div", "helper"); helper.appendChild(el("i", "", ROBIN.face)); helper.hidden = true;
+      lane.appendChild(helper);
+      stage.appendChild(lane);
+      // anything in the air was part of the old strips: start the sky afresh, keep the score
+      x.items = [];
+      if (plan && plan.hat === "away" && !x.hatCaught) x.hatDue = true;
+      x.el = { lane, got, sleigh, face, hat, hp, cargo: sleigh.querySelector(".cargo"), houses, helper, W: 1, H: 1, u: 1, hu: 1 };
+      for (let k = 0; k < x.carry; k++) wantHouse(x);
+    }
+    function measure() {
+      for (const x of present()) {
+        const e = x.el; if (!e) continue;
+        e.W = e.lane.clientWidth || 1; e.H = e.lane.clientHeight || 1;
+        e.u = Math.min(e.H * 1.5, e.W * .32) / 100;     // short strips (4 players) still get big sleighs and presents
+        e.hu = e.u * .75;                                // houses are a little smaller
+        e.lane.style.setProperty("--u", `${e.u}px`); e.lane.style.setProperty("--hu", `${e.hu}px`);
+        e.houses.forEach((h) => { if (h.line) h.line.el.style.setProperty("--lw", `${HGAP * e.W}px`); });
+      }
+    }
+    window.addEventListener("resize", () => { measure(); present().forEach(draw); });
+    function draw(x) {
+      const e = x.el; if (!e) return;
+      [...e.got.children].forEach((s, k) => s.classList.toggle("on", k < x.given));
+      e.lane.classList.toggle("done", x.done);
+      e.cargo.classList.toggle("on", x.carry > 0);
+      e.hat.classList.toggle("on", x.hatCaught && plan && plan.hat === "away");
+    }
+
+    const link = connectScreen({
+      onAct: (p, a) => handleAct(p, a),
+      onPlayers: (set) => {
+        const key = [...set].sort().join(",");
+        if (key === playersKey) return;
+        playersKey = key;
+        P.forEach((x) => { x.here = set.has(x.i); });
+        layout(); lobbyMessage(); share(); checkEnd();
+      },
+    });
+    function share() {
+      const players = {};
+      P.forEach((x) => { players[x.i] = { given: x.given, done: x.done, hat: x.hatCaught }; });
+      link.share({ phase, goal: GOAL, team, total: GOAL * present().length, place: place(), players,
+        pants: plan ? plan.pants : "", hat: plan ? plan.hat : "" });
+    }
+    function lobbyMessage() {
+      const m = $("lobbyMsg");
+      if (!started || phase === "play") { m.hidden = true; return; }
+      m.hidden = false;
+      m.textContent = phase === "done" ? "Tap a phone to fly again!" : "Tap the big button on a phone to start!";
+    }
+
+    // ----- flying: one loop moves everything, by transform only -----
+    let lastT = 0;
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min(.05, lastT ? (now - lastT) / 1000 : 0) * FAST;   // capped frame step
+      lastT = now;
+      if (phase !== "play" || !dt) return;
+      const list = present(), lead = Math.max(...list.map((y) => y.given));
+      for (const x of list) if (x.el) fly(x, dt, now, lead - x.given, list.length === 1);
+      if ((jingleAt -= dt / FAST) <= 0) { jingleAt = 2.4; KIT.jingle(.05, 2); }   // sleigh bells while flying
+    }
+    requestAnimationFrame(tick);
+
+    function fly(x, dt, now, behind, solo) {
+      const e = x.el;
+      if (x.hold && now - x.holdAt > 1200) x.hold = 0;           // a lost "let go" message: stop after a moment
+      // spawn the next thing to catch once the last one is well on its way
+      const far = x.items.reduce((m, it) => Math.max(m, it.x), -1);
+      const inAir = x.items.filter((it) => it.kind === "gift" && !it.caught).length;
+      if (far < 1.08 - GAP) {
+        let kind = "";
+        if (x.hatDue) { kind = "hat"; x.hatDue = false; }
+        else if (!x.done && x.got + inAir < GOAL) kind = "gift";
+        else if (x.done) kind = "flake";
+        if (kind) spawn(x, kind);
+      }
+      // steer: a held button wins; otherwise a gentle pull towards the next thing to catch (stronger if behind)
+      const next = x.items.filter((it) => !it.caught && it.x > SX - .03).sort((a, b) => a.x - b.x)[0];
+      let want = 0;
+      if (x.hold) want = x.hold * 1.1;
+      else if (next) {
+        const pull = .45 + .3 * Math.min(4, behind) + .15 * Math.min(4, x.misses) + (solo ? .6 : 0) + (next.kind === "hat" ? .8 : 0);
+        want = Math.max(-.7, Math.min(.7, (next.y - x.y) * pull * 2));
+      }
+      x.vy += (want - x.vy) * Math.min(1, dt * 8);
+      x.y += (x.vy + x.kick) * dt;
+      x.kick *= Math.exp(-dt * 5);
+      if (x.y < 0) { x.y = 0; x.kick = Math.max(0, x.kick); } else if (x.y > 1) { x.y = 1; x.kick = Math.min(0, x.kick); }
+
+      const W = e.W, u = e.u, skyTop = 3 * u, skyH = Math.max(1, e.H - 30 * u - skyTop - 4 * u);
+      const sleighPx = skyTop + x.y * skyH;
+      e.sleigh.style.transform = `translate(${SX * W - 18 * u}px, ${sleighPx}px) rotate(${(x.vy + x.kick) * 9}deg)`;
+      if (solo) { e.helper.hidden = !!(plan && plan.hat === "stolen");
+        e.helper.style.transform = `translate(${SX * W + 22 * u}px, ${skyTop + Math.max(0, x.y * skyH - 8 * u)}px)`; }
+      else e.helper.hidden = true;
+
+      // things in the sky drift by; catch the ones you fly into
+      for (const it of x.items) {
+        if (it.caught) continue;
+        it.x -= FLY * dt;
+        it.el.style.transform = `translate(${it.x * W - 8 * u}px, ${skyTop + 7 * u + it.y * skyH}px)`;
+        if (Math.abs(it.x - SX) < CATCH_X && Math.abs(it.y - x.y) < CATCH_Y) caught(x, it);
+        else if (it.x < -.12) { it.caught = true; it.el.remove(); if (it.kind === "gift") x.misses++; if (it.kind === "hat") x.hatDue = true; }
+      }
+      x.items = x.items.filter((it) => !it.caught || it.el.isConnected);
+
+      // the houses go by underneath; a caught present drops down the next chimney
+      for (const h of e.houses) {
+        h.x -= FLY * dt;
+        if (h.want && h.x <= SX) deliver(x, h, sleighPx);
+        if (h.line && h.line.state === "hang" && h.x < .62) blowPants(x, h);
+        if (h.x < -.18) {                                    // round the back to the start of the street again
+          h.x += HOUSES * HGAP; h.lit = false; h.el.classList.remove("lit");
+          if (h.line) { h.line.el.remove(); h.line = null; }
+        }
+        h.el.style.transform = `translateX(${h.x * W}px)`;
+      }
+    }
+    function spawn(x, kind) {
+      const opts = LEVELS.filter((v) => Math.abs(v - x.lastY) > .2);
+      const y = kind === "hat" ? opts[0] : opts[Math.floor(Math.random() * opts.length)];
+      x.lastY = y;
+      const it = { kind, x: 1.08, y, caught: false, el: el("div", "item " + kind) };
+      const inner = el("i", "", kind === "gift" ? "🎁" : kind === "flake" ? "❄️" : "");
+      if (kind === "hat") inner.appendChild(santa());
+      it.el.appendChild(inner);
+      it.el.style.transform = `translateX(${1.2 * x.el.W}px)`;
+      x.el.lane.appendChild(it.el);
+      x.items.push(it);
+    }
+    function caught(x, it) {
+      it.caught = true; it.el.classList.add("gone");
+      setTimeout(() => it.el.remove(), 320);
+      restart(x.el.face, "bounce");
+      if (it.kind === "gift") {
+        x.got++; x.carry++; x.misses = 0;
+        bell(x.i); KIT.jingle(.08, 2);
+        wantHouse(x);
+      } else if (it.kind === "flake") {
+        KIT.sparkle(.1, 4); boing(x.i, .12);
+      } else if (it.kind === "hat") {
+        x.hatCaught = true; KIT.ding(988 * (PITCH[x.i] || 1), .2);
+        speak(`${x.pl.name} caught the hat!`, true, true);
+        if (present().every((y) => y.hatCaught)) hatBack();
+      }
+      draw(x); share();
+    }
+    function wantHouse(x) {   // the nearest house ahead that isn't already getting a present
+      const h = x.el.houses.filter((k) => !k.want && !k.lit && k.x > SX + .04).sort((a, b) => a.x - b.x)[0];
+      if (h) h.want = true; else x.carry = Math.max(0, x.carry - 1), give(x);
+    }
+    function deliver(x, h, sleighPx) {
+      h.want = false; h.lit = true;
+      const u = x.el.u, houseTop = x.el.H - 34 * x.el.hu;
+      const d = el("div", "drop", "🎁");
+      d.style.setProperty("--from", `${sleighPx + 14 * u - houseTop + 12 * x.el.hu}px`);
+      d.style.animationDuration = `${600 / FAST}ms`;
+      h.el.appendChild(d);
+      setTimeout(() => d.remove(), 650 / FAST);
+      KIT.whoosh(.13, false, .4);
+      setTimeout(() => {
+        h.el.classList.add("lit"); restart(h.el.querySelector(".puff"), "go");
+        KIT.noise({ f0: 300, f1: 120, q: .7, dur: .25, vol: .12 });
+      }, 450 / FAST);
+      x.carry = Math.max(0, x.carry - 1);
+      give(x);
+    }
+    function give(x) {           // a present is delivered: it goes into the team sack
+      x.given++; team++;
+      const c = $("teamCount"); c.textContent = String(team); restart(c, "bump");
+      if (x.given >= GOAL && !x.done) {
+        x.done = true; x.items.forEach((it) => { if (it.kind === "gift") { it.caught = true; it.el.remove(); } });
+        KIT.sparkle(.2, 6);
+        speak(`${x.pl.name} delivered all ten!`, true);
+      }
+      if (team % 10 === 0) { KIT.bellFanfare(); speak(`${team} presents! Ho ho ho!`, true, true); restart($("santaFace"), "bump"); }
+      gags();
+      draw(x); share(); checkEnd();
+    }
+
+    // ----- the in-jokes: Santa's pants blow off the washing line; the Robin swipes Santa's hat -----
+    function gags() {
+      const total = GOAL * present().length;
+      if (plan.pants === "" && team >= Math.ceil(total * .25)) hangPants();
+      else if (plan.hat === "" && plan.pants === "back" && team >= Math.ceil(total * .55)) stealHat();
+    }
+    function hangPants() {
+      plan.pants = "hang";
+      for (const x of present()) {
+        if (!x.el) continue;
+        const h = x.el.houses.filter((k) => k.x > 1.02 && !k.line).sort((a, b) => a.x - b.x)[0];
+        if (!h) continue;
+        const line = el("div", "line"), lp = el("span", "lp", "🩲");
+        line.append(lp, el("span", "ls", "🧦"));
+        line.style.setProperty("--lw", `${HGAP * x.el.W}px`);
+        h.el.appendChild(line);
+        h.line = { el: line, lp, state: "hang" };
+      }
+      later(() => { if (plan && plan.pants === "hang") present().forEach((x) => x.el && x.el.houses.forEach((h) => h.line && blowPants(x, h))); }, 9000);
+    }
+    function blowPants(x, h) {
+      h.line.state = "blown";
+      h.line.lp.style.animationDuration = `${1400 / FAST}ms`;
+      h.line.lp.classList.add("blow");
+      if (plan.pants !== "hang") return;
+      plan.pants = "blown"; share();
+      KIT.wind(.18); KIT.whoosh(.12, true, .8);
+      speak("Whoosh! " + SEASON.gags.pants, true);
+      later(() => {                                    // …and back they come, onto everybody's heads
+        plan.pants = "back"; share();
+        for (const y of present()) if (y.el) { y.el.hp.classList.remove("off"); restart(y.el.hp, "on"); }
+        $("santaPants").classList.add("on");
+        boing(0, .2); speak("There they are! Pants on your heads!", true);
+        later(() => present().forEach((y) => { if (y.el && y.el.hp.classList.contains("on")) { y.el.hp.classList.remove("on"); restart(y.el.hp, "off"); } }), 4500);
+        later(() => $("santaPants").classList.remove("on"), 6000);
+        gags(); checkEnd();
+      }, 2400);
+    }
+    const robin = el("div", "robin"), rbHat = santa();
+    robin.append(el("span", "rb", ROBIN.face), rbHat); robin.hidden = true;
+    document.body.appendChild(robin);
+    function robinTo(px, py, ms) { robin.style.transitionDuration = `${ms / FAST}ms`; robin.style.setProperty("--x", `${px}px`); robin.style.setProperty("--y", `${py}px`); }
+    function santaSpot() { const r = $("santaFace").getBoundingClientRect(); return [r.left, r.top - r.height * .3]; }
+    function robinFrom(px, py) {
+      robin.hidden = false; robin.classList.add("jump"); robinTo(px, py, 0);
+      void robin.offsetWidth; robin.classList.remove("jump");
+    }
+    function stealHat() {
+      plan.hat = "stolen"; share();
+      robinFrom(-innerWidth * .12, innerHeight * .05);
+      const s = santaSpot(); robinTo(s[0], s[1], 1100);
+      KIT.whoosh(.12, true, .6);
+      later(() => {                                    // grab!
+        $("santaFace").textContent = "👴"; rbHat.classList.add("on");
+        KIT.boing(520, .2);
+        speak(`Oh no! The ${ROBIN.name} took Santa's hat!`, true); speak(SEASON.gags.hat, true);
+        robinTo(innerWidth * .5, innerHeight * .4, 900);
+      }, 1150);
+      later(() => {                                    // it drops the hat into everybody's sky
+        rbHat.classList.remove("on");
+        robinTo(innerWidth + 80, innerHeight * .1, 900);
+        plan.hat = "away";
+        for (const x of present()) x.hatDue = true;
+        speak("Catch the hat!", true);
+        share();
+      }, 2200);
+      later(() => { robin.hidden = true; }, 3200);
+    }
+    function hatBack() {           // everyone caught it: the Robin takes it back to Santa, and says sorry
+      plan.hat = "returning"; share();
+      for (const x of present()) { x.hatDue = false; x.items.forEach((it) => { if (it.kind === "hat") { it.caught = true; it.el.remove(); } }); }
+      robinFrom(innerWidth + 80, innerHeight * .3);
+      rbHat.classList.add("on");
+      present().forEach(draw);
+      robinTo(innerWidth * .55, innerHeight * .25, 900);
+      later(() => { const s = santaSpot(); robinTo(s[0], s[1], 900); }, 900);
+      later(() => {                                    // plonk: the hat goes back on
+        rbHat.classList.remove("on"); $("santaFace").textContent = "🎅"; restart($("santaFace"), "bump");
+        KIT.sparkle(.18, 6); speak("Sorry, Santa! Ho ho ho! Thank you!", true);
+        plan.hat = "back"; present().forEach(draw); share();
+        robinTo(innerWidth + 80, -innerHeight * .1, 1000);
+        checkEnd();
+      }, 1900);
+      later(() => { robin.hidden = true; }, 3000);
+    }
+
+    // ----- the end: everyone delivered all ten, and Santa has his hat back -----
+    function checkEnd() {
+      if (phase !== "play" || prizeTimer) return;
+      if (!present().every((x) => x.done)) return;
+      if (plan && (plan.hat === "stolen" || plan.hat === "away" || plan.hat === "returning" || plan.pants === "hang" || plan.pants === "blown")) return;
+      prizeTimer = setTimeout(prizeTime, 1800 / FAST);
+    }
+    function prizeTime() {
+      prizeTimer = 0;
+      if (phase !== "play") return;
+      phase = "done";
+      present().forEach((x) => x.items.forEach((it) => it.el.remove()));
+      $("prizeTotal").textContent = `🎁 ${team}`;
+      const row = $("prizeRow"); row.textContent = "";
+      present().forEach((x, k) => {                      // everyone gets a prize from Santa
+        const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
+        d.append(el("div", "who", x.pl.face), el("div", "gift", PRIZES[x.i % PRIZES.length]), el("div", "what", x.pl.name));
+        row.appendChild(d);
+      });
+      $("prizes").hidden = false;
+      KIT.bellFanfare();
+      speak(`Every present delivered! ${team} presents! Santa has a present for everyone!`);
+      lobbyMessage(); share();
+    }
+    function begin() {
+      if (!started || phase === "play") return;
+      timers.forEach(clearTimeout); timers.length = 0; clearTimeout(prizeTimer); prizeTimer = 0;
+      if (phase === "done") round++;
+      team = 0; $("teamCount").textContent = "0";
+      $("santaFace").textContent = "🎅"; $("santaPants").classList.remove("on");
+      robin.hidden = true; rbHat.classList.remove("on");
+      plan = { pants: "", hat: "" };
+      for (const x of present()) {
+        fresh(x);
+        if (!x.el) continue;
+        x.el.lane.querySelectorAll(".item").forEach((i) => i.remove());
+        x.el.hp.classList.remove("on", "off");
+        x.el.houses.forEach((h, k) => {
+          h.x = .1 + k * HGAP; h.want = false; h.lit = false; h.el.classList.remove("lit");
+          if (h.line) { h.line.el.remove(); h.line = null; }
+        });
+        draw(x);
+      }
+      $("prizes").hidden = true;
+      phase = "play"; lobbyMessage(); share();
+      KIT.jingle(.18, 4);
+      speak(`Tonight we fly over ${place()}! Catch the presents!`);
+      if (present().length === 1) speak(`The ${ROBIN.name} will help you!`, true);
+    }
+
+    function steer(x, d) {
+      if (d && d !== x.hold) x.kick += d * 1.2;          // every tap is a good nudge
+      x.hold = d; x.holdAt = performance.now();
+    }
+    // Phones' messages: check every field against fixed lists before using it.
+    function handleAct(p, a) {
+      const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (a.a === "steer") { const d = Number(a.d); if (DIRS.includes(d) && phase === "play") steer(x, d); }
+      else if (a.a === "start") begin();
+    }
+
+    // local play (no phones)
+    function addLocal(x) { if (!x.local) { x.local = true; fresh(x); layout(); share(); } }
+    window.addEventListener("keydown", (e) => {
+      if (!started) return;
+      if (["1", "2", "3", "4"].includes(e.key)) {         // join, and nudge towards the next present
+        const x = P[Number(e.key) - 1]; addLocal(x);
+        const next = x.items.filter((it) => !it.caught && it.x > SX).sort((a, b) => a.x - b.x)[0];
+        if (next && phase === "play") steer(x, next.y < x.y ? -1 : 1), setTimeout(() => steer(x, 0), 150);
+      }
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); addLocal(P[0]); if (phase === "play") steer(P[0], e.key === "ArrowUp" ? -1 : 1); }
+      else if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
+    });
+    window.addEventListener("keyup", (e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") steer(P[0], 0); });
+
+    // a weak TV: if frames drop for a few seconds, hold the snowy backdrop still (body.kit-calm)
+    (() => {
+      let frames = 0, from = performance.now(), slow = 0;
+      const count = (now) => {
+        frames++;
+        if (now - from >= 2000) {
+          const fps = frames * 1000 / (now - from); frames = 0; from = now;
+          slow = fps < 30 && !document.hidden ? slow + 1 : 0;
+          if (slow >= 2) { document.body.classList.add("kit-calm"); return; }
+        }
+        requestAnimationFrame(count);
+      };
+      requestAnimationFrame(count);
+    })();
+
+    // The TV start must never wait on fullscreen or wake lock: some TV browsers leave them hanging.
+    $("startBtn").onclick = () => {
+      audio(); $("start").hidden = true; started = true; KIT.jingle(.15, 3);
+      lobbyMessage(); share();
+      try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+      setTimeout(() => { measure(); present().forEach(draw); }, 400);
+    };
+    layout(); share();
+    // first paint: park the sleighs and houses where they'll start
+    requestAnimationFrame(() => { measure(); for (const x of present()) park(x); });
+    function park(x) {
+      const e = x.el; if (!e) return;
+      const u = e.u, skyTop = 3 * u, skyH = Math.max(1, e.H - 30 * u - skyTop - 4 * u);
+      e.sleigh.style.transform = `translate(${SX * e.W - 18 * u}px, ${skyTop + x.y * skyH}px)`;
+      e.houses.forEach((h) => { h.el.style.transform = `translateX(${h.x * e.W}px)`; });
+    }
+    window.addEventListener("resize", () => { if (phase !== "play") present().forEach(park); });
+    const parkAll = () => { measure(); present().forEach(park); };
+    new MutationObserver(parkAll).observe($("stage"), { childList: true });
+  }
+
+  // =====================================================================
+  // CONTROLLER
+  // =====================================================================
+  function startPad(code) {
+    if (!code) { Net.askCode((c) => startPad(c)); return; }
+    $("pad").hidden = false; document.body.classList.add("on-pad");
+    const KEY = `${SEASON.id}-${GAME}-player`;
+    let me = -1, last = null;
+    try { const s = localStorage.getItem(KEY); if (s !== null && okPlayer(Number(s))) me = Number(s); } catch (e) {}
+    const link = connectPad(code, { onState });
+    const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
+
+    PLAYERS.forEach((pl, i) => {
+      const b = el("button", "pick", pl.face); b.id = "who-" + i; b.style.setProperty("--c", pl.color);
+      b.appendChild(el("span", "", pl.name));
+      b.onclick = () => { audio(); boing(i, .25); choose(i); };
+      $("whogrid").appendChild(b);
+    });
+    function choose(i) {
+      me = i;
+      try { localStorage.setItem(KEY, String(i)); } catch (e) {}
+      link.setMe(i);
+      const pl = PLAYERS[i];
+      $("bigbtn").textContent = pl.face;
+      for (const b of [$("bigbtn"), $("upBtn"), $("downBtn")]) b.style.setProperty("--c", pl.color);
+      $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
+      render();
+    }
+    function showWho() { $("who").hidden = false; $("play").hidden = true; $("swap").hidden = true; }
+    $("swap").onclick = () => { audio(); showWho(); };
+
+    // what the phone shows right now, from the TV's latest state
+    function mode() {
+      if (!last) return { kind: "wait", title: "Looking for the TV…", label: "" };
+      const mine = (last.players && last.players[me]) || {}, goal = Number(last.goal) || GOAL;
+      if (last.phase === "play") return { kind: "steer", title: mine.done ? "You did it! 🎉" : `🎁 ${Number(mine.given) || 0} / ${goal}`, label: "" };
+      if (last.phase === "done") return { kind: "start", title: "Everyone wins! 🎁", label: "Tap to fly again!" };
+      return { kind: "start", title: "Ready?", label: "Tap to start!" };
+    }
+    function render() {
+      if (me < 0) return;
+      const m = mode(), btn = $("bigbtn"), steering = m.kind === "steer";
+      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      $("play").classList.toggle("steering", steering);
+      $("steer").hidden = !steering; btn.hidden = steering;
+      btn.classList.toggle("wait", m.kind === "wait");
+      btn.classList.toggle("go", m.kind === "start");
+      if (!steering) letGo();
+    }
+    function onState(st) { if (!st || typeof st !== "object") return; last = st; render(); }
+
+    function press(b) {
+      try { navigator.vibrate && navigator.vibrate(25); } catch (err) {}
+      b.classList.add("press");
+      const r = el("span", "ripple"); b.appendChild(r);
+      setTimeout(() => r.remove(), 520);
+    }
+    const btn = $("bigbtn");
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      if (mode().kind !== "start") return;
+      act({ a: "start" }); press(btn);
+    });
+    const up = () => btn.classList.remove("press");
+    btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
+
+    // steering: hold a button to keep going, tap it for a nudge. While held, say so again now and then,
+    // so the TV can let go by itself if a "let go" message is ever lost.
+    let held = 0, again = 0;
+    function hold(d) {
+      held = d; clearInterval(again);
+      act({ a: "steer", d });
+      if (d) again = setInterval(() => act({ a: "steer", d: held }), 400);
+    }
+    function letGo() { if (held) hold(0); $("upBtn").classList.remove("press"); $("downBtn").classList.remove("press"); }
+    for (const [id, d] of [["upBtn", -1], ["downBtn", 1]]) {
+      const b = $(id);
+      b.addEventListener("pointerdown", (e) => {
+        e.preventDefault(); audio();
+        if (mode().kind !== "steer") return;
+        try { b.setPointerCapture(e.pointerId); } catch (err) {}
+        hold(d); press(b); KIT.whoosh(.05, d < 0, .2);
+      });
+      const off = () => { b.classList.remove("press"); if (held === d) hold(0); };
+      b.addEventListener("pointerup", off); b.addEventListener("pointercancel", off); b.addEventListener("lostpointercapture", off);
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+    }
+
+    if (me >= 0) choose(me); else showWho();
+  }
+
+  // ---------- connection START ----------
+  // Same in every game: the TV broadcasts {t:"state", …}; phones send {t:"hello", p} and {t:"act", p, a:…}.
+  function connectScreen({ onAct, onPlayers }) {
+    let net = null, last = null;
+    const who = new Map();
+    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); };
+    $("hint").textContent = "Getting ready for phones…";
+    net = Net.host(GAME, {
+      onReady: (code) => { Net.joinCard(code); $("hint").hidden = true; },
+      onJoin: (c) => { who.set(c, -1); update(); if (last) net.send(c, last); },
+      onLeave: (c) => { who.delete(c); update(); },
+      onMessage: (m, c) => {
+        const p = Number(m.p); if (!okPlayer(p)) return;
+        if (who.get(c) !== p) { who.set(c, p); update(); }
+        if (m.t === "act") onAct(p, m);
+      },
+      onProblem: () => { $("hint").hidden = false; $("hint").textContent = "Phones can't connect right now. Check the internet connection and reload."; },
+    });
+    return { share(state) { last = { t: "state", ...state }; if (net) net.broadcast(last); } };
+  }
+  function connectPad(code, { onState }) {
+    let me = -1, link = null;
+    link = Net.join(GAME, code, {
+      onStatus: (s) => {
+        const ok = s === "open";
+        $("dot").classList.toggle("ok", ok);
+        $("statusText").textContent = ok ? "Connected" : s === "notfound" ? `Looking for game ${code}…` : "Connecting to the TV…";
+        if (ok && me >= 0) link.send({ t: "hello", p: me });
+      },
+      onMessage: (m) => { if (m.t === "state") onState(m); },
+    });
+    Net.padMenuButton(link);
+    return {
+      act(a) { link.send({ t: "act", ...a }); },
+      setMe(p) { me = p; link.send({ t: "hello", p }); },
+    };
+  }
+  // ---------- connection END ----------
+})();
+</script>
+</body>
+</html>
