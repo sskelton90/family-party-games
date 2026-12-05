@@ -46,3 +46,15 @@ const shakeAll = async ({ phones }) => {
   }
 };
 speedTest({ season: "christmas", game: "globe", phones: 4, drive: shakeAll });
+// Icing Artists: four phones icing and sprinkling their biscuits at once (the TV draws every new line)
+const iceAll = async ({ phones }) => {
+  for (const p of phones) {
+    if (!(await p.locator("#drawui").isVisible())) { await tryTap(p.locator("#bigbtn.go")); continue; }
+    const box = await p.locator("#pcv").boundingBox(); if (!box) continue;
+    const y = box.y + box.height * (.3 + Math.random() * .4);
+    await p.mouse.move(box.x + box.width * .3, y); await p.mouse.down();
+    await p.mouse.move(box.x + box.width * .7, y + box.height * .05, { steps: 5 }); await p.mouse.up();
+    await tryTap(p.locator("#sprBtn"));
+  }
+};
+speedTest({ season: "christmas", game: "icing", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); }, drive: iceAll });

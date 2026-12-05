@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en" data-season="christmas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=f61fc80b"></script>
+<title>Icing Artists</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<style>
+/* Icing Artists: every player ices their own gingerbread biscuits. They draw with a finger on the
+   phone and the icing appears on their biscuit on the TV. Everyone has the same icing bag and the same
+   time; sprinkles are free. Three biscuits (a gingerbread person, a star, a tree), then they all take a
+   bow, Rudolph nibbles one, and everyone gets a rosette.
+   Colours come from the season tokens (theme.css), so a reskin is a theme swap. */
+:root { --body: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; color-scheme: dark; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--night); color: var(--text); font-family: var(--body);
+  overflow: hidden; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.sky { position: fixed; inset: 0; z-index: 0; }
+.moon { position: fixed; z-index: 0; top: calc(4vh + env(safe-area-inset-top, 0px)); right: max(5vw, env(safe-area-inset-right, 0px));
+  width: min(14vmin, 140px); aspect-ratio: 1; border-radius: 50%; color: var(--ink);
+  background: radial-gradient(circle at 38% 35%, #fffbe8, var(--moon) 55%, #f1d98c); }
+.moon::before, .moon::after { content: ""; position: absolute; top: 38%; width: 10%; height: 14%; border-radius: 50%; }
+.moon::before { left: 32%; } .moon::after { right: 32%; }
+.moon i { position: absolute; left: 30%; right: 30%; top: 56%; height: 16%; border-bottom: .5vmin solid; border-radius: 0 0 50% 50%; }
+body.on-pad .moon { display: none; }
+.view {
+  position: fixed; inset: 0; z-index: 1;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
+}
+button { font-family: var(--body); color: inherit; cursor: pointer; }
+button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
+
+/* ---------- Home ---------- */
+.home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
+.home h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.8rem, 11vw, 7rem); line-height: .95; color: var(--candy); text-wrap: balance; }
+.home h1 span { display: block; color: var(--slime); font-size: .5em; }
+.home p { margin: 0; max-width: 34ch; font-size: 1.15rem; opacity: .9; }
+.cast { font-size: clamp(2.2rem, 8vw, 3.6rem); display: flex; gap: .6rem; }
+.cast span { display: inline-block; animation: hop .9s ease-in-out infinite; }
+.cast span:nth-child(2) { animation-delay: .15s; } .cast span:nth-child(3) { animation-delay: .3s; } .cast span:nth-child(4) { animation-delay: .45s; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-16px) rotate(-6deg); } }
+.choices { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; width: 100%; max-width: 640px; }
+.choice { flex: 1 1 240px; min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+  font-size: 1.6rem; font-weight: 800; transition: transform .12s; }
+.choice small { font-size: 1rem; font-weight: 500; }
+.choice .big { font-size: 2.8rem; line-height: 1; }
+.choice:active { transform: scale(.96); }
+
+/* ---------- Big screen ---------- */
+.screen { display: flex; flex-direction: column; pointer-events: none; gap: 1vh; }
+.topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: flex-start; align-items: center; gap: 2vw; flex-wrap: wrap; padding-right: min(22vmin, 200px); }
+.brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
+.hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
+/* the timer: a string of fairy lights that go out one by one */
+.lights { display: flex; gap: 1.2vh; align-items: flex-start; padding-top: .6vh; }
+.lights i { display: block; width: 2.2vh; height: 3vh; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; border: .3vh solid var(--ink);
+  background: var(--lc); transition: opacity .6s, transform .6s; }
+.lights i:nth-child(4n+1) { --lc: var(--candy); } .lights i:nth-child(4n+2) { --lc: var(--gold); }
+.lights i:nth-child(4n+3) { --lc: var(--slime); } .lights i:nth-child(4n) { --lc: var(--paper); }
+.lights i.out { opacity: .18; transform: scale(.8); }
+/* every player gets their own column: the same size biscuit, icing tube and plate (JS sets --bs and --ps) */
+.stage { --bs: 30vh; --ps: 9vh; flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2vw;
+  align-items: end; padding: 0 2vw calc(var(--hill) * .45); }
+.col { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--bs) * .04); min-width: 0; }
+.head { display: flex; align-items: center; gap: calc(var(--bs) * .05); width: calc(var(--bs) * .9); max-width: 100%; }
+.head .face { font-size: calc(var(--bs) * .14); line-height: 1; }
+.col.done .head .face { animation: party .6s ease-in-out infinite; }
+/* the icing tube: it empties as you draw */
+.tube { flex: 1; height: calc(var(--bs) * .07); border-radius: 999px; background: rgba(0, 0, 0, .4); border: calc(var(--bs) * .012) solid var(--ink); overflow: hidden; }
+.tube i { display: block; height: 100%; background: linear-gradient(var(--paper), var(--c)); border-radius: 999px; transform-origin: 0 50%; transition: transform .25s; }
+.slot { position: relative; width: var(--bs); height: var(--bs); }
+.slot::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(var(--glass), transparent 70%); }
+.bis { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; }
+.bis canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bis.fly { transition: transform .9s cubic-bezier(.4, 0, .3, 1); }
+/* the gingerbread person's icing pants and sugar hat sit on top of the canvas, so the gags move them with transform only */
+.ipants { position: absolute; left: 31%; top: 56%; width: 38%; }
+.ipants.blow { animation: pblow 1.4s ease-in forwards; }
+.ipants.back { animation: pback 1.3s cubic-bezier(.3, 1.3, .5, 1) forwards; }
+@keyframes pblow { 0% { transform: rotate(0); } 20% { transform: translate(10%, -20%) rotate(-20deg); }
+  100% { transform: translate(260%, -320%) rotate(560deg); opacity: 0; } }
+@keyframes pback { from { transform: translate(-260%, -300%) rotate(-400deg); opacity: 0; } 30% { opacity: 1; } to { transform: rotate(180deg); opacity: 1; } }
+.hat { position: absolute; left: 34%; top: -15%; width: 32%; }
+.bis .hat.off { visibility: hidden; }
+.bis .hat.wonky { transform: rotate(20deg); }
+.bis .hat.wonky.plonk { animation: plonk .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes plonk { from { transform: translateY(-40%) rotate(20deg); opacity: 0; } to { transform: rotate(20deg); opacity: 1; } }
+.plate { position: relative; display: flex; justify-content: center; gap: calc(var(--ps) * .08); padding: calc(var(--ps) * .06) calc(var(--ps) * .12);
+  border-radius: 50%; background: radial-gradient(var(--paper) 55%, #cfe0f2); border: calc(var(--ps) * .03) solid var(--ink); }
+.pslot { position: relative; width: var(--ps); height: var(--ps); }
+.rosette { position: absolute; z-index: 2; left: 50%; top: 0; width: calc(var(--bs) * .3); margin-left: calc(var(--bs) * -.15); opacity: 0; }
+.col.won .rosette { opacity: 1; animation: popin .6s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: var(--d, 0s); }
+/* the show: the plate gets big and the biscuits take a bow */
+.stage.show { align-items: center; }
+.stage.show .slot, .stage.show .head { display: none; }
+.stage.show .plate { flex-wrap: wrap; width: calc(var(--ps) * 2.08); border-radius: 26%; padding: calc(var(--ps) * .12) calc(var(--ps) * .16);
+  row-gap: calc(var(--ps) * .06); animation: popin .5s cubic-bezier(.3, 1.6, .5, 1); }
+.stage.show .pslot:first-child { margin-inline: calc(var(--ps) * .5); }
+.stage.show .rosette { left: auto; right: calc(var(--ps) * -.05); top: calc(var(--ps) * -.15); width: calc(var(--ps) * .62); margin-left: 0; }
+.screen.showing .brand, .screen.showing .lights { visibility: hidden; }
+.stage.show .pslot .bis.bow { animation: bow 1.1s ease-in-out 2; animation-delay: var(--d, 0s); transform-origin: 50% 100%; }
+@keyframes bow { 0%, 100% { transform: none; } 45%, 60% { transform: translateY(6%) rotate(14deg) scaleY(.86); } }
+@keyframes party { 0%, 100% { transform: rotate(-8deg); } 50% { transform: translateY(-1.5vh) rotate(8deg); } }
+@keyframes popin { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* the Robin: keeps a lone player company (and sprinkles), and pinches a hat */
+.robin { position: fixed; z-index: 3; left: 0; top: 0; pointer-events: none; transform: translate(var(--x, 45vw), var(--y, 1vh));
+  transition: transform 1s ease-in-out; }
+.robin .rb { position: relative; display: block; font-size: 9vh; line-height: 1; }
+.robin.fly .rb { animation: flutter .3s ease-in-out infinite; }
+.robin.help .rb { animation: peck .25s ease-in-out 3; }
+.robin .hat { left: 22%; top: -32%; width: 70%; visibility: hidden; }
+.robin.carry .hat { visibility: visible; }
+@keyframes flutter { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14%) rotate(6deg); } }
+@keyframes peck { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-16deg) translateY(8%); } }
+/* Rudolph, the biscuit nibbler: a red nose and a name tag, so nobody mixes him up with the Reindeer player */
+.thief { position: fixed; z-index: 4; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none;
+  transform: translate(var(--x, -30vw), var(--y, 50vh)); transition: transform 1s ease-in-out; }
+.thief .th-body { position: relative; font-size: 15vh; line-height: 1; }
+.thief.trot .th-body { animation: trot .32s ease-in-out infinite; }
+.thief.munch .th-body { animation: munch .2s ease-in-out 5; }
+.thief .nose { position: absolute; left: 13%; top: 13%; width: .16em; height: .16em; border-radius: 50%; border: .02em solid var(--ink);
+  background: radial-gradient(circle at 35% 35%, var(--paper), var(--candy) 40%); }
+.thief .nose::after { content: ""; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(var(--candy), transparent 65%); opacity: .55; }
+.thief .tag { margin-top: -.6vh; background: var(--paper); color: var(--ink); border: .3vh solid var(--ink); border-radius: 1vh; padding: 0 .7vw;
+  font-weight: 800; font-size: 3vh; transform: rotate(-4deg); }
+@keyframes trot { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-2vh) rotate(4deg); } }
+@keyframes munch { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(10deg) translateY(4%); } }
+
+.banner { position: fixed; z-index: 3; left: 50%; top: calc(2vh + env(safe-area-inset-top, 0px)); transform: translateX(-50%); margin: 0; pointer-events: none;
+  font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 5rem); color: var(--candy); text-align: center; white-space: nowrap;
+  animation: popin .5s cubic-bezier(.3, 1.6, .5, 1); }
+.lobby-msg { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 92vw;
+  background: var(--glass); border-radius: 999px; padding: .4rem 1.4rem; text-align: center;
+  font-size: clamp(1.1rem, 2.4vw, 2rem); font-weight: 800; pointer-events: none; }
+.start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
+  text-align: center; pointer-events: auto; padding-inline: 16px; }
+.start button { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; padding: .5rem 2.4rem; background: var(--candy); color: var(--ink); }
+.start p { margin: 0; font-size: clamp(1rem, 2vw, 1.4rem); max-width: 46ch; }
+
+/* ---------- Controller (phone) ---------- */
+.pad { display: flex; flex-direction: column; align-items: center; gap: .8rem; height: 100dvh; box-sizing: border-box; }
+.pad-top { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.status { font-size: .95rem; display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 1; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--candy); flex: none; }
+.dot.ok { background: var(--slime); }
+.small-btn { background: var(--glass); border: 1px solid var(--glass-line); border-radius: 999px; padding: .4rem 1rem; font-size: .95rem; font-weight: 700; flex: none; }
+.who { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1rem; width: 100%; }
+.who h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 2.2rem; color: var(--candy); }
+.whogrid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: min(520px, 100%, calc(100dvh - 12rem)); margin-inline: auto; }
+.pick { aspect-ratio: 1; max-width: 100%; background: var(--c);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 4.2rem; line-height: 1; }
+.pick span { font-size: 1.3rem; font-weight: 800; color: var(--ink); margin-top: .3rem; }
+.play { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; text-align: center; }
+.pad-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 9vw, 3.2rem); line-height: 1.05; color: var(--candy); text-wrap: balance; }
+.bigbtn {
+  position: relative; width: min(80vw, 56dvh); aspect-ratio: 1; max-width: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), transparent 32%), var(--c);
+  font-size: min(34vw, 24dvh); line-height: 1; display: flex; align-items: center; justify-content: center;
+  transition: transform .08s, opacity .2s; touch-action: none;
+}
+.bigbtn.press { transform: scale(.92) translateY(6px); }
+.bigbtn.wait { opacity: .45; }
+.bigbtn.go { animation: nudge 1s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.btn-label { font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 800; }
+.ripple { position: absolute; inset: 0; border-radius: 50%; border: 6px solid var(--text); animation: ripple .5s ease-out forwards; pointer-events: none; }
+@keyframes ripple { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.35); opacity: 0; } }
+/* drawing: the biscuit, the icing tube, colour blobs, sprinkles and done */
+.drawui { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; }
+.board { position: relative; width: min(94vw, calc(100dvh - 21rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 640px); aspect-ratio: 1; flex: none;
+  border-radius: 50%; background: radial-gradient(var(--paper) 52%, #cfe0f2 70%, transparent 71%); }
+.board canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.side { display: flex; flex-direction: column; align-items: center; gap: .9rem; width: 100%; }
+.pbag { width: min(80%, 420px); height: 16px; border-radius: 999px; background: rgba(0, 0, 0, .4); border: 3px solid var(--ink); overflow: hidden; }
+.pbag i { display: block; height: 100%; background: linear-gradient(var(--paper), var(--c)); transform-origin: 0 50%; transition: transform .15s; }
+.palette { display: flex; justify-content: center; gap: min(2.4vw, 14px); }
+.blob { width: min(12.5vw, 62px); aspect-ratio: 1; border-radius: 50%; padding: 0; border: 3px solid var(--ink); background: var(--bc); transition: transform .12s; }
+.blob.on { transform: scale(1.2); outline: 4px solid var(--text); outline-offset: 2px; }
+.tools { display: flex; justify-content: center; gap: 6vw; width: 100%; }
+.tool { flex: 0 1 40%; min-width: 25vw; min-height: clamp(4.2rem, 10dvh, 7rem); border-radius: 1.6rem; border: 3px solid var(--ink); font-size: clamp(2.2rem, 6dvh, 3.4rem);
+  line-height: 1; background: var(--c); transition: transform .1s, opacity .2s; }
+.tool.ok { background: var(--slime); }
+.tool.hide { visibility: hidden; }
+.tool.press { transform: scale(.92) translateY(4px); }
+@media (orientation: landscape) {
+  .whogrid { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(900px, 100%, calc((100dvh - 10rem) * 4 + 3rem)); }
+  .play { flex-direction: row; gap: 4vw; }
+  .play .words { display: flex; flex-direction: column; gap: 1rem; max-width: 40vw; }
+  .bigbtn { width: min(60vw, 70dvh); font-size: min(28vw, 30dvh); }
+  .drawui { flex-direction: row; gap: 4vw; }
+  .board { width: min(56vw, calc(100dvh - 5.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
+  .side { width: auto; flex: 1; max-width: 46vw; }
+  .palette { display: grid; grid-template-columns: repeat(3, auto); gap: min(2.6dvh, 16px) min(3vw, 18px); }
+  .blob { width: min(8vw, 12dvh, 62px); }
+  .tools { gap: 3vw; }
+  .tool { min-width: 0; flex-basis: 45%; min-height: clamp(3.6rem, 18dvh, 7rem); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick { font-size: 2.6rem; }
+  .pick span { font-size: 1rem; }
+  .who h2 { font-size: 1.5rem; }
+  .pad-title { font-size: 1.7rem; }
+  .side { gap: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast span, .col.done .head .face, .bigbtn.go, .robin .rb, .thief .th-body { animation: none !important; }
+  .ripple, .col.won .rosette, .stage.show .plate, .stage.show .pslot .bis.bow, .ipants.blow, .ipants.back, .bis .hat.wonky.plonk, .banner { animation-duration: .01s; }
+}
+</style>
+<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<style>
+/* this game only */
+:root { --hill: 13vh; }
+</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
+<div class="kit-land" aria-hidden="true"></div>
+<div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
+<div class="moon" aria-hidden="true"><i></i></div>
+<script src="../shared/kit.js?v=6bf5511c"></script>
+
+<section class="view home" id="home">
+  <div class="cast" aria-hidden="true" id="cast"></div>
+  <h1>Icing Artists<span>Christmas Party</span></h1>
+  <p>Open this page on the TV and tap Big screen. Then scan the QR code on the TV with each phone.</p>
+  <div class="choices">
+    <button class="choice" id="goScreen"><span class="big">📺</span>Big screen<small>The TV or laptop</small></button>
+    <button class="choice" id="goPad"><span class="big">📱</span>Controller<small>One per player</small></button>
+  </div>
+</section>
+
+<section class="view screen" id="screen" hidden>
+  <div class="topbar">
+    <div class="brand">Icing Artists</div>
+    <div class="lights" id="lights" aria-hidden="true"></div>
+    <div class="hint" id="hint">Open this link on a phone and tap Controller</div>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+<div class="robin" id="robin" hidden aria-hidden="true"><span class="rb" id="robinFace"></span></div>
+<div class="thief" id="thief" hidden aria-hidden="true"></div>
+<h2 class="banner" id="banner" hidden>Beautiful biscuits!</h2>
+<div class="lobby-msg" id="lobbyMsg" hidden></div>
+<div class="start" id="start" hidden>
+  <button id="startBtn">Start!</button>
+  <p>Starting turns the sound on. Without phones: press 1–4 to draw as a player, and Space to start.</p>
+</div>
+
+<section class="view pad" id="pad" hidden>
+  <div class="pad-top">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
+    <button class="small-btn" id="swap" hidden>Change</button>
+  </div>
+  <div class="who" id="who">
+    <h2>Who are you?</h2>
+    <div class="whogrid" id="whogrid"></div>
+  </div>
+  <div class="play" id="play" hidden>
+    <div class="words">
+      <h2 class="pad-title" id="padTitle">Ready?</h2>
+      <div class="btn-label" id="btnLabel">Tap to start!</div>
+    </div>
+    <button class="bigbtn" id="bigbtn" aria-label="Tap"></button>
+  </div>
+  <div class="drawui" id="drawui" hidden>
+    <div class="board" id="board"><canvas id="pcv" aria-label="Your biscuit: draw on it"></canvas></div>
+    <div class="side">
+      <div class="pbag" aria-hidden="true"><i id="pbagFill"></i></div>
+      <div class="palette" id="palette"></div>
+      <div class="tools">
+        <button class="tool" id="sprBtn" aria-label="Sprinkles">✨</button>
+        <button class="tool ok hide" id="doneBtn" aria-label="Finished">✅</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
+<script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
+<script src="theme.js?v=056c5244"></script>
+<script src="../shared/net.js?v=73903b29"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const GAME = "icing";                       // must match the file name and an entry in SEASON.games
+  const PLAYERS = SEASON.players;              // the season's cast, from theme.js
+  const okPlayer = (p) => Number.isInteger(p) && p >= 0 && p < PLAYERS.length;
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  // tests set window.__testSpeed (party.mjs) to fast-forward the game's own waits; real play is 1
+  const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHAPES = ["person", "star", "tree"];   // everyone ices the same three biscuits, in this order
+  const SHAPE_NAME = { person: "a gingerbread person", star: "a star", tree: "a Christmas tree" };
+  const TIME = 45000;                          // ms per biscuit, the same for everyone
+  const INK = 7;                               // the icing bag: this many biscuit-widths of line
+  const DOT = .012;                            // ink for a single dab
+  const STEP = .015;                           // phones skip points closer than this (keeps messages small)
+  const MAX_PTS = 600, MAX_SPR = 240;          // per biscuit, so nothing grows without end
+  const DONE_INK = .8, DONE_AFTER = 15000;     // ✅ works once you've used a bit of icing, or after a while
+  const LINE = .036;                           // icing line width, in biscuit units
+  // the icing colours: a fixed list (phones send an index). Tokens first, so a reskin follows the theme.
+  const COLOUR_SRC = ["--paper", "--candy", "--slime", "--gold", "#7fd0ff", "#ff9bd2"];
+  const css = getComputedStyle(document.documentElement);
+  const COLOURS = COLOUR_SRC.map((c) => (c.startsWith("--") ? css.getPropertyValue(c).trim() : c) || "#ffffff");
+  const okColour = (c) => int(c, 0, COLOURS.length - 1);
+  const DOUGH = "#c98a4b", DOUGH_DARK = "#a86a33", EDGE = "#7a4119", CURRANT = "#3e1e0c", GOLD = COLOURS[3];
+  const thief = (name, face) => (SEASON.gags.thieves || []).find((t) => t.name === name) || { name, face };
+  const ROBIN = thief("Robin", "🐦"), RUDOLPH = thief("Rudolph", "🦌");
+  const PRAISE = ["scrumptious", "delicious", "dazzling", "marvellous"];
+  const SVG = "http://www.w3.org/2000/svg";
+  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  function svg(cls, viewBox, parts) {
+    const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", cls); s.setAttribute("viewBox", viewBox);
+    for (const [tag, attrs, fill] of parts) {
+      const p = document.createElementNS(SVG, tag);
+      for (const k in attrs) p.setAttribute(k, attrs[k]);
+      p.style.fill = fill; p.style.stroke = "var(--ink)"; p.style.strokeWidth = "4"; p.style.strokeLinejoin = "round"; s.appendChild(p);
+    }
+    return s;
+  }
+  // a sugar bobble hat in the player's colour (the hat in "I want my hat back!")
+  const hatSvg = (color) => svg("hat", "0 0 100 86", [
+    ["path", { d: "M12 70 Q12 24 50 22 Q88 24 88 70 Z" }, color],
+    ["rect", { x: 7, y: 62, width: 86, height: 20, rx: 10 }, "var(--paper)"],
+    ["circle", { cx: 50, cy: 16, r: 13 }, "var(--paper)"]]);
+  // the gingerbread person's white icing pants (the pants in "Where are my pants?!")
+  const pantsSvg = () => svg("ipants", "0 0 100 60", [
+    ["path", { d: "M6 8 Q50 18 94 8 L90 34 Q74 36 64 54 Q50 46 36 54 Q26 36 10 34 Z" }, "var(--paper)"],
+    ["path", { d: "M8 12 Q50 22 92 12" }, "none"]]);
+
+  // ---------- The biscuits, in unit space (0…1), shared by the TV and the phone ----------
+  // Every piece is drawn clockwise, so the "nonzero" rule joins them into one outline.
+  function poly(p, pts) { p.moveTo(pts[0], pts[1]); for (let k = 2; k < pts.length; k += 2) p.lineTo(pts[k], pts[k + 1]); p.closePath(); }
+  function circle(p, x, y, r) { p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2); p.closePath(); }
+  const STAR = { cx: .5, cy: .54, R: .47, r: .21 };
+  const PATHS = {
+    person: (() => {
+      const p = new Path2D();
+      circle(p, .5, .2, .15);                                            // head
+      poly(p, [.34, .32, .66, .32, .68, .7, .32, .7]);                     // body
+      poly(p, [.12, .36, .88, .36, .88, .5, .12, .5]); circle(p, .12, .43, .07); circle(p, .88, .43, .07);   // arms
+      poly(p, [.33, .6, .49, .6, .38, .9, .2, .88]); circle(p, .28, .89, .085);                             // legs
+      poly(p, [.51, .6, .67, .6, .8, .88, .62, .9]); circle(p, .72, .89, .085);
+      return p;
+    })(),
+    star: (() => {
+      const p = new Path2D(), pts = [];
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? STAR.r : STAR.R;
+        pts.push(STAR.cx + Math.cos(a) * r, STAR.cy + Math.sin(a) * r);
+      }
+      poly(p, pts); return p;
+    })(),
+    tree: (() => {
+      const p = new Path2D();
+      poly(p, [.5, .04, .73, .34, .63, .34, .84, .6, .73, .6, .93, .82, .07, .82, .27, .6, .16, .6, .37, .34, .27, .34]);
+      poly(p, [.41, .8, .59, .8, .59, .96, .41, .96]);                    // trunk
+      return p;
+    })(),
+  };
+  // the star's top-right point: where Rudolph takes his bite
+  const BITE = (() => { const a = -Math.PI / 2 + 2 * Math.PI / 5; return { x: STAR.cx + Math.cos(a) * STAR.R, y: STAR.cy + Math.sin(a) * STAR.R }; })();
+  const probe = document.createElement("canvas").getContext("2d");      // identity transform: tests points in unit space
+  const inside = (shape, x, y) => probe.isPointInPath(PATHS[shape], x, y);
+  // a sprinkle's angle comes from where it is, so the TV and the phone agree without sending it
+  const sprAngle = (ix, iy) => ((ix * 31 + iy * 17) % 628) / 100;
+
+  // pictures drawn once: a sprinkle in each colour
+  const sprCache = new Map();
+  function sprinkleSprite(c) {
+    let s = sprCache.get(c);
+    if (!s) {
+      s = document.createElement("canvas"); s.width = 40; s.height = 14;
+      const g = s.getContext("2d");
+      g.fillStyle = COLOURS[c]; g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(2, 2, 36, 10, 5); g.fill(); g.stroke();
+      g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(9, 4, 18, 2);
+      sprCache.set(c, s);
+    }
+    return s;
+  }
+  // the plain biscuit: dough, a baked edge, and (for the person) currant eyes and a smile
+  function paintBase(g, shape, S) {
+    g.save(); g.setTransform(S, 0, 0, S, 0, 0);
+    const P = PATHS[shape], gr = g.createRadialGradient(.45, .4, .05, .5, .5, .7);
+    gr.addColorStop(0, DOUGH); gr.addColorStop(1, DOUGH_DARK);
+    g.lineJoin = "round"; g.lineWidth = .05; g.strokeStyle = EDGE; g.stroke(P);   // the edge first, then the dough over it,
+    g.fillStyle = gr; g.fill(P);                                                   // so the pieces' seams never show
+    if (shape === "person") {
+      g.fillStyle = CURRANT;
+      g.beginPath(); g.arc(.445, .18, .024, 0, 6.3); g.arc(.555, .18, .024, 0, 6.3); g.fill();
+      g.beginPath(); g.arc(.5, .2, .065, .25 * Math.PI, .75 * Math.PI); g.lineWidth = .016; g.lineCap = "round"; g.strokeStyle = CURRANT; g.stroke();
+    }
+    g.restore();
+  }
+  // the icing, sprinkles, gold stars and bites, from ops[from] on. Clipped to the biscuit.
+  //   line: { t: "line", c, a: [x, y, …] } (one point is a dab)   spr: { t: "spr", c, x, y, r }
+  //   gold: { t: "gold", x, y }   bite: { t: "bite", x, y }
+  function paintOps(g, shape, S, ops, from = 0) {
+    if (from >= ops.length) return;
+    g.save(); g.setTransform(S, 0, 0, S, 0, 0); g.clip(PATHS[shape]);
+    g.lineCap = g.lineJoin = "round";
+    for (let k = from; k < ops.length; k++) {
+      const o = ops[k];
+      if (o.t === "line") {
+        const a = o.a;
+        if (a.length === 2) {
+          g.fillStyle = COLOURS[o.c]; g.beginPath(); g.arc(a[0], a[1], LINE * .55, 0, 6.3); g.fill();
+          continue;
+        }
+        g.beginPath(); g.moveTo(a[0], a[1]); for (let j = 2; j < a.length; j += 2) g.lineTo(a[j], a[j + 1]);
+        g.strokeStyle = COLOURS[o.c]; g.lineWidth = LINE; g.stroke();
+        g.save(); g.translate(-.005, -.006); g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = LINE * .28; g.stroke(); g.restore();   // a glossy shine
+      } else if (o.t === "spr") {
+        g.save(); g.translate(o.x, o.y); g.rotate(o.r); g.drawImage(sprinkleSprite(o.c), -.035, -.012, .07, .024); g.restore();
+      } else if (o.t === "gold") {
+        const p = new Path2D(), pts = [];
+        for (let j = 0; j < 10; j++) { const an = -Math.PI / 2 + j * Math.PI / 5, r = j % 2 ? .04 : .09; pts.push(o.x + Math.cos(an) * r, o.y + Math.sin(an) * r); }
+        poly(p, pts);
+        g.fillStyle = GOLD; g.fill(p); g.lineWidth = .012; g.strokeStyle = EDGE; g.stroke(p);
+      } else if (o.t === "bite") {
+        g.globalCompositeOperation = "destination-out";
+        g.beginPath(); circle(g, o.x, o.y, .14); circle(g, o.x - .12, o.y - .07, .07); circle(g, o.x - .05, o.y + .13, .075); g.fill();
+        g.globalCompositeOperation = "source-over";
+      }
+    }
+    g.restore();
+  }
+  function paintAll(g, shape, S, ops) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); paintBase(g, shape, S); paintOps(g, shape, S, ops); }
+
+  // ---------- Audio and voice ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { try { ac = KIT.ctx(); } catch (e) { ac = null; } }
+    if (ac && ac.state === "suspended") ac.resume().catch(() => {});
+    return ac;
+  }
+  const PITCH = [1, 1.25, 1.5, 0.85];          // each player has their own voice
+  const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1), vol);
+  const squelch = (p, vol = .07) => { const pt = PITCH[p] || 1; KIT.noise({ f0: 420 * pt, f1: 160 * pt, q: 4, type: "lowpass", dur: .16, vol, echo: .2 }); };
+  // queue = true waits for whatever is being said
+  function speak(text, queue = false) {
+    try {
+      const s = window.speechSynthesis; if (!s) return;
+      if (!queue) s.cancel();
+      const v = SEASON.voice || {};
+      const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.pitch = v.pitch || 1.3; u.rate = v.rate || 1.05;
+      s.speak(u);
+    } catch (e) {}
+  }
+
+  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+
+  // ---------- Home ----------
+  $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
+  $("goPad").onclick = () => { $("home").hidden = true; startPad(Net.codeFromUrl()); };
+  if (Net.codeFromUrl()) { $("home").hidden = true; startPad(Net.codeFromUrl()); }
+  else if (Net.tvFromUrl()) { $("home").hidden = true; startScreen(); }
+
+  // =====================================================================
+  // BIG SCREEN
+  // =====================================================================
+  function startScreen() {
+    document.body.classList.add("on-screen");
+    Net.tvMenuButton();
+    $("screen").hidden = false; $("start").hidden = false;
+    // each player: their column, this round's three biscuits (b[0…2]), and the icing left in this biscuit's bag
+    const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, col: null, b: [], stage: "ice", bag: 1,
+      bucket: 15, lastIn: 0, sprAt: 0, sqAt: 0, keyK: 0 }));
+    let phase = "lobby", started = false, playersKey = "", layoutKey = "", round = 0, biscuit = 0, between = false, timeUp = false;
+    let endsAt = 0, startedAt = 0, plan = null, gTimers = [], doneAt = 0;
+    const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
+    const later = (fn, ms) => { const t = setTimeout(fn, ms / FAST); gTimers.push(t); return t; };
+    const clearTimers = () => { gTimers.forEach(clearTimeout); gTimers = []; };
+    const shape = () => SHAPES[biscuit];
+
+    // fairy lights for the timer
+    const LIGHTS = 9;
+    for (let k = 0; k < LIGHTS; k++) $("lights").appendChild(el("i"));
+    let litShown = -1;
+    function showLights(n) {
+      if (n === litShown) return; litShown = n;
+      [...$("lights").children].forEach((b, k) => b.classList.toggle("out", k >= n));
+    }
+
+    // ----- columns. Built with DOM calls: names are data, never HTML. -----
+    function makeCol(x) {
+      const col = el("div", "col"); col.dataset.p = x.i;
+      col.style.setProperty("--c", x.pl.color);
+      const head = el("div", "head"), tube = el("div", "tube"), fill = el("i");
+      tube.appendChild(fill); head.append(el("span", "face", x.pl.face), tube);
+      const slot = el("div", "slot"), plate = el("div", "plate"), pslots = [];
+      for (let k = 0; k < SHAPES.length; k++) { const s = el("div", "pslot"); pslots.push(s); plate.appendChild(s); }
+      const rosette = svg("rosette", "0 0 100 130", [
+        ["path", { d: "M34 60 L22 124 L40 112 L50 126 L52 64 Z" }, x.pl.color],
+        ["path", { d: "M66 60 L78 124 L60 112 L50 126 L48 64 Z" }, x.pl.color],
+        ["circle", { cx: 50, cy: 46, r: 40 }, x.pl.color],
+        ["circle", { cx: 50, cy: 46, r: 26 }, "var(--gold)"]]);
+      col.append(rosette, head, slot, plate);
+      x.col = { el: col, fill, slot, plate, pslots, rosette };
+    }
+    // a biscuit: its own small canvas (a full-screen canvas over the backdrop halves a weak TV's frame rate)
+    function makeBiscuit(x, k) {
+      const sh = SHAPES[k], wrap = el("div", "bis"), cv = el("canvas");
+      wrap.appendChild(cv);
+      const b = { k, shape: sh, el: wrap, cv, ctx: cv.getContext("2d"), ops: [], drawn: 0, px: 0, pts: 0, spr: 0, lastK: -1, last: null };
+      if (sh === "person") { b.pants = pantsSvg(); b.hat = hatSvg(x.pl.color); wrap.append(b.pants, b.hat); }
+      return b;
+    }
+    function layout(force = false) {
+      const list = present(), key = list.map((x) => x.i).join(",");
+      if (key === layoutKey && !force) return;
+      layoutKey = key;
+      const stage = $("stage"); stage.textContent = "";
+      for (const x of list) {
+        if (!x.col) makeCol(x);
+        if (phase === "play" && !x.b[biscuit]) joinBiscuit(x);        // joined mid-round: starts on this biscuit
+        stage.appendChild(x.col.el);
+        drawHead(x);
+      }
+      sizeStage();
+      if (phase === "play") checkEnd();
+    }
+    function drawHead(x) {
+      if (!x.col) return;
+      x.col.fill.style.transform = `scaleX(${Math.max(0, x.bag).toFixed(3)})`;
+      x.col.el.classList.toggle("done", phase === "play" && x.stage === "done");
+    }
+    // every column is the same size: as big as the narrowest column and the height allow
+    function sizeStage() {
+      const stage = $("stage"), n = present().length, cs = getComputedStyle(stage);
+      const w = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const col = (w - parseFloat(cs.columnGap || 0) * (n - 1)) / n;
+      let bs, ps;
+      if (stage.classList.contains("show")) { ps = Math.max(30, Math.min(col / 2.5, h / 2.95)); bs = ps * 2; }
+      else { bs = Math.max(60, Math.min(col * .9, h / 1.6)); ps = Math.min(bs * .3, col / 3.8); }
+      stage.style.setProperty("--bs", Math.floor(bs) + "px"); stage.style.setProperty("--ps", Math.floor(ps) + "px");
+      requestAnimationFrame(measure);
+    }
+    // the current biscuit's canvas matches its size on screen (finished ones keep theirs and are just shown smaller)
+    let dpr = 1, quality = 2;
+    function measure() {
+      for (const x of present()) {
+        const b = x.b[biscuit];
+        if (!b || phase !== "play" || b.el.parentNode !== x.col.slot) continue;
+        const px = Math.max(1, Math.round(x.col.slot.offsetWidth * dpr));
+        if (b.px !== px) { b.px = b.cv.width = b.cv.height = px; paintAll(b.ctx, b.shape, px, b.ops); b.drawn = b.ops.length; }
+      }
+    }
+    function resize() { dpr = Math.max(.5, Math.min(window.devicePixelRatio || 1, 2) * [.6, .8, 1][quality]); P.forEach((x) => x.b.forEach((b) => { if (b) b.px = 0; })); measure(); }
+    window.addEventListener("resize", () => { resize(); sizeStage(); });
+
+    let link = null, shareTimer = 0;
+    function share() {
+      clearTimeout(shareTimer); shareTimer = 0;
+      const players = {};
+      present().forEach((x) => { players[x.i] = { stage: x.stage, bag: Math.round(Math.max(0, x.bag) * 100) / 100 }; });
+      if (link) link.share({ phase, round, biscuit, shape: shape(), between, players,
+        pantsDone: !!(plan && plan.pantsDone), hatBack: !!(plan && plan.hatDone), nibbled: !!(plan && plan.nibbled), robin: robin.at });
+    }
+    const shareSoon = () => { if (!shareTimer) shareTimer = setTimeout(share, 300); };
+    function lobbyMessage() {
+      const m = $("lobbyMsg");
+      if (!started || phase === "play" || phase === "show") { m.hidden = true; return; }
+      m.hidden = false;
+      m.textContent = phase === "done" ? "Tap a phone to play again!" : "Tap the big button on a phone to start!";
+    }
+
+    // ----- icing: the TV decides everything (ink, the points cap, the rate) -----
+    function iceOk(x) { return phase === "play" && !between && x.stage === "ice" && x.b[biscuit]; }
+    function ice(x, k, c, pts) {
+      if (!iceOk(x)) return;
+      const now = performance.now();
+      x.bucket = Math.min(15, x.bucket + (now - x.lastIn) / 1000 * 15); x.lastIn = now;   // at most 15 messages a second
+      if (x.bucket < 1) return;
+      x.bucket -= 1;
+      const b = x.b[biscuit];
+      let prev = b.lastK === k ? b.last : null;
+      const a = prev ? [prev.x, prev.y] : [];          // carry on from where this stroke's last batch ended
+      let added = 0;
+      for (let j = 0; j < pts.length; j += 2) {
+        if (b.pts >= MAX_PTS) { x.bag = 0; break; }     // the points cap counts as an empty bag
+        const px = pts[j] / 1000, py = pts[j + 1] / 1000;
+        const cost = prev ? Math.hypot(px - prev.x, py - prev.y) : DOT;
+        if (x.bag * INK < cost) break;
+        x.bag -= cost / INK; b.pts++; added++;
+        a.push(px, py); prev = { x: px, y: py };
+      }
+      b.lastK = k; b.last = prev;
+      if (added) b.ops.push({ t: "line", c, a });
+      if (now > x.sqAt) { x.sqAt = now + 180; squelch(x.i); }
+      if (x.bag * INK < DOT * .5) { x.bag = 0; finish(x); }
+      drawHead(x); shareSoon();
+    }
+    function sprinkle(x, pts, cs) {
+      if (!iceOk(x)) return;
+      const now = performance.now();
+      if (now - x.sprAt < 250) return;
+      x.sprAt = now;
+      const b = x.b[biscuit];
+      for (let j = 0; j < pts.length && b.spr < MAX_SPR; j += 2) {
+        b.ops.push({ t: "spr", c: cs[j / 2], x: pts[j] / 1000, y: pts[j + 1] / 1000, r: sprAngle(pts[j], pts[j + 1]) }); b.spr++;
+      }
+      KIT.sparkle(.08, 4);
+    }
+    // random sprinkles inside a biscuit (the Robin's, and keyboard play)
+    function randomSprinkles(sh, n) {
+      const pts = [], cs = [];
+      for (let t = 0; t < n * 20 && pts.length < n * 2; t++) {
+        const ix = Math.floor(80 + Math.random() * 840), iy = Math.floor(60 + Math.random() * 880);
+        if (inside(sh, ix / 1000, iy / 1000)) { pts.push(ix, iy); cs.push(Math.floor(Math.random() * COLOURS.length)); }
+      }
+      return { pts, cs };
+    }
+    function finish(x) {
+      if (x.stage === "done") return;
+      x.stage = "done";
+      KIT.ding(784 * (PITCH[x.i] || 1), .14);
+      drawHead(x); share(); checkEnd();
+    }
+    function done(x) {
+      if (!iceOk(x)) return;
+      if (x.bag > DONE_INK && performance.now() - startedAt < DONE_AFTER / FAST) return;   // a stray tap before you've started
+      finish(x);
+    }
+
+    // ----- biscuits: start, end (onto the plate), and the next one -----
+    function joinBiscuit(x) {
+      const b = makeBiscuit(x, biscuit);
+      x.b[biscuit] = b; x.stage = "ice"; x.bag = 1; x.bucket = 15;
+      x.col.slot.textContent = ""; x.col.slot.appendChild(b.el);
+      b.px = 0;
+    }
+    function startBiscuit() {
+      between = false; timeUp = false;
+      startedAt = performance.now(); endsAt = startedAt + TIME / FAST;
+      for (const x of present()) { if (!x.col) makeCol(x); joinBiscuit(x); drawHead(x); }
+      requestAnimationFrame(measure);
+      KIT.jingle(.14, 3);
+      if (biscuit === 0) {                                   // both gags happen on the gingerbread person
+        later(() => gag("pants"), 9000);
+        later(() => gag("hat"), 20000);
+      }
+      share();
+    }
+    function checkEnd() {
+      if (phase !== "play" || between) return;
+      const list = present();
+      if (!timeUp && !list.every((x) => x.stage === "done")) return;
+      if (biscuit === 0 && plan && !(plan.pantsDone && plan.hatDone)) {   // everyone finished early: the gags still happen first
+        if (!plan.busy) gag(plan.pantsStarted ? "hat" : "pants");
+        return;
+      }
+      if (plan && plan.busy) return;
+      between = true;
+      list.forEach((x) => { x.stage = "done"; drawHead(x); });
+      KIT.ding(1047, .16);
+      share();
+      later(() => {
+        list.forEach((x) => toPlate(x, biscuit));
+        if (biscuit < SHAPES.length - 1) speak(`Lovely! Next, ${SHAPE_NAME[SHAPES[biscuit + 1]]}!`, true);
+      }, 900);
+      later(() => {
+        if (biscuit < SHAPES.length - 1) { biscuit++; startBiscuit(); }
+        else showTime();
+      }, 3000);
+    }
+    // slide a finished biscuit down onto its plate (transform only: measure, move, then animate back to nothing)
+    function toPlate(x, k) {
+      const b = x.b[k]; if (!b || !x.col) return;
+      const from = b.el.getBoundingClientRect();
+      x.col.pslots[k].appendChild(b.el);
+      const to = b.el.getBoundingClientRect();
+      if (!to.width) return;
+      b.el.classList.remove("fly");
+      b.el.style.transform = `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`;
+      void b.el.offsetWidth;
+      b.el.classList.add("fly"); b.el.style.transform = "";
+      setTimeout(() => b.el.classList.remove("fly"), 1000);
+    }
+
+    // ----- the gags -----
+    // "Where are my pants?!": a gust blows the gingerbread person's icing pants away, and they come back… upside down
+    // "I want my hat back!": the Robin pinches a sugar hat, flies a loop, and gives it back a bit wonky
+    function gag(kind) {
+      if (phase !== "play" || biscuit !== 0 || !plan) return;
+      if (kind === "pants" && plan.pantsStarted) return;
+      if (kind === "hat" && plan.hatStarted) return;
+      if (plan.busy || robin.task) { later(() => gag(kind), 1200); return; }
+      const x = P[kind === "pants" ? plan.pantsP : plan.hatP];
+      const b = x && x.b[0];
+      if (!b || !present().includes(x)) {                         // that player left: skip it
+        if (kind === "pants") { plan.pantsStarted = plan.pantsDone = true; } else { plan.hatStarted = plan.hatDone = true; }
+        share(); checkEnd(); return;
+      }
+      plan.busy = true;
+      if (kind === "pants") {
+        plan.pantsStarted = true;
+        KIT.wind(.14); b.pants.classList.add("blow");
+        speak(SEASON.gags.pants, true);
+        later(() => {
+          b.pants.classList.remove("blow"); b.pants.classList.add("back");
+          KIT.boing(440, .2); speak("There they are! Upside down!", true);
+        }, 2600);
+        later(() => { plan.pantsDone = true; plan.busy = false; share(); checkEnd(); }, 4000);
+      } else {
+        plan.hatStarted = true; robin.task = "hat";
+        const hr = () => b.hat.getBoundingClientRect();
+        let r = hr(); robinTo(r.left + r.width / 2 - robinSize() / 2, r.top - robinSize() * .6, 1.1);
+        later(() => {
+          b.hat.classList.add("off");
+          const fresh = hatSvg(x.pl.color); robinFace.replaceChild(fresh, robinHat); robinHat = fresh;
+          robinEl.classList.add("carry"); KIT.whoosh(.14);
+          speak(SEASON.gags.hat, true);
+          robinTo(window.innerWidth * .2, window.innerHeight * .12, 1);
+        }, 1200);
+        later(() => robinTo(window.innerWidth * .65, window.innerHeight * .06, 1), 2300);
+        later(() => { r = hr(); robinTo(r.left + r.width / 2 - robinSize() / 2, r.top - robinSize() * .6, 1); }, 3400);
+        later(() => {
+          robinEl.classList.remove("carry");
+          b.hat.classList.remove("off"); b.hat.classList.add("wonky", "plonk");
+          KIT.ding(1175, .18); KIT.sparkle(.12, 5);
+          speak("Here you go!", true);
+          plan.hatDone = true; share();
+        }, 4500);
+        later(() => { robin.task = null; robin.at = -2; plan.busy = false; checkEnd(); }, 5300);
+      }
+    }
+
+    // ----- the Robin: keeps a lone player company, pecking sprinkles onto their biscuit -----
+    const robinEl = $("robin"), robinFace = $("robinFace"); let robinHat = hatSvg("var(--paper)");
+    robinFace.textContent = ROBIN.face; robinFace.appendChild(robinHat); robinEl.hidden = false;
+    const robin = { at: -1, task: null, next: 0 };
+    const robinSize = () => window.innerHeight * .09;
+    let robinFlyT = 0;
+    function robinTo(px, py, secs = 1) {
+      robinEl.style.transitionDuration = (secs / FAST).toFixed(2) + "s";
+      robinEl.style.setProperty("--x", Math.round(px) + "px"); robinEl.style.setProperty("--y", Math.round(py) + "px");
+      robinEl.classList.add("fly"); robinEl.classList.remove("help");
+      clearTimeout(robinFlyT); robinFlyT = setTimeout(() => robinEl.classList.remove("fly"), secs * 1000 / FAST);
+    }
+    const robinHomeX = () => window.innerWidth * .6 - robinSize() / 2;
+    function robinHome() { robinTo(robinHomeX(), window.innerHeight * .01, 1.2); }
+    function robinStep(now) {
+      if (robin.task) return;
+      const list = present(), x = list[0];
+      if (phase !== "play" || between || list.length !== 1 || x.stage !== "ice" || !x.col) {
+        if (robin.at !== -1) { robin.at = -1; robinHome(); shareSoon(); }
+        return;
+      }
+      if (robin.at !== x.i) {                                       // perch on the top corner of their biscuit
+        robin.at = x.i; robin.next = now + 3500 / FAST;
+        const r = x.col.slot.getBoundingClientRect();
+        robinTo(r.right - robinSize() * .5, r.top - robinSize() * .2, 1.1); shareSoon();
+        return;
+      }
+      if (now < robin.next) return;
+      robin.next = now + 5000 / FAST;
+      robinEl.classList.remove("help"); void robinEl.offsetWidth; robinEl.classList.add("help");
+      const s = randomSprinkles(shape(), 3), b = x.b[biscuit];
+      for (let j = 0; j < s.pts.length && b.spr < MAX_SPR; j += 2) { b.ops.push({ t: "spr", c: s.cs[j / 2], x: s.pts[j] / 1000, y: s.pts[j + 1] / 1000, r: sprAngle(s.pts[j], s.pts[j + 1]) }); b.spr++; }
+      KIT.sparkle(.07, 3);
+    }
+
+    // ----- the show: a bow, Rudolph's nibble, rosettes -----
+    const thiefEl = $("thief");
+    (() => {
+      const body = el("div", "th-body", RUDOLPH.face); body.appendChild(el("i", "nose"));
+      thiefEl.append(body, el("div", "tag", RUDOLPH.name));
+    })();
+    function thiefTo(px, py, secs) {
+      thiefEl.style.transitionDuration = (secs / FAST).toFixed(2) + "s";
+      thiefEl.style.setProperty("--x", Math.round(px) + "px"); thiefEl.style.setProperty("--y", Math.round(py) + "px");
+    }
+    function showTime() {
+      if (phase !== "play") return;
+      phase = "show"; between = false; showLights(0);
+      const list = present();
+      for (const x of list) {                                       // joined late? a plain biscuit for each one missed
+        for (let k = 0; k < SHAPES.length; k++) {
+          if (x.b[k]) continue;
+          const b = makeBiscuit(x, k); x.b[k] = b; x.col.pslots[k].appendChild(b.el);
+          b.px = b.cv.width = b.cv.height = Math.round(120 * dpr); paintAll(b.ctx, b.shape, b.px, b.ops);
+        }
+      }
+      $("stage").classList.add("show"); $("screen").classList.add("showing"); sizeStage();
+      $("banner").hidden = false;
+      list.forEach((x, j) => x.b.forEach((b, k) => { b.el.style.setProperty("--d", (j * .2 + k * .12).toFixed(2) + "s"); b.el.classList.add("bow"); }));
+      KIT.jingle(.16, 4);
+      speak("Biscuits, take a bow!");
+      share(); lobbyMessage();
+      // Rudolph trots along the row and nibbles every star (everyone's, so it's fair)
+      const step = 1500;
+      later(() => {
+        thiefEl.hidden = false; thiefEl.classList.add("trot");
+        thiefTo(-window.innerWidth * .2, window.innerHeight * .3, 0);
+        speak("Oh no! Here comes Rudolph!", true);
+      }, 2600);
+      list.forEach((x, j) => {
+        later(() => {
+          const r = x.b[1].el.getBoundingClientRect(), th = thiefEl.getBoundingClientRect();
+          thiefEl.classList.add("trot");
+          thiefTo(r.right - th.width * .35, r.top - th.height * .55, 1);
+        }, 2900 + j * step);
+        later(() => {
+          thiefEl.classList.remove("trot"); thiefEl.classList.remove("munch"); void thiefEl.offsetWidth; thiefEl.classList.add("munch");
+          const b = x.b[1]; b.ops.push({ t: "bite", x: BITE.x, y: BITE.y }); KIT.chomp(.25);
+        }, 2900 + j * step + 1000);
+      });
+      const after = 2900 + list.length * step + 300;
+      later(() => {
+        thiefEl.classList.remove("munch");
+        speak("Oops! Sorry! Have a golden star.", true);
+        list.forEach((x) => x.b[1].ops.push({ t: "gold", x: .5, y: .56 }));
+        KIT.sparkle(.14, 6);
+        plan.nibbled = true; share();
+      }, after);
+      later(() => { thiefEl.classList.add("trot"); thiefTo(window.innerWidth * 1.1, window.innerHeight * .3, 1.4); }, after + 1200);
+      later(() => {
+        thiefEl.hidden = true; thiefEl.classList.remove("trot");
+        list.forEach((x, j) => { x.col.el.style.setProperty("--d", (j * .25).toFixed(2) + "s"); x.col.el.classList.add("won"); });
+        KIT.bellFanfare();
+        list.forEach((x, j) => speak(`${x.pl.name}'s biscuits are ${PRAISE[(j + round) % PRAISE.length]}!`, true));
+      }, after + 2700);
+      later(() => { phase = "done"; doneAt = performance.now(); lobbyMessage(); share(); }, after + 4200);
+    }
+
+    function begin() {
+      if (!started || phase === "play" || phase === "show") return;
+      if (phase === "done" && performance.now() - doneAt < 3000 / FAST) return;   // taps still landing: let the rosettes show first
+      clearTimers();
+      round++; biscuit = 0; phase = "play";
+      $("stage").classList.remove("show"); $("screen").classList.remove("showing"); $("banner").hidden = true; thiefEl.hidden = true;
+      P.forEach((x) => {
+        x.b = []; x.stage = "ice"; x.bag = 1;
+        if (x.col) { x.col.slot.textContent = ""; x.col.pslots.forEach((s) => { s.textContent = ""; }); x.col.el.classList.remove("won", "done"); }
+      });
+      const ids = present().map((x) => x.i), pick = (a) => a[Math.floor(Math.random() * a.length)];
+      const pantsP = pick(ids);
+      plan = { pantsP, hatP: pick(ids.length > 1 ? ids.filter((i) => i !== pantsP) : ids),
+               pantsStarted: false, pantsDone: false, hatStarted: false, hatDone: false, busy: false, nibbled: false };
+      sizeStage();
+      startBiscuit();
+      lobbyMessage();
+      speak(ids.length === 1 ? "Ice your gingerbread person! The Robin will keep you company." : "Ice your gingerbread people!");
+    }
+
+    // Phones' messages: check every field against fixed lists before using it.
+    function handleAct(p, a) {
+      const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (a.a === "ice") {
+        const pts = a.pts;
+        if (!int(a.k, 0, 9999) || !okColour(a.c) || !Array.isArray(pts) || pts.length < 2 || pts.length > 80 || pts.length % 2) return;
+        if (!pts.every((v) => int(v, 0, 1000))) return;
+        ice(x, a.k, a.c, pts);
+      } else if (a.a === "sprinkle") {
+        const pts = a.pts, cs = a.cs;
+        if (!Array.isArray(pts) || !Array.isArray(cs) || pts.length < 2 || pts.length > 16 || pts.length % 2 || cs.length !== pts.length / 2) return;
+        if (!pts.every((v) => int(v, 0, 1000)) || !cs.every(okColour)) return;
+        sprinkle(x, pts, cs);
+      } else if (a.a === "done") done(x);
+      else if (a.a === "start") begin();
+    }
+
+    // ----- frames: draw new icing, the timer, the Robin, and watch the speed -----
+    let fpsFrames = 0, fpsSince = performance.now();
+    function watchSpeed(now) {
+      fpsFrames++;
+      if (now - fpsSince < 1500) return;
+      const fps = fpsFrames * 1000 / (now - fpsSince);
+      fpsFrames = 0; fpsSince = now;
+      if (fps < 40 && quality > 0 && !document.hidden) { quality--; resize(); document.body.classList.add("kit-calm"); }
+    }
+    function frame(now) {
+      watchSpeed(now);
+      if (phase === "play" && !between) {
+        const left = Math.max(0, endsAt - now);
+        showLights(Math.ceil(left / (TIME / FAST) * LIGHTS));
+        if (!left && !timeUp) { timeUp = true; present().forEach((x) => { if (x.stage === "ice") { x.stage = "done"; drawHead(x); } }); share(); checkEnd(); }
+      } else if (phase === "lobby" || phase === "done") showLights(LIGHTS);
+      robinStep(now);
+      for (const x of P) for (const b of x.b) {                  // only biscuits with something new are drawn
+        if (b && b.px && b.drawn < b.ops.length) { paintOps(b.ctx, b.shape, b.px, b.ops, b.drawn); b.drawn = b.ops.length; }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // local play (no phones): 1–4 pipe a squiggle (and a few sprinkles) for that player
+    window.addEventListener("keydown", (e) => {
+      if (!started) return;
+      if (["1", "2", "3", "4"].includes(e.key)) {
+        const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); share(); }
+        if (!iceOk(x)) return;
+        const pts = []; let px = 200 + Math.random() * 600, py = 200 + Math.random() * 600;
+        for (let k = 0; k < 12; k++) { pts.push(Math.round(px), Math.round(py)); px = Math.min(950, Math.max(50, px + (Math.random() - .5) * 160)); py = Math.min(950, Math.max(50, py + (Math.random() - .5) * 160)); }
+        x.keyK = (x.keyK + 1) % 10000;
+        ice(x, x.keyK, Math.floor(Math.random() * COLOURS.length), pts);
+        if (Math.random() < .3) { const s = randomSprinkles(shape(), 4); if (s.pts.length) sprinkle(x, s.pts, s.cs); }
+      } else if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
+    });
+    // The TV start must never wait on fullscreen or wake lock: some TV browsers leave them hanging.
+    $("startBtn").onclick = () => {
+      audio(); $("start").hidden = true; started = true; boing(0);
+      lobbyMessage(); share();
+      try { if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); } catch (e) {}
+      try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+    };
+    link = connectScreen({
+      onAct: (p, a) => handleAct(p, a),
+      onPlayers: (set) => {
+        const key = [...set].sort().join(",");
+        if (key === playersKey) return;
+        playersKey = key;
+        P.forEach((x) => { x.here = set.has(x.i); });
+        layout(); lobbyMessage(); share();
+      },
+    });
+    resize(); layout(); showLights(LIGHTS); share();
+    robinTo(robinHomeX(), window.innerHeight * .01, 0);
+    requestAnimationFrame(frame);
+  }
+
+  // =====================================================================
+  // CONTROLLER
+  // =====================================================================
+  function startPad(code) {
+    if (!code) { Net.askCode((c) => startPad(c)); return; }
+    $("pad").hidden = false; document.body.classList.add("on-pad");
+    const KEY = `${SEASON.id}-${GAME}-player`;
+    let me = -1, last = null;
+    try { const s = localStorage.getItem(KEY); if (s !== null && okPlayer(Number(s))) me = Number(s); } catch (e) {}
+    const link = connectPad(code, { onState });
+    const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
+
+    PLAYERS.forEach((pl, i) => {
+      const b = document.createElement("button");
+      b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
+      b.textContent = pl.face;
+      const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
+      b.onclick = () => { audio(); boing(i, .25); choose(i); };
+      $("whogrid").appendChild(b);
+    });
+    function choose(i) {
+      me = i;
+      try { localStorage.setItem(KEY, String(i)); } catch (e) {}
+      link.setMe(i);
+      const pl = PLAYERS[i], btn = $("bigbtn");
+      btn.textContent = pl.face; btn.style.setProperty("--c", pl.color);
+      $("pad").style.setProperty("--c", pl.color);
+      $("who").hidden = true; $("swap").hidden = false;
+      render();
+    }
+    function showWho() { $("who").hidden = false; $("play").hidden = true; $("drawui").hidden = true; $("swap").hidden = true; }
+    $("swap").onclick = () => { audio(); showWho(); };
+
+    // the colour blobs
+    let colour = 1;
+    COLOURS.forEach((c, k) => {
+      const b = el("button", "blob"); b.id = "col-" + k; b.style.setProperty("--bc", c); b.setAttribute("aria-label", "Colour " + (k + 1));
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); audio(); colour = k; markColour(); KIT.pop(.12); });
+      $("palette").appendChild(b);
+    });
+    function markColour() { [...$("palette").children].forEach((b, k) => b.classList.toggle("on", k === colour)); }
+    markColour();
+
+    // what the phone shows right now, from the TV's latest state
+    function mode() {
+      if (!last) return { kind: "wait", title: "Looking for the TV…", label: "" };
+      if (last.phase === "play") {
+        const mine = last.players && last.players[me];
+        if (!mine || typeof mine !== "object") return { kind: "wait", title: "Joining in…", label: "" };
+        if (mine.stage === "ice" && !last.between) return { kind: "draw" };
+        return { kind: "wait", title: "Look at the TV! 👀", label: "" };
+      }
+      if (last.phase === "show") return { kind: "wait", title: "Take a bow! 🏅", label: "" };
+      if (last.phase === "done") return { kind: "start", title: "Beautiful biscuits! 🏅", label: "Tap to play again!" };
+      return { kind: "start", title: "Ready?", label: "Tap to start!" };
+    }
+    function render() {
+      if (me < 0) return;
+      const m = mode(), btn = $("bigbtn"), drawing = m.kind === "draw";
+      if ($("drawui").hidden === drawing) { $("drawui").hidden = !drawing; if (drawing) requestAnimationFrame(sizeBoard); }
+      $("play").hidden = drawing;
+      if (drawing) { drawTools(); return; }
+      endStroke();
+      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      btn.classList.toggle("wait", m.kind === "wait");
+      btn.classList.toggle("go", m.kind === "start");
+    }
+
+    // ----- my biscuit: drawn here at once, and sent to the TV in small batches -----
+    const cv = $("pcv"), g = cv.getContext("2d");
+    let shapeNow = "person", bisKey = "", ops = [], bag = 1, px = 0, startAt = 0;
+    let k = Math.floor(Math.random() * 1000), stroke = null, buf = [], sendT = 0, sprAt = 0;
+    function sizeBoard() {
+      const w = cv.getBoundingClientRect().width; if (!w) return;
+      const n = Math.round(w * Math.min(window.devicePixelRatio || 1, 2));
+      if (n !== px) { px = cv.width = cv.height = n; paintAll(g, shapeNow, px, ops); }
+    }
+    window.addEventListener("resize", () => requestAnimationFrame(sizeBoard));
+    function drawTools() {
+      $("pbagFill").style.transform = `scaleX(${Math.max(0, bag).toFixed(3)})`;
+      $("doneBtn").classList.toggle("hide", !(bag <= DONE_INK || performance.now() - startAt > DONE_AFTER / FAST));
+    }
+    function onState(st) {
+      if (!st || typeof st !== "object") return;
+      last = st;
+      const key = `${st.round}:${st.biscuit}`;
+      if (key !== bisKey && st.phase === "play") {                // a new biscuit: wipe the board
+        bisKey = key; ops = []; bag = 1; stroke = null; buf = []; startAt = performance.now();
+        shapeNow = SHAPES.includes(st.shape) ? st.shape : "person";
+        if (px) paintAll(g, shapeNow, px, ops);
+      }
+      const mine = st.players && st.players[me];
+      if (mine && typeof mine.bag === "number" && mine.bag < bag) bag = Math.max(0, mine.bag);
+      render();
+    }
+    setInterval(() => { if (me >= 0 && !$("drawui").hidden) drawTools(); }, 1000);
+
+    function flush() {
+      if (!stroke || buf.length < 2) { buf = stroke ? buf : []; return; }
+      for (let j = 0; j < buf.length; j += 80) act({ a: "ice", k: stroke.k, c: stroke.c, pts: buf.slice(j, j + 80) });
+      buf = [];
+    }
+    function point(e) {
+      if (!stroke) return;
+      const r = cv.getBoundingClientRect();
+      const ix = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 1000);
+      const iy = Math.round(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * 1000);
+      const x = ix / 1000, y = iy / 1000, p = stroke.last;
+      if (p && Math.hypot(x - p.x, y - p.y) < STEP) return;
+      const cost = p ? Math.hypot(x - p.x, y - p.y) : DOT;
+      if (bag * INK < cost) { endStroke(); return; }
+      bag -= cost / INK;
+      const o = { t: "line", c: stroke.c, a: p ? [p.x, p.y, x, y] : [x, y] };
+      ops.push(o); if (px) paintOps(g, shapeNow, px, ops, ops.length - 1);
+      stroke.last = { x, y }; buf.push(ix, iy);
+      if (buf.length >= 80) flush();
+    }
+    function endStroke() { if (!stroke) return; flush(); stroke = null; clearInterval(sendT); sendT = 0; drawTools(); }
+    cv.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      if (mode().kind !== "draw" || bag <= 0) return;
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      endStroke();
+      k = (k + 1) % 10000;
+      stroke = { id: e.pointerId, k, c: colour, last: null };
+      point(e);
+      clearInterval(sendT); sendT = setInterval(flush, 100);
+    });
+    cv.addEventListener("pointermove", (e) => {
+      if (!stroke || e.pointerId !== stroke.id) return;
+      const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
+      for (const ev of (list.length ? list : [e])) point(ev);
+    });
+    const lift = (e) => { if (stroke && e.pointerId === stroke.id) endStroke(); };
+    cv.addEventListener("pointerup", lift); cv.addEventListener("pointercancel", lift);
+
+    function press(btn) { btn.classList.add("press"); setTimeout(() => btn.classList.remove("press"), 140); try { navigator.vibrate && navigator.vibrate(20); } catch (err) {} }
+    $("sprBtn").addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      if (mode().kind !== "draw") return;
+      const now = performance.now(); if (now - sprAt < 400) return;
+      sprAt = now; press($("sprBtn"));
+      const pts = [], cs = [];
+      for (let t = 0; t < 120 && pts.length < 12; t++) {
+        const ix = Math.floor(60 + Math.random() * 880), iy = Math.floor(40 + Math.random() * 920);
+        if (inside(shapeNow, ix / 1000, iy / 1000)) { pts.push(ix, iy); cs.push(Math.floor(Math.random() * COLOURS.length)); }
+      }
+      if (!pts.length) return;
+      for (let j = 0; j < pts.length; j += 2) ops.push({ t: "spr", c: cs[j / 2], x: pts[j] / 1000, y: pts[j + 1] / 1000, r: sprAngle(pts[j], pts[j + 1]) });
+      if (px) paintOps(g, shapeNow, px, ops, ops.length - pts.length / 2);
+      KIT.sparkle(.06, 3);
+      act({ a: "sprinkle", pts, cs });
+    });
+    $("doneBtn").addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      if (mode().kind !== "draw" || $("doneBtn").classList.contains("hide")) return;
+      press($("doneBtn")); endStroke(); KIT.ding(988, .12);
+      act({ a: "done" });
+    });
+
+    const btn = $("bigbtn");
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); audio();
+      const m = mode();
+      if (m.kind === "wait") { if (last) boing(me, .1); return; }
+      if (m.kind !== "start") return;
+      act({ a: "start" });
+      try { navigator.vibrate && navigator.vibrate(25); } catch (err) {}
+      btn.classList.add("press");
+      const r = document.createElement("span"); r.className = "ripple"; btn.appendChild(r);
+      setTimeout(() => r.remove(), 520);
+    });
+    const up = () => btn.classList.remove("press");
+    btn.addEventListener("pointerup", up); btn.addEventListener("pointercancel", up); btn.addEventListener("pointerleave", up);
+
+    if (me >= 0) choose(me); else showWho();
+  }
+
+  // ---------- connection START ----------
+  // Same in every game: the TV broadcasts {t:"state", …}; phones send {t:"hello", p} and {t:"act", p, a:…}.
+  function connectScreen({ onAct, onPlayers }) {
+    let net = null, last = null;
+    const who = new Map();
+    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); };
+    $("hint").textContent = "Getting ready for phones…";
+    net = Net.host(GAME, {
+      onReady: (code) => { Net.joinCard(code); $("hint").hidden = true; },
+      onJoin: (c) => { who.set(c, -1); update(); if (last) net.send(c, last); },
+      onLeave: (c) => { who.delete(c); update(); },
+      onMessage: (m, c) => {
+        const p = Number(m.p); if (!okPlayer(p)) return;
+        if (who.get(c) !== p) { who.set(c, p); update(); }
+        if (m.t === "act") onAct(p, m);
+      },
+      onProblem: () => { $("hint").hidden = false; $("hint").textContent = "Phones can't connect right now. Check the internet connection and reload."; },
+    });
+    return { share(state) { last = { t: "state", ...state }; if (net) net.broadcast(last); } };
+  }
+  function connectPad(code, { onState }) {
+    let me = -1, link = null;
+    link = Net.join(GAME, code, {
+      onStatus: (s) => {
+        const ok = s === "open";
+        $("dot").classList.toggle("ok", ok);
+        $("statusText").textContent = ok ? "Connected" : s === "notfound" ? `Looking for game ${code}…` : "Connecting to the TV…";
+        if (ok && me >= 0) link.send({ t: "hello", p: me });
+      },
+      onMessage: (m) => { if (m.t === "state") onState(m); },
+    });
+    Net.padMenuButton(link);
+    return {
+      act(a) { link.send({ t: "act", ...a }); },
+      setMe(p) { me = p; link.send({ t: "hello", p }); },
+    };
+  }
+  // ---------- connection END ----------
+})();
+</script>
+</body>
+</html>
