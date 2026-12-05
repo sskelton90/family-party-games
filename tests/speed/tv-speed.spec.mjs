@@ -60,3 +60,6 @@ const iceAll = async ({ phones }) => {
 speedTest({ season: "christmas", game: "icing", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); }, drive: iceAll });
 // Unwrap It!: four players ripping paper at once (flying strips, surprises, the Robin), and new rounds when it ends
 speedTest({ season: "christmas", game: "unwrap", phones: 4, drive: tapAll("#bigbtn") });
+// Sleigh Ride: four sleighs steering up and down at once, presents dropping down chimneys, and new rounds when it ends
+speedTest({ season: "christmas", game: "sleigh", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
+  drive: async ({ phones }) => { for (const p of phones) { if (!(await tryTap(p.locator(Math.random() < .5 ? "#upBtn" : "#downBtn")))) await tryTap(p.locator("#bigbtn")); } } });
