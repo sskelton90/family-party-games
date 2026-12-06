@@ -54,6 +54,8 @@ christmas-game/            index.html (games list) + theme.js + theme.css; games
 shared/
   net.js                   connection layer (PeerJS); season-aware via window.SEASON
   kit.js                   window.KIT sound kit
+  cast.js                  window.CAST: draws the players (toy pictures or emoji)
+  art/toys/                the toys' pictures: <toy>-{stand,wave,cheer,surprised}.webp and head crops
   kit.css                  storybook look: sky, stars, hills, fog, snow, moon, sticker buttons, join card
   menu.css                 games-list page layout
   oops.js                  "Oops, part of the game didn't load" catcher (load first in <head>)
@@ -82,11 +84,13 @@ The page order matters:
   <script src="../shared/vendor/peerjs.min.js?v=…"></script>
   <script src="../shared/vendor/qrcode.js?v=…"></script>
   <script src="theme.js?v=…"></script>        <!-- window.SEASON: before net.js -->
+  <script src="../shared/cast.js?v=…"></script>  <!-- window.CAST: after theme.js -->
   <script src="../shared/net.js?v=…"></script>
   <script>/* the game */</script>
 ```
 
 Every `?v=` is a content hash. **Run `npm run stamp` after changing any shared or theme file**; CI fails if a hash is stale.
+`npm run stamp` also stamps picture paths written as `"../shared/….webp?v=…"` inside scripts (as in `shared/cast.js`).
 
 ## Shared pieces
 
@@ -104,6 +108,14 @@ Every `?v=` is a content hash. **Run `npm run stamp` after changing any shared o
 - **Helpers:** `joinCard(code)` (QR card; goes compact once phones join), `setCount(n)`, `tvMenuButton()` (needs a `.topbar`), `padMenuButton(link)` (needs a `.pad-top`), `askCode(cb)`, `codeFromUrl()`, `tvFromUrl()`, `isTv()`.
 - **Built in:** connection help messages, a retry when a link stalls (15 s), STUN/TURN servers.
 - **Games use the "connection START/END" block** (copy it from the template): the TV broadcasts `{t:"state", …}`, and phones send `{t:"hello", p}` and `{t:"act", p, a: "…", …}`.
+
+### `CAST` (shared/cast.js)
+Every player picture goes through `CAST`, never `textContent = pl.face`, so a toy looks the same in every game.
+- `CAST.face(pl, cls, pose)` makes a `<span>`; `CAST.set(el, pl, pose)` fills an existing element (calling it again only changes the pose, so there's no flicker).
+- `CAST.pose(el, pose)`: `"head"` (smiling), `"cheer"` (finished, prizes) or `"surprised"` (hat stolen, pants gone). Emoji players ignore it.
+- A toy picture is 1em tall in a 1.15em box, so size it with `font-size` like an emoji. The wider poses (arms up) spill sideways, so a pose change never moves the layout.
+- Hats are drawn by the games on top of the picture, so the player art has no clothes and works in every season.
+- Text-only places (speech, toasts) use `pl.name`; `pl.face` (an emoji) is only the stand-in for players without a toy.
 
 ### `KIT` (shared/kit.js)
 Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ctx()` from a tap to unlock sound.
@@ -125,9 +137,11 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **Changing the Christmas art:** edit and re-run `python3 tools/art/christmas.py` (it rewrites the SVG data in place).
 
 ### Seasons (`<season>/theme.js` → `window.SEASON`)
-- **Fields:** `id`, `name`, `prefix` (unique per season), `games` (ids allowed for `goto`), `players` (`name, face, color, glow`), `places`, `gags`, `voice`.
-- **Christmas cast:** ⛄ Snowman, 🐧 Penguin, 🧝 Elf, 🦌 Reindeer. **This is provisional**: the user has other character ideas, so ask before polishing character art.
-  - The thieves are a 🐦 Robin and Rudolph. Rudolph shares the 🦌 emoji with the Reindeer player, so draw Rudolph differently (a red nose and a name tag) or check with the user.
+- **Fields:** `id`, `name`, `prefix` (unique per season), `games` (ids allowed for `goto`), `players` (`name, toy, face, color, glow`), `places`, `gags`, `voice`.
+- **Christmas cast: the children's own toys.** Doggy (light blue) and Fluffhorn (pink) belong to the 5-year-old; Wendy (yellow) and Phil (green) to the 2-year-old.
+  - Their pictures were made from photos in an image tool (one 2×2 character sheet per toy: stand, wave, cheer, surprised; no clothes or hats), then cut out with `tools/art/cutout.py sheet.jpg shared/art/toys/<toy> stand wave cheer surprised --head=stand,cheer,surprised`. **Never commit the photos.**
+  - The thieves are a 🐦 Robin and Rudolph (drawn with a red nose and a name tag).
+
 - **Christmas places:** Tinsel Terrace, Candy Cane Close, Snowball Street, Jingle Junction, Gingerbread Grove, Frosty Fields, Mistletoe Meadow, Pudding Parade.
 - **Adding a season:** copy `christmas-game/` (theme.js with a new prefix, theme.css, index.html) and add it to `SEASONS` in the root `index.html`. Also add its error emoji in `shared/oops.js`, and its fonts and backdrop in `tools/new-game.mjs`.
 

@@ -193,6 +193,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=0"></script>
 <script src="../shared/vendor/qrcode.js?v=0"></script>
 <script src="theme.js?v=0"></script>
+<script src="../shared/cast.js?v=0"></script>
 <script src="../shared/net.js?v=0"></script>
 <script>
 (() => {
@@ -223,7 +224,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     } catch (e) {}
   }
 
-  PLAYERS.forEach((p) => { const s = document.createElement("span"); s.textContent = p.face; $("cast").appendChild(s); });
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));   // players' pictures come from CAST (toys or emoji)
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -251,7 +252,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const stage = $("stage"); stage.textContent = "";
       for (const x of list) {
         const d = document.createElement("div"); d.className = "space"; d.style.setProperty("--c", x.pl.color);
-        const face = document.createElement("div"); face.className = "face"; face.textContent = x.pl.face;
+        const face = CAST.set(document.createElement("div"), x.pl); face.classList.add("face");
         const name = document.createElement("div"); name.className = "name"; name.textContent = x.pl.name;
         const jar = document.createElement("div"); jar.className = "jar";
         for (let k = 0; k < GOAL; k++) { const s = document.createElement("span"); s.textContent = TREAT; jar.appendChild(s); }
@@ -293,7 +294,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (phase !== "play" || x.stars >= GOAL) return;
       x.stars++;
       draw(x); restart(x.el && x.el.querySelector(".face"), "bounce"); boing(x.i);
-      if (x.stars === GOAL) { KIT.sparkle(.2, 6); speak(`${x.pl.name} did it!`); }
+      if (x.stars === GOAL) { KIT.sparkle(.2, 6); speak(`${x.pl.name} did it!`); CAST.pose(x.el && x.el.querySelector(".face"), "cheer"); }
       share();
       if (present().every((y) => y.stars >= GOAL)) setTimeout(prizeTime, 900);
     }
@@ -303,7 +304,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a prize
         const d = document.createElement("div"); d.className = "prize"; d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const who = document.createElement("div"); who.className = "who"; who.textContent = x.pl.face;
+        const who = CAST.set(document.createElement("div"), x.pl, "cheer"); who.classList.add("who");
         const gift = document.createElement("div"); gift.className = "gift"; gift.textContent = PRIZES[x.i % PRIZES.length];
         const what = document.createElement("div"); what.className = "what"; what.textContent = x.pl.name;
         d.append(who, gift, what); row.appendChild(d);
@@ -359,7 +360,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.textContent = pl.face;
+      b.appendChild(CAST.face(pl, ""));
       const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
       b.onclick = () => { audio(); boing(i, .25); choose(i); };
       $("whogrid").appendChild(b);
@@ -369,7 +370,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i], btn = $("bigbtn");
-      btn.textContent = pl.face; btn.style.setProperty("--c", pl.color);
+      btn.textContent = ""; btn.appendChild(CAST.face(pl, "")); btn.style.setProperty("--c", pl.color);
+
       $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
       render();
     }

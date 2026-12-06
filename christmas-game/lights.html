@@ -87,6 +87,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   padding: calc(var(--u) * .6) calc(var(--u) * 2.4); border-radius: calc(var(--u) * 3); background: var(--c); color: var(--ink);
   font-weight: 800; font-size: calc(var(--u) * 4); line-height: 1.1; white-space: nowrap; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
 .sign .face { font-size: calc(var(--u) * 7); line-height: 1; display: inline-block; }
+.sign .face.toyface { margin-inline: .32em; }   /* room for a toy's arms-up poses, which spill sideways */
+
 .glow { left: 50%; bottom: calc(var(--u) * 44); width: calc(var(--u) * 80); height: calc(var(--u) * 22); margin-left: calc(var(--u) * -40);
   background: radial-gradient(closest-side, var(--gold), transparent); opacity: 0; transition: opacity .2s; }
 .space.held .sign { transform: translateX(-50%) scale(1.14); }
@@ -261,7 +263,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .ripple { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -334,7 +336,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=5bccd0b2"></script>
+<script src="theme.js?v=2ae1e7f8"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -404,7 +407,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   }
   const names = (list) => list.length < 2 ? (list[0] ? list[0].pl.name : "") : `${list.slice(0, -1).map((x) => x.pl.name).join(", ")} and ${list[list.length - 1].pl.name}`;
 
-  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -455,7 +458,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const sm = el("div", "snowman"), parts = [el("div", "sm0"), el("div", "sm1"), el("div", "sm2")], hat = santa();
       sm.append(...parts, hat);
       const shout = el("div", "shout", SEASON.gags.hat);
-      const sign = el("div", "sign"), face = el("span", "face", x.pl.face), name = el("span", "name", x.street);
+      const sign = el("div", "sign"), face = CAST.face(x.pl), name = el("span", "name", x.street);
       const medal = el("span", "medal", "⭐"), perch = el("span", "perch"); perch.appendChild(el("i", "", ROBIN.face));
       sign.append(medal, face, name, perch);
       st.append(el("div", "glow"), line, sm, shout, sign);
@@ -495,6 +498,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       u.parts.forEach((s, k) => { s.hidden = x.n.snow <= k; });
       u.hat.toggleAttribute("hidden", x.n.snow < SNOW);
       u.hat.classList.toggle("off", !x.hat);
+      CAST.pose(u.face, !x.hat ? "surprised" : phase === "lit" || phase === "done" ? "cheer" : "head");
       u.line.hidden = !(plan && plan.pantsP === x);
       u.pants.classList.toggle("gone", !!plan && plan.pants === "gone");
       const lit = phase === "lit" || phase === "done";
@@ -851,7 +855,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.textContent = pl.face;
+      b.appendChild(CAST.face(pl, ""));
       const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
       b.onclick = () => { audio(); boing(i, .25); choose(i); };
       $("whogrid").appendChild(b);
@@ -911,7 +915,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
           b.querySelector(".bar i").style.transform = `scaleX(${f})`;
         });
       } else {
-        $("bigface").textContent = m.face;
+        CAST.set($("bigface"), m.face === PLAYERS[me].face ? PLAYERS[me] : { face: m.face });
+
         btn.classList.toggle("wait", m.kind === "wait");
         btn.classList.toggle("go", m.kind === "start");
         btn.classList.toggle("hold", m.kind === "hold");

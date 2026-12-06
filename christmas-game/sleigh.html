@@ -235,7 +235,7 @@ body.kit-calm .item i { animation: none; }
   .sleigh .face.bounce, .prize, .ripple, .lane .got span.on { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -312,7 +312,8 @@ body.kit-calm .item i { animation: none; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=5bccd0b2"></script>
+<script src="theme.js?v=2ae1e7f8"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -363,7 +364,7 @@ body.kit-calm .item i { animation: none; }
     } catch (e) {}
   }
 
-  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -419,7 +420,7 @@ body.kit-calm .item i { animation: none; }
       const got = el("div", "got");
       for (let k = 0; k < GOAL; k++) got.appendChild(el("span", "", "🎁"));
       const sleigh = el("div", "sleigh");
-      const face = el("span", "face", x.pl.face), hat = santa(), hp = el("span", "hp", "🩲");
+      const face = CAST.face(x.pl), hat = santa(), hp = el("span", "hp", "🩲");
       sleigh.append(el("span", "ride", "🛷"), el("span", "cargo", "🎁"), face, hat, hp);
       const head = el("div", "head"); head.append(tag, got);
       lane.append(head, sleigh);
@@ -454,6 +455,7 @@ body.kit-calm .item i { animation: none; }
       const e = x.el; if (!e) return;
       [...e.got.children].forEach((s, k) => s.classList.toggle("on", k < x.given));
       e.lane.classList.toggle("done", x.done);
+      CAST.pose(e.face, x.done ? "cheer" : "head");
       e.cargo.classList.toggle("on", x.carry > 0);
       e.hat.classList.toggle("on", x.hatCaught && plan && plan.hat === "away");
     }
@@ -713,7 +715,7 @@ body.kit-calm .item i { animation: none; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a prize from Santa
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        d.append(el("div", "who", x.pl.face), el("div", "gift", PRIZES[x.i % PRIZES.length]), el("div", "what", x.pl.name));
+        d.append(CAST.set(el("div", "who"), x.pl, "cheer"), el("div", "gift", PRIZES[x.i % PRIZES.length]), el("div", "what", x.pl.name));
         row.appendChild(d);
       });
       $("prizes").hidden = false;
@@ -822,7 +824,7 @@ body.kit-calm .item i { animation: none; }
     const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
 
     PLAYERS.forEach((pl, i) => {
-      const b = el("button", "pick", pl.face); b.id = "who-" + i; b.style.setProperty("--c", pl.color);
+      const b = el("button", "pick"); b.appendChild(CAST.face(pl, "")); b.id = "who-" + i; b.style.setProperty("--c", pl.color);
       b.appendChild(el("span", "", pl.name));
       b.onclick = () => { audio(); boing(i, .25); choose(i); };
       $("whogrid").appendChild(b);
@@ -832,7 +834,8 @@ body.kit-calm .item i { animation: none; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i];
-      $("bigbtn").textContent = pl.face;
+      $("bigbtn").textContent = ""; $("bigbtn").appendChild(CAST.face(pl, ""));
+
       for (const b of [$("bigbtn"), $("upBtn"), $("downBtn")]) b.style.setProperty("--c", pl.color);
       $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
       render();
