@@ -63,3 +63,12 @@ speedTest({ season: "christmas", game: "unwrap", phones: 4, drive: tapAll("#bigb
 // Sleigh Ride: four sleighs steering up and down at once, presents dropping down chimneys, and new rounds when it ends
 speedTest({ season: "christmas", game: "sleigh", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
   drive: async ({ phones }) => { for (const p of phones) { if (!(await tryTap(p.locator(Math.random() < .5 ? "#upBtn" : "#downBtn")))) await tryTap(p.locator("#bigbtn")); } } });
+// Light Up the Street: four streets decorated, everyone holds, then the busiest bit: the switch-on, Santa's flight and every bulb twinkling
+speedTest({ season: "christmas", game: "lights", phones: 4, seconds: 7, before: async ({ phones }) => {
+  const phase = async () => (await lastState(phones[0]))?.phase;
+  await tryTap(phones[0].locator("#bigbtn"));
+  for (let k = 0; k < 400 && (await phase()) !== "hold"; k++)
+    for (const p of phones) for (const d of ["lights", "wreath", "snow"]) await tryTap(p.locator(`#dec-${d}:not(.full)`));
+  for (const p of phones) await p.locator("#bigbtn").dispatchEvent("pointerdown", { isPrimary: true, button: 0, pointerType: "touch" }).catch(() => {});
+  for (let k = 0; k < 100 && (await phase()) !== "lit"; k++) await phones[0].waitForTimeout(100);
+} });

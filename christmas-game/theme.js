@@ -8,7 +8,7 @@ window.SEASON = {
   prefix: "familyxmas",
   // every page phones may be sent to, besides "menu" (index.html). Add a game here when it's ready,
   // in the same pull request that adds its card to index.html.
-  games: ["cracker", "band", "snowman", "globe", "icing", "unwrap", "sleigh"],
+  games: ["cracker", "band", "snowman", "globe", "icing", "unwrap", "sleigh", "lights"],
   // up to four players, each with a character and a colour. The cast is the children's own toys
   // (pictures in shared/art/toys/, drawn by shared/cast.js); face is the emoji stand-in for text-only places.
   players: [
