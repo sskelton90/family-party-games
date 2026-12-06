@@ -1,6 +1,6 @@
 // Unwrap It!: each player rips the paper off three presents of their own (five sheets each, a strip per tap).
-// One present has pants, one has a lone sock whose partner turns up later, and the Robin swipes a Santa hat
-// and gives it back. Finished players play with their toys, then everyone shows off their presents.
+// One present has pants, one has a lone sock whose partner turns up later, and one hides Doggy (a family toy),
+// who jumps out to sit on the hills; the Robin swipes Doggy's Santa hat and gives it back. Finished players play with their toys, then everyone shows off their presents.
 import { gameTest, expect, lastState, until, tap, tryTap } from "../../support/party.mjs";
 
 const tapAll = async (phones) => { for (const p of phones) await tryTap(p.locator("#bigbtn")); };
@@ -27,17 +27,24 @@ gameTest({
     await expect(tv.locator("#stage .space").first().locator(".gift.open")).toHaveCount(1);
     await expect(phones[0].locator("#bigface")).not.toHaveText("");    // the surprise shows on the phone
 
-    let sawRobin = false;
+    let sawRobin = false, sawHatless = false;
     await until("everyone opens all their presents", async () => (await lastState(phones[0]))?.phase === "done",
-      async () => { if ((await lastState(phones[0]))?.robin === "away") sawRobin = true; await tapAll(phones); },
-      { timeout: 90_000 });
+      async () => {
+        const st = await lastState(phones[0]);
+        if (st?.robin === "away") { sawRobin = true; if (st.doggyHat === false) sawHatless = true; }
+        await tapAll(phones);
+      }, { timeout: 90_000 });
     expect(sawRobin, "the Robin took a hat").toBe(true);
+    expect(sawHatless, "it was Doggy's hat").toBe(true);
     const s = await lastState(phones[0]);
     expect(s.players[0].haul).toHaveLength(3); expect(s.players[1].haul).toHaveLength(3);   // equal presents
     const all = [...s.players[0].haul, ...s.players[1].haul];
     expect(all).toContain("🩲");                                          // somebody got pants
     expect(all).toContain("🧦🧦");                                        // the lone sock found its partner
-    expect(s.players[0].hat && s.players[1].hat).toBe(true);             // the stolen hat came back
+    expect(s.doggyHat).toBe(true);                                       // the stolen hat came back
+    expect(s.doggy).toBe("here");                                        // Doggy came out of a present…
+    await expect(tv.locator("#doggy")).toBeVisible();                    // …and joins the party
+    await expect(tv.locator("#doggy img.on")).toHaveAttribute("data-pose", "jump");
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(2);          // everyone gets a prize
     await expect(tv.locator("#prizeRow .prize").first().locator(".gifts span")).toHaveCount(3);
   },

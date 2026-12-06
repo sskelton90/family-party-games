@@ -180,6 +180,23 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .robin .santa { position: absolute; left: 30%; top: -30%; width: .62em; height: .5em; opacity: 0; transform: rotate(14deg); }
 .robin .santa.on { opacity: 1; }
 @keyframes flap { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-1.5vh) rotate(6deg) scaleY(.9); } }
+/* Doggy, a family toy and a surprise visitor (not a player): hides in one present each round, jumps out
+   to watch from the top of the screen (the gap above everyone's spaces), and is the one whose hat the Robin
+   swipes. At the prizes Doggy dances on the hills. The poses are stacked and swapped with opacity. */
+.doggy { position: fixed; z-index: 4; left: 0; top: 0; height: 22vh; width: 16vh; pointer-events: none;
+  transform: translate(var(--x, -30vw), var(--y, 60vh)) scale(var(--s, 1)); transform-origin: 50% 100%;
+  transition: transform 1.1s cubic-bezier(.3, 1.3, .5, 1), opacity .3s; }
+.doggy.jump { transition: none; }
+.doggy .dg-body { position: absolute; inset: 0; }
+.doggy.here .dg-body { animation: dgbob 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.doggy img { position: absolute; bottom: 0; left: 50%; height: 100%; width: auto; transform: translateX(-50%); opacity: 0; }
+.doggy img.on { opacity: 1; }
+.doggy .dg-hat { position: absolute; left: 48%; top: 2%; width: 30%; height: 12%; }
+.doggy .shout { left: 92%; bottom: 52%; max-width: 40vh; transform: translateY(1vh) scale(.6); transform-origin: 0 100%; }
+.doggy .shout.on { transform: none; }
+.doggy.party { z-index: 6; }
+.doggy.party .dg-body { animation: party .6s ease-in-out infinite; }
+@keyframes dgbob { 0%, 100% { transform: none; } 50% { transform: translateY(-1.2vh) rotate(-2deg); } }
 /* the second sock flies over to its partner */
 .flyer { position: fixed; z-index: 4; left: 0; top: 0; font-size: 8vh; line-height: 1; pointer-events: none;
   transform: translate(var(--x), var(--y)); transition: transform 1s cubic-bezier(.4, -.3, .5, 1.3); }
@@ -256,7 +273,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .haul { font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cast span, .space.done .head .face, .robin .rb, .bigbtn.go { animation: none !important; }
+  .cast span, .space.done .head .face, .robin .rb, .bigbtn.go, .doggy .dg-body { animation: none !important; }
   .shelf span.got, .haul span.new, .prize, .ripple, .gift.jig, .gift.fresh, .room span { animation-duration: .01s; }
 }
 </style>
@@ -307,6 +324,15 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   </div>
   <div class="stage" id="stage"></div>
 </section>
+<div class="doggy" id="doggy" hidden aria-hidden="true">
+  <div class="dg-body">
+    <img data-pose="jump" src="art/doggy/doggy-jump-hat.webp?v=c46cdf27" alt="" decoding="async">
+    <img data-pose="wave" src="art/doggy/doggy-wave-hat.webp?v=bb8b6391" alt="" decoding="async">
+    <img data-pose="surprised" src="art/doggy/doggy-surprised.webp?v=2cc0fa4d" alt="" decoding="async">
+  </div>
+  <div class="dg-hat"></div>
+  <div class="shout" id="doggyShout"></div>
+</div>
 <div class="lobby-msg" id="lobbyMsg" hidden></div>
 <div class="prizes" id="prizes" hidden>
   <h2>Look at all your presents!</h2>
@@ -466,6 +492,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
                                          pop: "", hat: true, play: 0, ui: null, timers: [] }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "", plan = null, prizeTimer = 0, turn = 0;
     const robinTimers = [];
+    let doggyHat = true;                                   // Doggy's Santa hat (the Robin's target)
 
     const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
     function later(x, fn, ms) { const t = setTimeout(fn, ms / FAST); (x ? x.timers : robinTimers).push(t); return t; }
@@ -530,7 +557,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function share() {
       const players = {};
       present().forEach((x) => { players[x.i] = { stage: x.stage, n: x.n, torn: x.torn, pop: x.pop, haul: x.haul.slice(), hat: x.hat }; });
-      link.share({ phase, presents: PRESENTS, layers: LAYERS, strips: STRIPS, players, robin: plan ? plan.robin : "" });
+      link.share({ phase, presents: PRESENTS, layers: LAYERS, strips: STRIPS, players, robin: plan ? plan.robin : "",
+                   doggy: plan ? plan.doggy : "", doggyHat: doggyHat });
     }
     function lobbyMessage() {
       const m = $("lobbyMsg");
@@ -549,7 +577,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function begin() {
       if (!started || phase === "play") return;
       clearTimeout(prizeTimer);
-      robinTimers.forEach(clearTimeout); robinTimers.length = 0; robin.hidden = true;
+      robinTimers.forEach(clearTimeout); robinTimers.length = 0; robin.hidden = true; doggyAway();
       P.forEach((x) => { x.timers.forEach(clearTimeout); x.timers = []; x.stage = "idle"; x.contents = null; x.haul = []; x.n = 0; x.torn = 0; x.pop = ""; x.hat = true; });
       $("prizes").hidden = true;
       // fair rotation: the pants, the sock and the Robin's visit move round the players each round
@@ -557,12 +585,14 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const sockAt = () => Math.floor(Math.random() * (PRESENTS - 1));     // never last: its partner turns up later
       let pantsP = list[turn % n], sockP = list[(turn + 1) % n];
       if (n === 1) { if (turn % 2) pantsP = null; else sockP = null; }      // one player: pants one round, the sock the next
-      plan = { victim: list[(turn + 2) % n], hatDone: false, robin: "", sockOwner: null, sockAt: -1, sockFound: false };
+      // Doggy hides in one present: a different player's each round, never the one with the pants or the sock
+      plan = { robin: "", sockOwner: null, sockAt: -1, sockFound: false, doggy: "", doggyP: list[(turn + 2) % n], doggyAt: -1 };
       turn++;
-      list.forEach((x) => deal(x, [
-        ...(x === pantsP ? [[PANTS, at()]] : []),
-        ...(x === sockP ? [[SOCK, sockAt()]] : []),
-      ]));
+      list.forEach((x) => {
+        const extras = [...(x === pantsP ? [[PANTS, at()]] : []), ...(x === sockP ? [[SOCK, sockAt()]] : [])];
+        deal(x, extras);
+        if (x === plan.doggyP) plan.doggyAt = [0, 1, 2].find((k) => !extras.some(([, a]) => a === k));
+      });
       phase = "play";
       list.forEach((x) => { draw(x); restart(x.ui && x.ui.gift, "fresh"); });
       lobbyMessage(); share();
@@ -613,6 +643,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         void u.pop.offsetWidth; u.pop.classList.add("out");
       }
       boing(x.i, .26); KIT.sparkle(.14, 5);
+      if (plan && x === plan.doggyP && x.n === plan.doggyAt && !plan.doggy) doggyOut(x);
       if (item === PANTS) {
         speak(`${x.pl.name} got pants!`, true); speak(SEASON.gags.pants, true);
         later(x, () => KIT.wind(.12), 900);
@@ -635,7 +666,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       draw(x);
       if (x.stage === "wrap" && x.ui) { x.ui.pop.classList.remove("out"); restart(x.ui.gift, "fresh"); }
       KIT.ding(880, .12);
-      if (plan && x === plan.victim && !plan.hatDone && x.n === 1) { plan.hatDone = true; later(null, () => robinIn(x), 1200); }
       share(); checkAllDone();
     }
     // the lone sock's partner jumps out of the next present anyone opens, and flies home
@@ -662,49 +692,78 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function checkAllDone() {
       clearTimeout(prizeTimer);
-      if (phase === "play" && present().every((x) => x.stage === "done") && !(plan && plan.robin))
+      if (phase === "play" && present().every((x) => x.stage === "done") && !(plan && (plan.robin || plan.doggy === "out")))
         prizeTimer = setTimeout(prizeTime, 3500 / FAST);
     }
 
-    // ----- "I want my hat back!": the Robin swipes a Santa hat, teases, then gives it back -----
+    // ----- Doggy: a family toy who hides in a present, jumps out and sits on the hills -----
+    const doggy = $("doggy"), doggyImgs = [...doggy.querySelectorAll("img")], doggyHatSpot = doggy.querySelector(".dg-hat");
+    $("doggyShout").textContent = SEASON.gags.hat;
+    doggyImgs.forEach((i) => { if (i.decode) i.decode().catch(() => {}); });   // decode now, not mid-jump
+    function doggyPose(name) { doggyImgs.forEach((i) => i.classList.toggle("on", i.dataset.pose === name)); }
+    function doggyTo(x, y, s, ms) {
+      doggy.style.transitionDuration = `${ms / FAST}ms`;
+      doggy.style.setProperty("--x", `${x}px`); doggy.style.setProperty("--y", `${y}px`); doggy.style.setProperty("--s", s);
+    }
+    const doggySpot = () => [innerWidth / 2 - doggy.offsetWidth / 2, innerHeight * .01];          // watching, top centre
+    const doggyHills = () => [innerWidth * .02, innerHeight * .99 - doggy.offsetHeight];        // dancing at the prizes
+    function woof(v = .16, delay = 0) {
+      KIT.tone("square", 520, 240, .09, v * .5, delay); KIT.tone("triangle", 330, 170, .13, v, delay);
+      KIT.noise({ f0: 900, f1: 500, q: 2, dur: .08, vol: v * .5, delay });
+    }
+    function doggyOut(x) {
+      const g = x.ui && x.ui.gift.getBoundingClientRect();
+      plan.doggy = "out"; doggyHat = true;
+      doggy.hidden = false; doggy.classList.remove("here", "party"); doggy.classList.add("jump"); doggyPose("jump");
+      const h = doggy.offsetHeight, w = doggy.offsetWidth;
+      if (g) doggyTo(g.left + g.width / 2 - w / 2, g.top + g.height * .3 - h, .3, 0); else doggyTo(-w, innerHeight - h, 1, 0);
+      void doggy.offsetWidth; doggy.classList.remove("jump");
+      const [sx, sy] = doggySpot(); doggyTo(sx, sy, 1, 1100);
+      woof(); woof(.14, .2); KIT.whoosh(.1);
+      speak(`Woof! Doggy was hiding in ${x.pl.name}'s present!`, true);
+      later(null, () => { doggy.classList.add("here"); doggyPose("wave"); }, 1200);   // plan.doggy stays "out" until the hat's back
+      later(null, robinIn, 1200 + 2400);
+      share();
+    }
+    function doggyAway() { doggy.hidden = true; doggy.classList.remove("here", "party"); doggy.querySelector(".shout").classList.remove("on"); doggyHat = true; }
+
+    // ----- "I want my hat back!": the Robin swipes Doggy's Santa hat, teases, then gives it back -----
     const robin = el("div", "robin"), rbHat = santa();
     robin.append(el("span", "rb", ROBIN.face), rbHat); robin.hidden = true;
     document.body.appendChild(robin);
     function robinTo(x, y, ms) { robin.style.transitionDuration = `${ms / FAST}ms`; robin.style.setProperty("--x", `${x}px`); robin.style.setProperty("--y", `${y}px`); }
-    function headSpot(x) {
-      const h = x.ui && x.ui.hat.getBoundingClientRect(); if (!h) return null;
-      const r = robin.getBoundingClientRect();
+    function hatSpot() {
+      const h = doggyHatSpot.getBoundingClientRect(), r = robin.getBoundingClientRect();
       return [h.left + h.width / 2 - r.width / 2, h.top - r.height * .55];
     }
-    function robinIn(x) {
-      if (phase !== "play" || !x.ui) return;
+    function robinIn() {
+      if (phase !== "play" || doggy.hidden) { plan.doggy = "here"; checkAllDone(); return; }
+      const shout = doggy.querySelector(".shout");
       plan.robin = "in";
       rbHat.classList.remove("on");
       robin.hidden = false; robin.classList.add("jump");
       robinTo(-innerWidth * .15, innerHeight * .1, 0);
       void robin.offsetWidth; robin.classList.remove("jump");
-      const spot = headSpot(x); if (spot) robinTo(spot[0], spot[1], 1100);
+      const spot = hatSpot(); robinTo(spot[0], spot[1], 1100);
       KIT.whoosh(.12);
       share();
       later(null, () => {                                   // grab!
-        x.hat = false; draw(x); rbHat.classList.add("on");
-        if (x.ui) x.ui.shout.classList.add("on");
+        doggyHat = false; doggyPose("surprised"); rbHat.classList.add("on"); shout.classList.add("on");
         plan.robin = "away";
-        KIT.whoosh(.16);
-        speak(`Oh no! The ${ROBIN.name} took ${x.pl.name}'s hat!`, true); speak(SEASON.gags.hat, true);
-        robinTo(innerWidth / 2 - robin.offsetWidth / 2, innerHeight * .1, 900);
+        KIT.whoosh(.16); woof(.12, .15);
+        speak(`Oh no! The ${ROBIN.name} took Doggy's hat!`, true); speak(SEASON.gags.hat, true);
+        robinTo(innerWidth * .3 - robin.offsetWidth / 2, innerHeight * .12, 900);
         share();
       }, 1150);
       later(null, () => {                                   // back it comes
-        const s = headSpot(x); if (s) robinTo(s[0], s[1], 1000);
+        const s = hatSpot(); robinTo(s[0], s[1], 1000);
       }, 1150 + 900 + HOVER_MS);
       later(null, () => {                                   // plonk: the hat goes back on
-        x.hat = true; draw(x); rbHat.classList.remove("on");
-        if (x.ui) x.ui.shout.classList.remove("on");
-        KIT.ding(1047, .2); KIT.sparkle(.14, 5);
-        speak("Here you go! Sorry!", true);
+        doggyHat = true; doggyPose("wave"); rbHat.classList.remove("on"); shout.classList.remove("on");
+        KIT.ding(1047, .2); KIT.sparkle(.14, 5); woof(.14, .25);
+        speak("Here you go, Doggy! Sorry!", true);
         robinTo(innerWidth + 60, innerHeight * .05, 1000);
-        plan.robin = "";
+        plan.robin = ""; plan.doggy = "here";
         share(); checkAllDone();
       }, 1150 + 900 + HOVER_MS + 1050);
       later(null, () => { robin.hidden = true; }, 1150 + 900 + HOVER_MS + 2100);
@@ -736,6 +795,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       $("prizes").hidden = false;
       KIT.bellFanfare();
       speak("Everyone opened all their presents! Hooray!");
+      if (!doggy.hidden) { doggy.classList.add("party"); const [hx, hy] = doggyHills(); doggyTo(hx, hy, 1.2, 900); doggyPose("jump"); woof(.14, .9); woof(.12, 1.1); speak("Woof woof! Well done, everyone!", true); }
       lobbyMessage(); share();
     }
 
