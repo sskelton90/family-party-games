@@ -210,7 +210,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .spark { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -280,7 +280,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=1214b735"></script>
+<script src="theme.js?v=792343bd"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -538,7 +539,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function makeSlot(x) {
       const d = document.createElement("div");
       d.className = "pk-slot"; d.style.setProperty("--c", x.pl.color);
-      d.innerHTML = `<svg class="pk" viewBox="0 0 400 600" role="img" aria-label="${x.pl.name}'s snowman"><g class="sway" style="animation-delay:${-x.i * 0.9}s"><g class="pkg">${snowmanSVG(x.face)}</g></g></svg><div class="badge"><span>${x.pl.face}</span>${x.pl.name}</div>`;
+      d.innerHTML = `<svg class="pk" viewBox="0 0 400 600" role="img" aria-label="${x.pl.name}'s snowman"><g class="sway" style="animation-delay:${-x.i * 0.9}s"><g class="pkg">${snowmanSVG(x.face)}</g></g></svg><div class="badge"></div>`;
+      d.querySelector(".badge").append(CAST.face(x.pl, ""), x.pl.name);
       x.slot = d; x.svg = d.querySelector("svg"); x.pkg = d.querySelector(".pkg");
       if (lit.has(x.i)) x.svg.classList.add("lit");
       x.svg.addEventListener("pointerdown", () => { if (started) randomOne(x); });
@@ -573,8 +575,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); }
     function render(x, dropped) { if (x.pkg) x.pkg.innerHTML = snowmanSVG(x.face, dropped); }
-    function toast(text) {
-      const t = $("toast"); t.textContent = text; t.hidden = false; t.style.opacity = 1;
+    function toast(text, pl) {
+      const t = $("toast"); t.textContent = ""; if (pl) t.append(CAST.face(pl, ""), " "); t.append(text); t.hidden = false; t.style.opacity = 1;
       clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, 1400);
     }
     // snowman coordinates -> screen pixels
@@ -636,13 +638,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       render(x, slot === "colour" ? null : slot);
       restart(x.pkg, "squish");
       boing(slot);
-      toast(`${x.pl.face} ${SLOT[slot].options[value].name}!`);
+      toast(`${SLOT[slot].options[value].name}!`, x.pl);
       share();
     }
     function lightUp(x) {
       if (!x.svg) return;
       x.svg.classList.add("lit"); lit.add(x.i); document.body.classList.add("lit");
-      restart(x.pkg, "dance"); tada(); sparkles(x); toast(`${x.pl.face} Ta-da!`);
+      restart(x.pkg, "dance"); tada(); sparkles(x); toast("Ta-da!", x.pl);
       clearTimeout(x.litTimer);
       x.litTimer = setTimeout(() => {
         lit.delete(x.i); if (x.svg) x.svg.classList.remove("lit"); if (x.pkg) x.pkg.classList.remove("dance");
@@ -655,7 +657,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       setTimeout(() => {
         x.face = blankFace();
         if (x.pkg) { x.pkg.classList.remove("rollout"); render(x); restart(x.pkg, "rollin"); }
-        boing("colour"); toast(`${x.pl.face} New snowman!`);
+        boing("colour"); toast("New snowman!", x.pl);
         share();
       }, 700);
     }
@@ -872,7 +874,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.innerHTML = `${pl.face}<span>${pl.name}</span>`;
+      const n = document.createElement("span"); n.textContent = pl.name;
+      b.append(CAST.face(pl, ""), n);
+
       b.onclick = () => { audio(); boing("colour", .25); choose(i); };
       $("whogrid").appendChild(b);
     });
@@ -881,7 +885,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i];
-      $("meBtn").innerHTML = `<span>${pl.face}</span>${pl.name}`; $("meBtn").style.setProperty("--c", pl.color); $("meBtn").hidden = false;
+      $("meBtn").textContent = ""; $("meBtn").append(CAST.face(pl, ""), pl.name); $("meBtn").style.setProperty("--c", pl.color); $("meBtn").hidden = false;
+
       $("who").hidden = true; $("deco").hidden = false; $("newBtn").hidden = false;
       face = last && Array.isArray(last.faces) ? cleanFace(last.faces[i]) : blankFace();
       modeKey = "~"; render(); applyState();

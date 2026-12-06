@@ -260,7 +260,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .shelf span.got, .haul span.new, .prize, .ripple, .gift.jig, .gift.fresh, .room span { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -338,7 +338,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=1214b735"></script>
+<script src="theme.js?v=792343bd"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -446,7 +447,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     } catch (e) {}
   }
 
-  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -473,7 +474,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // ----- each player's own space. Built with DOM calls: names are data, never HTML. -----
     function makeSpace(x) {
       const d = el("div", "space"); d.style.setProperty("--c", x.pl.color);
-      const head = el("div", "head"), face = el("span", "face", x.pl.face), hat = santa(), shout = el("div", "shout", SEASON.gags.hat);
+      const head = el("div", "head"), face = CAST.face(x.pl), hat = santa(), shout = el("div", "shout", SEASON.gags.hat);
       head.append(face, hat);
       const gift = el("div", "gift"), box = el("div", "box"), lid = el("div", "lid"), w = makePaper();
       const bow = el("div", "bow", "🎀"), pop = el("div", "pop"), room = el("div", "room");
@@ -505,6 +506,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       u.gift.classList.toggle("open", x.stage === "open");
       u.el.classList.toggle("done", x.stage === "done");
       u.hat.classList.toggle("off", !x.hat);
+      CAST.pose(u.face, !x.hat ? "surprised" : x.stage === "done" ? "cheer" : "head");
       [...u.shelf.children].forEach((s, k) => {
         const t = x.haul[k], got = t != null;
         if (s.dataset.t !== (got ? t : GIFT)) { s.dataset.t = got ? t : GIFT; picture(s, s.dataset.t); if (got) restart(s, "got"); }
@@ -727,7 +729,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone shows off their presents
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const head = el("div", "head"); head.append(el("span", "face", x.pl.face), santa());
+        const head = el("div", "head"); head.append(CAST.face(x.pl, "face", "cheer"), santa());
         const gifts = el("div", "gifts");
         for (let j = 0; j < PRESENTS; j++) gifts.appendChild(pictureEl("", x.haul[j] || nextToy()));
         d.append(head, gifts, el("div", "what", x.pl.name));
@@ -799,8 +801,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.textContent = pl.face;
+      b.appendChild(CAST.face(pl, ""));
       const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
+
       b.onclick = () => { audio(); boing(i, .25); choose(i); };
       $("whogrid").appendChild(b);
     });

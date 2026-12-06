@@ -9,12 +9,13 @@ window.SEASON = {
   // every page phones may be sent to, besides "menu" (index.html). Add a game here when it's ready,
   // in the same pull request that adds its card to index.html.
   games: ["cracker", "band", "snowman", "globe", "icing", "unwrap", "sleigh"],
-  // up to four players, each with a character and a colour (provisional: more character ideas to come)
+  // up to four players, each with a character and a colour. The cast is the children's own toys
+  // (pictures in shared/art/toys/, drawn by shared/cast.js); face is the emoji stand-in for text-only places.
   players: [
-    { name: "Snowman",  face: "⛄", color: "#bfe9ff", glow: "#7fd0ff" },
-    { name: "Penguin",  face: "🐧", color: "#ffd23f", glow: "#ffc400" },
-    { name: "Elf",      face: "🧝", color: "#57d07a", glow: "#3fc463" },
-    { name: "Reindeer", face: "🦌", color: "#ff6b5e", glow: "#ff4f3f" },
+    { name: "Doggy",     toy: "doggy",     face: "🐶", color: "#bfe9ff", glow: "#7fd0ff" },
+    { name: "Wendy",     toy: "wendy",     face: "⛑️", color: "#ffd23f", glow: "#ffc400" },
+    { name: "Phil",      toy: "phil",      face: "🧑‍🌾", color: "#57d07a", glow: "#3fc463" },
+    { name: "Fluffhorn", toy: "fluffhorn", face: "🦄", color: "#ff8fc8", glow: "#ff5fae" },
   ],
   // alliterative place names for streets, rooms and scenes
   places: ["Tinsel Terrace", "Candy Cane Close", "Snowball Street", "Jingle Junction",

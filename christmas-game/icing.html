@@ -216,7 +216,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .ripple, .col.won .rosette, .stage.show .plate, .stage.show .pslot .bis.bow, .ipants.blow, .ipants.back, .bis .hat.wonky.plonk, .banner { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -289,7 +289,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=1214b735"></script>
+<script src="theme.js?v=792343bd"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -460,7 +461,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     } catch (e) {}
   }
 
-  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -499,7 +500,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const col = el("div", "col"); col.dataset.p = x.i;
       col.style.setProperty("--c", x.pl.color);
       const head = el("div", "head"), tube = el("div", "tube"), fill = el("i");
-      tube.appendChild(fill); head.append(el("span", "face", x.pl.face), tube);
+      tube.appendChild(fill); head.append(CAST.face(x.pl), tube);
       const slot = el("div", "slot"), plate = el("div", "plate"), pslots = [];
       for (let k = 0; k < SHAPES.length; k++) { const s = el("div", "pslot"); pslots.push(s); plate.appendChild(s); }
       const rosette = svg("rosette", "0 0 100 130", [
@@ -536,6 +537,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (!x.col) return;
       x.col.fill.style.transform = `scaleX(${Math.max(0, x.bag).toFixed(3)})`;
       x.col.el.classList.toggle("done", phase === "play" && x.stage === "done");
+      CAST.pose(x.col.el.querySelector(".head .face"), x.stage === "done" ? "cheer" : "head");
     }
     // every column is the same size: as big as the narrowest column and the height allow
     function sizeStage() {
@@ -947,7 +949,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.textContent = pl.face;
+      b.appendChild(CAST.face(pl, ""));
       const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
       b.onclick = () => { audio(); boing(i, .25); choose(i); };
       $("whogrid").appendChild(b);
@@ -957,7 +959,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i], btn = $("bigbtn");
-      btn.textContent = pl.face; btn.style.setProperty("--c", pl.color);
+      btn.textContent = ""; btn.appendChild(CAST.face(pl, "")); btn.style.setProperty("--c", pl.color);
+
       $("pad").style.setProperty("--c", pl.color);
       $("who").hidden = true; $("swap").hidden = false;
       render();

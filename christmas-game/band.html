@@ -161,7 +161,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .space .face.b1, .space .face.b2, .spark.s1, .spark.s2, .pants, .drum, .prize, .ripple { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -225,7 +225,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=1214b735"></script>
+<script src="theme.js?v=792343bd"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -274,7 +275,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     } catch (e) {}
   }
 
-  PLAYERS.forEach((p) => { const s = document.createElement("span"); s.textContent = p.face; $("cast").appendChild(s); });
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -306,7 +307,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       for (const x of list) {
         const d = document.createElement("div"); d.className = "space"; d.style.setProperty("--c", x.pl.color);
         const head = document.createElement("div"); head.className = "head";
-        const face = document.createElement("div"); face.className = "face"; face.textContent = x.pl.face;
+        const face = CAST.set(document.createElement("div"), x.pl); face.classList.add("face");
         const hat = document.createElement("div"); hat.className = "hat"; face.appendChild(hat);
         const inst = document.createElement("div"); inst.className = "inst"; inst.textContent = INST[x.i];
         head.append(face, inst);
@@ -328,7 +329,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       }
       // a phone joining or dropping mid-song rebuilds the lanes: keep the robin's stolen hat stolen
       if (victim && !(victim.el && victim.el.isConnected)) victim = pickVictim();
-      if (victim && (robinStage === 2 || robinStage === 3)) victim.hat.classList.add("gone");
+      if (victim && (robinStage === 2 || robinStage === 3)) { victim.hat.classList.add("gone"); CAST.pose(victim.face, "surprised"); }
+
     }
     // a lane's moving track: still in the lobby, scrolling from the count-in to the end while a song plays
     function newTrack() {
@@ -419,18 +421,18 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (!victim) return;
       if (robinStage === 0 && t >= 10) { robinStage = 1; toVictim(); }
       else if (robinStage === 1 && t >= 11.4) {
-        robinStage = 2; victim.hat.classList.add("gone"); robinEl.classList.add("holding");
+        robinStage = 2; victim.hat.classList.add("gone"); robinEl.classList.add("holding"); CAST.pose(victim.face, "surprised");
         speak(SEASON.gags.hat); flyTo(innerWidth * 1.1, -innerHeight * 0.2);
       } else if (robinStage === 2 && t >= LAST - 1.4) { robinStage = 3; toVictim(); }
       else if (robinStage === 3 && t >= LAST - 0.2) {
-        robinStage = 4; victim.hat.classList.remove("gone"); robinEl.classList.remove("holding");
+        robinStage = 4; victim.hat.classList.remove("gone"); robinEl.classList.remove("holding"); CAST.pose(victim.face, "head");
         flyTo(innerWidth * 1.1, -innerHeight * 0.2);
       }
     }
     function resetRobin() {
       robinStage = 0; robinEl.classList.remove("holding"); robinEl.style.transitionDuration = "0s";
       robinEl.style.transform = "translate(-20vw, -20vh)";
-      P.forEach((x) => x.hat && x.hat.classList.remove("gone"));
+      P.forEach((x) => { if (x.hat) x.hat.classList.remove("gone"); CAST.pose(x.face, "head"); });
       victim = pickVictim();
     }
     function pickVictim() { const list = present(); return list.find((x) => x.i === 3) || list[list.length - 1]; }   // the "Ho ho ho!" player
@@ -439,7 +441,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (phase !== "play") return;
       phase = "done"; clearInterval(schedTimer);
       P.forEach((x) => x.hat && x.hat.classList.remove("gone")); robinEl.classList.remove("holding");
-      present().forEach((x) => x.el && x.el.classList.add("bow"));        // everyone takes a bow together
+      present().forEach((x) => { if (x.el) x.el.classList.add("bow"); CAST.pose(x.face, "cheer"); });   // everyone takes a bow together
       KIT.bellFanfare([784, 988, 1175, 1568]);
       // pants fly out of the drum on the big finish
       const drum = document.createElement("div"); drum.className = "drum"; drum.textContent = "🥁"; document.body.appendChild(drum);
@@ -459,7 +461,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a prize
         const d = document.createElement("div"); d.className = "prize"; d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const who = document.createElement("div"); who.className = "who"; who.textContent = x.pl.face;
+        const who = CAST.set(document.createElement("div"), x.pl, "cheer"); who.classList.add("who");
         const gift = document.createElement("div"); gift.className = "gift"; gift.textContent = PRIZES[x.i % PRIZES.length];
         const what = document.createElement("div"); what.className = "what"; what.textContent = x.pl.name;
         d.append(who, gift, what); row.appendChild(d);
@@ -535,9 +537,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.textContent = pl.face;
+      b.appendChild(CAST.face(pl, ""));
       const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
       b.onclick = () => { audio(); KIT.pop(.2); choose(i); };
+
       $("whogrid").appendChild(b);
     });
     function choose(i) {

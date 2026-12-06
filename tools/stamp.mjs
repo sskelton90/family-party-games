@@ -19,9 +19,28 @@ function pages(dir) {
     return n.endsWith(".html") ? [p] : [];
   });
 }
+// scripts can name pictures too (shared/cast.js): "../shared/…webp?v=…", relative to a season folder
+const scripts = (dir) => readdirSync(dir).flatMap((n) => {
+  const p = join(dir, n);
+  if (SKIP.has(n) || n === "vendor") return [];
+  if (statSync(p).isDirectory()) return scripts(p);
+  return n.endsWith(".js") ? [p] : [];
+});
 const hash = (file) => createHash("sha1").update(readFileSync(file)).digest("hex").slice(0, 8);
 
 let stale = 0, missing = 0;
+// scripts first: their own hashes change when their pictures do
+for (const file of scripts(ROOT)) {
+  const js = readFileSync(file, "utf8");
+  const out = js.replace(/"(\.\.\/[^":?#]+\.(?:webp|png|svg|jpg))\?v=([^"]*)"/g, (all, path, v) => {
+    const pic = resolve(ROOT, "shared", path);
+    if (!existsSync(pic)) { missing++; console.error(`${relative(ROOT, file)}: missing ${path}`); return all; }
+    const h = hash(pic);
+    if (h !== v) { stale++; if (check) console.error(`${relative(ROOT, file)}: ${path}?v=${v} should be ?v=${h}`); }
+    return `"${path}?v=${h}"`;
+  });
+  if (!check && out !== js) { writeFileSync(file, out); console.log(`stamped ${relative(ROOT, file)}`); }
+}
 for (const page of pages(ROOT)) {
   const html = readFileSync(page, "utf8");
   const out = html.replace(/\b(src|href)="([^":?#]+)\?v=([^"]*)"/g, (all, attr, path, v) => {

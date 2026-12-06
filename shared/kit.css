@@ -115,3 +115,10 @@ body.kit-calm .kit-snow, body.kit-calm .kit-snow i { animation-play-state: pause
 body.kit-calm .kit-land::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .kit-stars i, .kit-fog i { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .kit-snow, .kit-snow i, .kit-land::after { animation: none; } }
+
+/* A player that is a family toy (shared/cast.js): the picture stands in for an emoji, 1em tall */
+.toyface { display: inline-flex; justify-content: center; align-items: flex-end; width: 1.15em; height: 1em; vertical-align: -.12em; line-height: 1; }
+.toyface img { flex: none; height: 100%; width: auto; max-width: none; pointer-events: none; }   /* wider poses overflow evenly both sides */
+
+/* on the phone's "Who are you?" buttons the toy is the button: bigger than the emoji was (games style .pick span for the name) */
+.pick > .toyface { font-size: 1.4em; margin: 0 0 .12em; font-weight: normal; }

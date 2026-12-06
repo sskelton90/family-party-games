@@ -226,7 +226,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .prize, .ripple, .hat.plonk, .hat.blow, .hpants.on { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=861226d5">
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -289,7 +289,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=1214b735"></script>
+<script src="theme.js?v=792343bd"></script>
+<script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -364,7 +365,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     } catch (e) {}
   }
 
-  PLAYERS.forEach((p) => $("cast").appendChild(el("span", "", p.face)));
+  PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 
   // ---------- Home ----------
   $("goScreen").onclick = () => { $("home").hidden = true; startScreen(); };
@@ -401,7 +402,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const g = x.g, sc = SCENES[sceneIdx], box = g.scene;
       box.textContent = "";
       const h = sc.hero, hero = el("div", "hero " + h.move); hero.style.fontSize = h.s + "em";
-      const face = el("span", "face", x.pl.face), hat = hatSvg(x.pl.color), hp = el("span", "hpants", PANTS);
+      const face = CAST.face(x.pl, "face", x.hat === "off" ? "surprised" : "head"), hat = hatSvg(x.pl.color), hp = el("span", "hpants", PANTS);
       hero.append(face, hat, hp);
       if (h.ride) hero.appendChild(el("span", "ride", h.ride));
       hat.classList.toggle("off", x.hat === "off"); hat.classList.toggle("wonky", x.hat === "wonky");
@@ -415,7 +416,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (!heroSpot.parentNode) box.appendChild(heroSpot);
       const pants = el("div", "pants", PANTS); pants.style.left = sc.tree[0] + "%"; pants.style.top = sc.tree[1] + "%";
       box.appendChild(pants);
-      Object.assign(g, { hero, hat, hpants: hp, pants });
+      Object.assign(g, { hero, face, hat, hpants: hp, pants });
     }
     function makeGlobe(x) {
       const cell = el("div", "gw"); cell.style.setProperty("--c", x.pl.color); cell.style.setProperty("--glow-c", x.pl.glow);
@@ -424,7 +425,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const cv = el("canvas", "gsnow");
       globe.append(el("div", "ground"), scene, frost, cv, el("div", "shine"));
       const base = el("div", "base"), meter = el("div", "meter"), fill = el("i");
-      meter.appendChild(fill); base.append(el("span", "badge", x.pl.face), meter);
+      meter.appendChild(fill); base.append(CAST.face(x.pl, "badge"), meter);
       inner.append(globe, base); cell.appendChild(inner);
       x.g = { cell, inner, globe, scene, fill, cv, ctx: cv.getContext("2d"), px: 0 };
       buildScene(x); drawGlobe(x);
@@ -553,7 +554,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function hatBack(x) {
       x.busy = true; robin.task = "hat";
       later(x, () => { KIT.wind(.12); if (x.g) x.g.hat.classList.add("blow"); }, 900);
-      later(x, () => { x.hat = "off"; if (x.g) { x.g.hat.classList.remove("blow"); x.g.hat.classList.add("off"); } share(); }, 1900);
+      later(x, () => { x.hat = "off"; if (x.g) { x.g.hat.classList.remove("blow"); x.g.hat.classList.add("off"); CAST.pose(x.g.face, "surprised"); } share(); }, 1900);
       later(x, () => {
         speak(SEASON.gags.hat, true);
         const fresh = hatSvg(x.pl.color); robinFace.replaceChild(fresh, robinHat); robinHat = fresh;
@@ -564,7 +565,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       later(x, () => {
         robinEl.classList.remove("carry");
         x.hat = "wonky";
-        if (x.g) { x.g.hat.classList.remove("off"); x.g.hat.classList.add("wonky", "plonk"); }
+        if (x.g) { x.g.hat.classList.remove("off"); x.g.hat.classList.add("wonky", "plonk"); CAST.pose(x.g.face, "head"); }
         KIT.ding(1175, .18); KIT.sparkle(.12, 5);
         speak("Here you go!", true);
         plan.hatDone = true; share();
@@ -612,7 +613,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone takes home a mini globe
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const mini = el("div", "mini"); mini.appendChild(el("span", "", x.pl.face));
+        const mini = el("div", "mini"); mini.appendChild(CAST.face(x.pl, "", "cheer"));
         d.append(mini, el("div", "mbase"), el("div", "what", x.pl.name));
         row.appendChild(d);
       });
@@ -810,7 +811,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     PLAYERS.forEach((pl, i) => {
       const b = document.createElement("button");
       b.className = "pick"; b.id = "who-" + i; b.style.setProperty("--c", pl.color);
-      b.textContent = pl.face;
+      b.appendChild(CAST.face(pl, ""));
       const n = document.createElement("span"); n.textContent = pl.name; b.appendChild(n);
       b.onclick = () => { audio(); askMotion(); boing(i, .25); choose(i); };
       $("whogrid").appendChild(b);
@@ -820,7 +821,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i];
-      $("bface").textContent = pl.face; $("bigbtn").style.setProperty("--c", pl.color);
+      CAST.set($("bface"), pl); $("bigbtn").style.setProperty("--c", pl.color);
+
       $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
       render();
     }
