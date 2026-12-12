@@ -75,3 +75,10 @@ speedTest({ season: "christmas", game: "lights", phones: 4, seconds: 7, before: 
 // Special Delivery: four sleighs flying along four streets, everyone tapping (presents down chimneys and bouncing off roofs)
 speedTest({ season: "christmas", game: "chimney", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
   drive: tapAll("#bigbtn") });
+// Reindeer Race: four reindeer hopping at once, Rudolph flying off with a hat and the pants blowing away; a new race when it ends
+speedTest({ season: "christmas", game: "reindeer", phones: 4,
+  before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
+  drive: async ({ phones }) => {
+    if ((await lastState(phones[0]))?.phase === "done") await tryTap(phones[0].locator("#bigbtn"));
+    await Promise.all(phones.map((p) => tryTap(p.locator("#bigbtn"))));
+  } });
