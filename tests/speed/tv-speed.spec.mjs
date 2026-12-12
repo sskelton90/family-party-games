@@ -72,3 +72,6 @@ speedTest({ season: "christmas", game: "lights", phones: 4, seconds: 7, before: 
   for (const p of phones) await p.locator("#bigbtn").dispatchEvent("pointerdown", { isPrimary: true, button: 0, pointerType: "touch" }).catch(() => {});
   for (let k = 0; k < 100 && (await phase()) !== "lit"; k++) await phones[0].waitForTimeout(100);
 } });
+// Special Delivery: four sleighs flying along four streets, everyone tapping (presents down chimneys and bouncing off roofs)
+speedTest({ season: "christmas", game: "chimney", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
+  drive: tapAll("#bigbtn") });
