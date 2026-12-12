@@ -16,6 +16,7 @@
   const CHANNEL = "fake-peerjs";
   const ASK_MS = 120;          // how long to wait for "is this id taken?" replies
   const CONNECT_MS = 1200;     // no answer by then means peer-unavailable
+  const RESEND_MS = 100;       // until then, knock again: a TV page that's still loading answers as soon as it's up
   // Normally pages talk over BroadcastChannel (same browser context only). When the test runner
   // provides window.__fakePeerSend, messages go through it instead, so pages in separate contexts
   // (separate processes, like real separate devices) can link up: see makeBridge() in party.mjs.
@@ -55,6 +56,7 @@
       this._closed();
     }
     _closed() {
+      clearInterval(this._knock);
       if (!conns.delete(this.connectionId)) return;
       this.open = false;
       later(() => this.emit("close"));
@@ -89,12 +91,17 @@
       const c = new DataConnection(this, String(remote), "dc-" + uid());
       if (opts && opts.metadata) c.metadata = opts.metadata;
       if (!this.open) { later(() => this.emit("error", err("peer-unavailable"))); return c; }
+      // When a game changes, the phones arrive before the TV's new page is hosting. Knocking only once
+      // left every phone waiting out CONNECT_MS plus net.js's retry (about 3 s per page change in tests).
+      const knock = () => post({ k: "connect", cid: c.connectionId, from: this.id, to: c.peer });
+      c._knock = setInterval(() => { if (c.open || !conns.has(c.connectionId)) clearInterval(c._knock); else knock(); }, RESEND_MS);
       c._timer = setTimeout(() => {
+        clearInterval(c._knock);
         if (c.open || !conns.has(c.connectionId)) return;
         conns.delete(c.connectionId);
         this.emit("error", err("peer-unavailable"));
       }, CONNECT_MS);
-      post({ k: "connect", cid: c.connectionId, from: this.id, to: c.peer });
+      knock();
       return c;
     }
     reconnect() { if (this.destroyed) return; this.disconnected = false; if (!this.open) this._opened(); }
@@ -115,6 +122,7 @@
       else if (m.k === "have") { const f = pending.get(m.nonce); if (f) f(); }
       else if (m.k === "connect") {
         const host = peers.get(m.to); if (!host || host.destroyed || !host.open) return;
+        if (conns.has(m.cid)) return;                                        // a repeated knock we already answered
         const c = new DataConnection(host, m.from, m.cid);
         c.open = true;
         post({ k: "accept", cid: m.cid, to: m.from });
@@ -123,7 +131,7 @@
       }
       else if (m.k === "accept") {
         const c = conns.get(m.cid); if (!c || c.open) return;
-        clearTimeout(c._timer); c.open = true; c.emit("open");
+        clearTimeout(c._timer); clearInterval(c._knock); c.open = true; c.emit("open");
       }
       else if (m.k === "data") {
         const c = conns.get(m.cid); if (!c || !c.open) return;

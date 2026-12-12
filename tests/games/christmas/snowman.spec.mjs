@@ -2,7 +2,7 @@
 import { gameTest, expect, lastState, until, tap, tryTap } from "../../support/party.mjs";
 
 gameTest({
-  season: "christmas", game: "snowman", speed: 6,
+  season: "christmas", game: "snowman", speed: 12,                       // fast-forward the gags, their flights and the decorating
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .pk-slot")).toHaveCount(2);          // each player has their own snowman
     await until("phones hear from the TV", async () => !!(await lastState(phones[1]))?.faces);
@@ -33,6 +33,6 @@ gameTest({
         if (await tryTap(p.locator("#pantsBack"))) acted = true;
         for (const spot of ["cloud", "bush", "tree"]) if (await tryTap(p.locator(`#spot-${spot}`))) acted = true;
       }
-    }, { timeout: 60_000, every: 400 });
+    }, { timeout: 60_000 });
   },
 });

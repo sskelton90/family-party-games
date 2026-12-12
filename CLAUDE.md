@@ -202,13 +202,16 @@ SCREENSHOTS=docs/screenshots npm test -- cracker   # save tv.png / phone0.png / 
 
 **Writing a game test (`tests/games/<season>/<id>.spec.mjs`)**
 - `gameTest({ season, game, play })` opens the TV and two phones, picks players 0 and 1, and taps Start on the TV.
-- `speed: 4` fast-forwards the game's own waits (shows, cut-scenes, helpers). The game must support it: divide its timer delays by `window.__testSpeed` (see Cracker Pull's `FAST`). Use it for games with long shows between taps.
+- `speed: 8` fast-forwards the game's own waits (shows, cut-scenes, helpers). The game must support it: divide its timer delays by `window.__testSpeed` (see Cracker Pull's `FAST`). Use it for games with long shows between taps.
 - Then it calls `play({ tv, phones })`, takes screenshots, and checks that everyone follows 🎮 back to the games list and that no page threw an error.
 - **Helpers:**
-  - `tap(locator)` presses a button. Games listen for `pointerdown`, and wobbling buttons never count as "stable" for Playwright's `click()`.
-  - `tryTap` is the same, inside loops.
-  - `until(what, done, step)` repeats `step` until `done`.
+  - `tap(locator)` presses a button (pointerdown, pointerup, click in one round trip). Games listen for `pointerdown`, and wobbling buttons never count as "stable" for Playwright's `click()`.
+  - `tryTap(locator, { times, phase, glow })` is the same, inside loops. `times: 3` mashes in one round trip.
+    **Loops that tap until the round ends must pass `phase: "play"`** (the game's playing phase): otherwise a tap that lands just after the end hits "play again" and starts a new round (this was the Unwrap It! flake in #32).
+    `glow: i` taps only while player i's target glows (timed taps, as in Special Delivery).
+  - `until(what, done, step)` repeats `step` until `done`, pausing 80 ms between steps. Tap the phones in parallel (`Promise.all`), not one after another.
   - `lastState(phone)` returns the TV's latest broadcast.
+- **Keep tests quick** (under 30 s on their own, and well under the 90 s limit when 6 run at once): put every wait in the game through `FAST`, then use the highest `speed` the test still passes reliably at (8 for most Christmas games).
 - **What to check:** what the TV did, from its state broadcasts and what's on screen, not just that the phone sent something.
 
 **Speed check:** add one `speedTest({ season, game, before, drive })` line in `tests/speed/tv-speed.spec.mjs`. `drive` should recreate the game's busiest moment.

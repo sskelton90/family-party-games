@@ -21,7 +21,7 @@ const canDraw = (phone) => phone.locator("#drawui").isVisible();
 const tvBiscuit = (tv, p) => tv.evaluate((p) => document.querySelector(`#stage .col[data-p="${p}"] .slot canvas`)?.toDataURL(), p);
 
 gameTest({
-  season: "christmas", game: "icing", speed: 4,                         // fast-forward the timer, gags and show
+  season: "christmas", game: "icing", speed: 8,                         // fast-forward the timer, gags and show
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .col")).toHaveCount(2);              // a column each
     await tap(phones[0].locator("#bigbtn"));                              // a phone starts the round
@@ -45,11 +45,11 @@ gameTest({
     const play = async () => {
       const st = await lastState(phones[0]);
       if (st?.phase === "play") shapes.add(st.shape);
-      for (const p of phones) {
-        if (!(await canDraw(p).catch(() => false))) continue;
+      await Promise.all(phones.map(async (p) => {                         // both children draw at once
+        if (!(await canDraw(p).catch(() => false))) return;
         await scribble(p, 2).catch(() => {});
         await tryTap(p.locator("#doneBtn:not(.hide)"));
-      }
+      }));
     };
     await until("three biscuits, then the show", async () => (await lastState(phones[0]))?.phase === "done", play, { timeout: 90_000 });
     expect([...shapes].sort()).toEqual(["person", "star", "tree"]);
@@ -66,7 +66,7 @@ gameTest({
 });
 
 gameTest({
-  season: "christmas", game: "icing", phones: 1, speed: 4,
+  season: "christmas", game: "icing", phones: 1, speed: 8,
   title: "christmas icing: a lone player gets the Robin's company, and odd messages are ignored",
   async play({ tv, phones }) {
     const [phone] = phones;

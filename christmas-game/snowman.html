@@ -528,6 +528,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // the tests fast-forward the gags, their flights and the decorating queue (window.__testSpeed); real play always runs at 1
+    const FAST = Math.max(1, Number(window.__testSpeed) || 1);
     const stage = $("stage");
     const P = PLAYERS.map((pl, i) => ({ i, pl, face: blankFace(), slot: null, svg: null, pkg: null, queue: [], busy: false, litTimer: 0, here: false, local: false }));
     const lit = new Set();
@@ -603,7 +605,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     const tf = (x, y, rot = 0, s = 1) => `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rot}deg) scale(${s})`;
     function makeFlyer(html) { const el = document.createElement("div"); el.className = "flyer"; el.innerHTML = html; document.body.appendChild(el); return el; }
-    const fly = (el, frames, ms, easing = "ease-in-out") => el.animate(frames.map(f => ({ transform: tf(...f) })), { duration: reduce ? 1 : ms, easing, fill: "forwards" }).finished.catch(() => {});
+    const fly = (el, frames, ms, easing = "ease-in-out") => el.animate(frames.map(f => ({ transform: tf(...f) })), { duration: reduce ? 1 : ms / FAST, easing, fill: "forwards" }).finished.catch(() => {});
     const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
 
     function sparkles(x, n = 12, pool0 = null) {
@@ -659,7 +661,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         if (x.pkg) { x.pkg.classList.remove("rollout"); render(x); restart(x.pkg, "rollin"); }
         boing("colour"); toast("New snowman!", x.pl);
         share();
-      }, 700);
+      }, 700 / FAST);
     }
     function randomPicks() {
       return SLOTS.map(s => { const keys = Object.keys(s.options).filter(k => k !== "off"); return { s: s.id, v: keys[Math.floor(Math.random() * keys.length)] }; });
@@ -674,7 +676,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         else if (a.type === "light") lightUp(x);
         else if (a.type === "new") freshSnowman(x);
       }
-      setTimeout(() => drain(x), a.type === "new" ? 1000 : 260);
+      setTimeout(() => drain(x), (a.type === "new" ? 1000 : 260) / FAST);
     }
 
     // ----- gag 1: the pants blow away -----
@@ -698,7 +700,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const ev = event;
       setTimeout(() => { if (event === ev) say(x, SEASON.gags.pants, "wail", 4000); }, 500);
       ev.nag = setInterval(() => say(x, SEASON.gags.pants, "wail", 3000), 10000);
-      ev.giveUp = setTimeout(() => pantsBack(null, null, true), 50000);
+      ev.giveUp = setTimeout(() => pantsBack(null, null, true), 50000 / FAST);
       share();
     }
     function pantsBack(p, chosen, byThemselves) {
@@ -712,7 +714,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       ev.el.getAnimations().forEach(a => a.cancel());
       if (!x.svg) { ev.el.remove(); return; }
       const to = pt(x, ...PANTS_AT);
-      ev.el.animate([{ transform: cur === "none" ? tf(to.x, to.y) : cur }, { transform: tf(to.x, to.y, 0, 1) }], { duration: reduce ? 1 : 700, easing: "ease-in", fill: "forwards" })
+      ev.el.animate([{ transform: cur === "none" ? tf(to.x, to.y) : cur }, { transform: tf(to.x, to.y, 0, 1) }], { duration: reduce ? 1 : 700 / FAST, easing: "ease-in", fill: "forwards" })
         .finished.catch(() => {}).then(() => {
           ev.el.remove();
           if (event !== ev) return;
@@ -747,7 +749,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (event !== ev) return;
       ev.busy = false; ev.el = null;
       ev.nag = setInterval(() => say(x, SEASON.gags.hat, "grump", 3000), 11000);
-      ev.giveUp = setTimeout(() => foundHat(true), 70000);
+      ev.giveUp = setTimeout(() => foundHat(true), 70000 / FAST);
       share();
     }
     function guess(p, spot) {
@@ -793,8 +795,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       event = null; $("speech").hidden = true;
       scheduleEvent(); share();
     }
-    // the tests fast-forward the wait for the next gag (window.__testSpeed); real play always runs at 1
-    const FAST = Math.max(1, Number(window.__testSpeed) || 1);
     function scheduleEvent() { nextEventAt = performance.now() + (30000 + Math.random() * 30000) / FAST; }
     setInterval(() => {
       if (event || performance.now() < nextEventAt) return;
@@ -805,7 +805,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (x.face.pants) gags.push(pantsBlowOff);
       if (x.face.hat) gags.push(hatSteal);
       gags[Math.floor(Math.random() * gags.length)](x);
-    }, 1000);
+    }, 1000 / FAST);
 
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;

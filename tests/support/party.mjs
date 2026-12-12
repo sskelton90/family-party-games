@@ -107,29 +107,50 @@ export async function startTv(tv) {
 
 // Tap a phone button. Games listen for pointerdown, and many buttons wobble forever,
 // which Playwright's click() would wait on, so send the press straight to the element.
+// The whole press (pointerdown, pointerup, click) goes in one round trip to the page: tap loops
+// used to spend most of their time on separate dispatchEvent/count/isVisible calls.
 // Inside an until() loop use tryTap(): the button may be redrawn between finding and tapping.
+function press(els, { times = 1, phase = null, glow = null } = {}) {
+  const el = els.find((e) => {
+    const r = e.getBoundingClientRect();                                 // Playwright's "visible": a box, and not visibility:hidden
+    return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== "hidden";
+  });
+  if (!el) return false;
+  const opts = { bubbles: true, cancelable: true, composed: true };
+  const touch = { ...opts, isPrimary: true, button: 0, pointerType: "touch" };
+  let pressed = false;
+  for (let k = 0; k < times; k++) {
+    // Checked here, in the same moment as the press, because the round can end between a test's own
+    // check and its tap: the button has then become "play again", and the tap would start a new round.
+    const st = phase || glow !== null ? window.__fakePeer.lastIn("state") : null;
+    if (phase && st?.phase !== phase) break;
+    if (glow !== null && !st?.players?.[glow]?.glow) break;
+    el.dispatchEvent(new PointerEvent("pointerdown", touch));
+    el.dispatchEvent(new PointerEvent("pointerup", touch));
+    el.dispatchEvent(new MouseEvent("click", opts));
+    pressed = true;
+  }
+  return pressed;
+}
 export async function tap(locator) {
   await expect(locator).toBeVisible();
-  await locator.dispatchEvent("pointerdown", { isPrimary: true, button: 0, pointerType: "touch" }, { timeout: 5_000 });
-  await locator.dispatchEvent("pointerup", { isPrimary: true, button: 0, pointerType: "touch" }, { timeout: 5_000 });
-  await locator.dispatchEvent("click", {}, { timeout: 5_000 });
+  expect(await locator.evaluateAll(press), "the button is there to tap").toBe(true);
 }
-export async function tryTap(locator) {
-  try {
-    if (!(await locator.count()) || !(await locator.first().isVisible())) return false;
-    const el = locator.first();
-    await el.dispatchEvent("pointerdown", { isPrimary: true, button: 0, pointerType: "touch" }, { timeout: 500 });
-    await el.dispatchEvent("pointerup", { isPrimary: true, button: 0, pointerType: "touch" }, { timeout: 500 });
-    await el.dispatchEvent("click", {}, { timeout: 500 });
-    return true;
-  } catch { return false; }
+// Options: `times` mashes the button that many times in one round trip, like a child would.
+// `phase: "play"` only taps while this phone's newest state still has that phase: use it in loops
+// that tap until the round ends, or a late tap restarts the game.
+// `glow: i` only taps while player i's target glows in that state (timed-tap games such as Special Delivery).
+export async function tryTap(locator, { times = 1, phase = null, glow = null } = {}) {
+  try { return await locator.evaluateAll(press, { times, phase, glow }); } catch { return false; }   // page mid-navigation
 }
 
 // Newest {t:"state"} a phone has received from the TV (games using the shared connection block).
 export const lastState = (page) => page.evaluate(() => window.__fakePeer.lastIn("state"));
 
 // Keep doing `step` until `done` is true (both async). Fails with `what` after `timeout` ms.
-export async function until(what, done, step, { timeout = 30_000, every = 250 } = {}) {
+// `every` is the pause between steps. Short, because tap loops spent most of their time asleep;
+// games that ignore too-quick taps (race, band, icing, globe) simply ignore the extras.
+export async function until(what, done, step, { timeout = 30_000, every = 80 } = {}) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
     if (await done()) return;

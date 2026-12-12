@@ -4,9 +4,12 @@
 import { gameTest, expect, lastState, until, tap, tryTap } from "../../support/party.mjs";
 
 const mine = async (phone, i) => (await lastState(phone))?.players?.[i] || {};
+// player i drops a present if their chimney glows on this phone right now: the look and the tap in one step,
+// because a separate look and tap took two round trips and often missed the window
+const dropOnGlow = (phone, i) => tryTap(phone.locator("#bigbtn"), { phase: "play", glow: i });
 
 gameTest({
-  season: "christmas", game: "chimney", speed: 3,                        // fast-forward the flights and the gags
+  season: "christmas", game: "chimney", speed: 5,                        // fast-forward the flights and the gags
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .lane")).toHaveCount(2);             // each player has their own street
     await expect(tv.locator("#stage .lane").first().locator(".house")).toHaveCount(3);
@@ -32,7 +35,7 @@ gameTest({
       async () => {
         const s = await lastState(phones[0]);
         for (const k of ["phase", "pants", "hat"]) seen.add(`${k}:${s?.[k]}`);
-        for (const [i, p] of phones.entries()) if (s?.players?.[i]?.glow) await tryTap(p.locator("#bigbtn"));
+        await Promise.all(phones.map((p, i) => dropOnGlow(p, i)));
       }, { timeout: 120_000, every: 30 });
     const s = await lastState(phones[0]);
     expect(s.players[0].given).toBe(9); expect(s.players[1].given).toBe(9);   // equal presents
@@ -69,7 +72,7 @@ gameTest({
 });
 
 gameTest({
-  season: "christmas", game: "chimney", phones: 1, speed: 8,
+  season: "christmas", game: "chimney", phones: 1, speed: 16,
   title: "christmas chimney: a player who never taps still delivers everything and gets a present",
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .lane")).toHaveCount(1);
