@@ -95,3 +95,57 @@ for (const [k, g] of HALLOWEEN.entries()) {
     } finally { await ctx.close(); }
   });
 }
+
+// On the TV every game must be on screen at once, with no scrolling: the kids pick by picture,
+// and nobody scrolls a TV browser with a remote. Phones keep the scrolling list.
+test.describe("games lists fit on the TV", () => {
+  // cards that are off screen, or hidden under the join card (QR code)
+  const hidden = (page) => page.evaluate(() => {
+    const j = document.getElementById("joinCard")?.getBoundingClientRect();
+    return [...document.querySelectorAll(".game")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth
+        || (j && r.left < j.right && r.right > j.left && r.top < j.bottom && r.bottom > j.top);
+    }).map((e) => e.querySelector(".name").textContent);
+  });
+  const PREFIX = { halloween: "familyparty", christmas: "familyxmas" };
+  for (const season of ["halloween", "christmas"]) {
+    test(`${season}: every card fits at 1280×720, on the TV with its QR code too`, async ({ browser }) => {
+      const ctx = await newPartyContext(browser);
+      try {
+        const page = await ctx.newPage();
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await page.goto(SEASONS[season].base + "index.html");
+        await expect(page.locator("body")).toHaveClass(/fit/);
+        await expect(page.locator(".game .what").first()).toBeHidden();      // a picture and a name only
+        expect(await hidden(page)).toEqual([]);
+        // the TV coming back from a game: its QR code card sits in the corner
+        const tv = await ctx.newPage();
+        await tv.setViewportSize({ width: 1280, height: 720 });
+        await tv.addInitScript((k) => sessionStorage.setItem(k, "FITS"), `${PREFIX[season]}-tv-code`);
+        await tv.goto(SEASONS[season].base + "index.html?tv=1");
+        await expect(tv.locator("#joinCard .jc-code")).toHaveText("FITS");
+        await expect.poll(() => hidden(tv)).toEqual([]);
+        await openPhone(ctx, season, "menu", "FITS", 0);                      // the card shrinks: still all visible
+        await expect(tv.locator("#joinCard")).toHaveClass(/compact/);
+        await expect.poll(() => hidden(tv)).toEqual([]);
+      } finally { await ctx.close(); }
+    });
+  }
+  test("17 cards still fit (all the planned Christmas games)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(SEASONS.christmas.base + "index.html");
+    await page.evaluate(() => {
+      const g = document.querySelector(".games"), c = g.querySelector(".game[data-game]");
+      while (g.querySelectorAll(".game").length < 17) g.insertBefore(c.cloneNode(true), g.lastElementChild);
+      dispatchEvent(new Event("resize"));
+    });
+    await expect.poll(() => hidden(page)).toEqual([]);
+  });
+  test("phones keep the scrolling list with descriptions", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(SEASONS.christmas.base + "index.html");
+    await expect(page.locator("body")).not.toHaveClass(/fit/);
+    await expect(page.locator(".game .what").first()).toBeVisible();
+  });
+});

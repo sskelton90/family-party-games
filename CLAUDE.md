@@ -58,6 +58,7 @@ shared/
   art/toys/                the toys' pictures: <toy>-{stand,wave,cheer,surprised}.webp and head crops
   kit.css                  storybook look: sky, stars, hills, fog, snow, moon, sticker buttons, join card
   menu.css                 games-list page layout
+  menu.js                  games list on a big screen: sizes the cards so every game fits, below the QR card
   oops.js                  "Oops, part of the game didn't load" catcher (load first in <head>)
   vendor/                  peerjs.min.js (1.5.4), qrcode.js (qrcode-generator 1.4.4)
 templates/                 game.html + game.spec.mjs, used by `npm run new-game`
@@ -176,6 +177,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - [ ] Phone layout works portrait and landscape on iPhone, Pixel and iPad (`dvh`, safe-area insets).
 - [ ] Network delay is tolerated. Timing windows are generous (≥250 ms) and the TV, not the phone, decides what happened.
 - [ ] Added to `SEASON.games` and the games-list card (done by `new-game`), and `npm run stamp` run.
+  The card has exactly 3 emoji, a set no other game uses: on the TV the kids pick by picture and name (the description shows on phones only).
 - [ ] The e2e test passes, the speed check reports similar or better fps than the Halloween games, and screenshots are attached to the PR.
 
 ## Testing
