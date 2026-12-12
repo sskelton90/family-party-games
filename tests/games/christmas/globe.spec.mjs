@@ -13,7 +13,7 @@ const shake = (page) => page.evaluate(() => {
 });
 
 gameTest({
-  season: "christmas", game: "globe", speed: 4,                          // fast-forward blizzards, settling and gags
+  season: "christmas", game: "globe", speed: 8,                          // fast-forward blizzards, settling and gags
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .gw")).toHaveCount(2);               // a globe each
     await tap(phones[0].locator("#bigbtn"));                              // a phone starts the round
@@ -30,7 +30,7 @@ gameTest({
       const s = await lastState(phones[0]);
       if (s?.phase === "play") scenes.add(s.sceneId);
       if (Object.values(s?.globes || {}).some((g) => g.stage === "blizzard")) sawBlizzard = true;
-      await shake(phones[0]); await tryTap(phones[1].locator("#bigbtn"));
+      await Promise.all([shake(phones[0]), tryTap(phones[1].locator("#bigbtn"), { phase: "play" })]);   // (a tap after the end would start again)
     };
     await until("both globes show the first scene", async () => {
       const g = (await lastState(phones[0]))?.globes; return g?.[0]?.stage === "shown" && g?.[1]?.stage === "shown";
@@ -50,7 +50,7 @@ gameTest({
 });
 
 gameTest({
-  season: "christmas", game: "globe", phones: 1, speed: 4,
+  season: "christmas", game: "globe", phones: 1, speed: 8,
   title: "christmas globe: a lone player gets the Robin's help",
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .gw")).toHaveCount(1);
@@ -60,7 +60,7 @@ gameTest({
     await until("the Robin helps", async () => (await lastState(phones[0]))?.robin === 0);
     await until("the Robin's snow fills it", async () => (await lastState(phones[0]))?.globes?.[0]?.fill > 0.2);
     await until("three scenes, then a prize", async () => (await lastState(phones[0]))?.phase === "done",
-      () => tryTap(phones[0].locator("#bigbtn")), { timeout: 60_000 });
+      () => tryTap(phones[0].locator("#bigbtn"), { phase: "play" }), { timeout: 60_000 });
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(1);
   },
 });

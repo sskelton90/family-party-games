@@ -3,11 +3,13 @@
 // and gives it back. Finished players play with their toys, then everyone shows off their presents.
 import { gameTest, expect, lastState, until, tap, tryTap } from "../../support/party.mjs";
 
-const tapAll = async (phones) => { for (const p of phones) await tryTap(p.locator("#bigbtn")); };
+// mash, like a child, but only while the round is on (a tap after it ends would start the next one)
+const RIP = { times: 3, phase: "play" };
+const tapAll = (phones) => Promise.all(phones.map((p) => tryTap(p.locator("#bigbtn"), RIP)));
 const me = async (phone, p) => (await lastState(phone))?.players?.[p];
 
 gameTest({
-  season: "christmas", game: "unwrap", speed: 4,                           // fast-forward the surprises and the Robin
+  season: "christmas", game: "unwrap", speed: 8,                           // fast-forward the surprises and the Robin
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .space")).toHaveCount(2);            // each player has their own space…
     await expect(tv.locator("#stage .shelf").first().locator("span")).toHaveCount(3);   // …and three presents
@@ -23,7 +25,7 @@ gameTest({
 
     // keep ripping until the first present opens
     await until("the first present opens", async () => (await me(phones[0], 0))?.stage === "open",
-      () => tryTap(phones[0].locator("#bigbtn")), { timeout: 30_000 });
+      () => tryTap(phones[0].locator("#bigbtn"), RIP), { timeout: 30_000 });
     await expect(tv.locator("#stage .space").first().locator(".gift.open")).toHaveCount(1);
     await expect(phones[0].locator("#bigface")).not.toHaveText("");    // the surprise shows on the phone
 
@@ -39,27 +41,27 @@ gameTest({
     expect(all).toContain("🧦🧦");                                        // the lone sock found its partner
     expect(s.players[0].hat && s.players[1].hat).toBe(true);             // the stolen hat came back
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(2);          // everyone gets a prize
-    await expect(tv.locator("#prizeRow .prize").first().locator(".gifts span")).toHaveCount(3);
+    await expect(tv.locator("#prizeRow .prize").first().locator(".gifts > span")).toHaveCount(3);   // > : a sock is a span inside the span
   },
 });
 
 gameTest({
-  season: "christmas", game: "unwrap", phones: 2, speed: 4,
+  season: "christmas", game: "unwrap", phones: 2, speed: 8,
   title: "christmas unwrap: a finished player plays with their toys, and the slow one catches up",
   async play({ tv, phones }) {
     await tap(phones[0].locator("#bigbtn"));
     await until("the round starts", async () => (await lastState(phones[0]))?.phase === "play");
     await until("player 1 opens everything", async () => (await me(phones[0], 0))?.stage === "done",
-      () => tryTap(phones[0].locator("#bigbtn")), { timeout: 60_000 });
+      () => tryTap(phones[0].locator("#bigbtn"), RIP), { timeout: 60_000 });
     expect((await lastState(phones[0])).phase).toBe("play");            // nobody's out: the round waits for player 2
     await expect(tv.locator("#stage .space.done .room span")).toHaveCount(3);   // the toys come out to play
     await tap(phones[0].locator("#bigbtn"));
     await expect(tv.locator("#stage .space.done .room span[class*='t-']")).toHaveCount(1);
     // player 2 is far behind, so each tap rips two strips
     await until("player 2 is ripping", async () => (await me(phones[0], 1))?.torn >= 2,
-      () => tryTap(phones[1].locator("#bigbtn")));
+      () => tryTap(phones[1].locator("#bigbtn"), { phase: "play" }));
     expect((await me(phones[0], 1)).torn % 2).toBe(0);
     await until("player 2 finishes", async () => (await lastState(phones[0]))?.phase === "done",
-      () => tryTap(phones[1].locator("#bigbtn")), { timeout: 60_000 });
+      () => tryTap(phones[1].locator("#bigbtn"), RIP), { timeout: 60_000 });
   },
 });

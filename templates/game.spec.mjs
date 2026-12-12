@@ -9,8 +9,9 @@ gameTest({
     await expect(tv.locator("#stage .space")).toHaveCount(2);            // each player has their own space
     await tap(phones[0].locator("#bigbtn"));                             // a phone starts the round
     await until("the round starts", async () => (await lastState(phones[0]))?.phase === "play");
+    // everyone taps at once, and only while the round is on: a tap just after the end would start the next round
     await until("everyone fills their jar", async () => (await lastState(phones[0]))?.phase === "done",
-      async () => { for (const p of phones) await tryTap(p.locator("#bigbtn")); }, { timeout: 30_000 });
+      () => Promise.all(phones.map((p) => tryTap(p.locator("#bigbtn"), { phase: "play" }))), { timeout: 30_000 });
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(2);          // everyone gets a prize
   },
 });

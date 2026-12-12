@@ -13,7 +13,7 @@ const wiggle = async (phones) => {                     // the kids mash both but
 };
 
 gameTest({
-  season: "christmas", game: "sleigh", speed: 4,                         // fast-forward the flight and the gags
+  season: "christmas", game: "sleigh", speed: 8,                         // fast-forward the flight and the gags
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .lane")).toHaveCount(2);             // each player has their own strip of sky
     await expect(tv.locator("#stage .lane").first().locator(".got span")).toHaveCount(10);   // ten presents each
@@ -62,7 +62,7 @@ gameTest({
 });
 
 gameTest({
-  season: "christmas", game: "sleigh", phones: 1, speed: 4,
+  season: "christmas", game: "sleigh", phones: 1, speed: 8,
   title: "christmas sleigh: a lone player gets the Robin as a helper and still gets a prize",
   async play({ tv, phones }) {
     await expect(tv.locator("#stage .lane")).toHaveCount(1);

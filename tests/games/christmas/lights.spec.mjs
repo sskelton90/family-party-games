@@ -13,7 +13,7 @@ const phase = async (phone) => (await lastState(phone))?.phase;
 const decorate = async (phone) => { for (const k of ["lights", "wreath", "snow"]) await tryTap(phone.locator(`#dec-${k}:not(.full)`)); };
 
 gameTest({
-  season: "christmas", game: "lights", speed: 4,                         // fast-forward the gags, the countdown and Santa
+  season: "christmas", game: "lights", speed: 4,   // fast-forward the gags, the countdown and Santa (not 8: the pause check needs the countdown slower than the let-go grace)
   async play({ tv, phones }) {
     const spaces = tv.locator("#stage .space");
     await expect(spaces).toHaveCount(2);                                  // each player has their own block…
@@ -86,7 +86,7 @@ gameTest({
 });
 
 gameTest({
-  season: "christmas", game: "lights", speed: 4,
+  season: "christmas", game: "lights", speed: 8,
   title: "christmas lights: a player who stops gets their street finished, and the Robin holds for them",
   async play({ tv, phones }) {
     await tap(phones[1].locator("#bigbtn"));
