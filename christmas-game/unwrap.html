@@ -112,7 +112,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .stage.n4 .space { --g: min(17vw, 32vh); }
 .head { position: relative; font-size: 12vh; line-height: 1.1; }
 .head .face { display: inline-block; }
-.space.done .head .face { animation: party .6s ease-in-out infinite; }
+.space.done .head { animation: party .6s ease-in-out infinite; }   /* the face and its hat wiggle together */
 .santa { display: block; overflow: visible; }
 .head .santa { position: absolute; left: 50%; top: -.2em; width: .62em; height: .5em; margin-left: -.36em; transform: rotate(-12deg); transition: opacity .2s; }
 .head .santa.off { opacity: 0; }
@@ -256,11 +256,11 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .haul { font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cast span, .space.done .head .face, .robin .rb, .bigbtn.go { animation: none !important; }
+  .cast span, .space.done .head, .robin .rb, .bigbtn.go { animation: none !important; }
   .shelf span.got, .haul span.new, .prize, .ripple, .gift.jig, .gift.fresh, .room span { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
+<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
