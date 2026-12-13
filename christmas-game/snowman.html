@@ -224,7 +224,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=6bf5511c"></script>
+<script src="../shared/kit.js?v=b003087d"></script>
 <svg class="patdefs" aria-hidden="true"><defs id="patDefs"></defs></svg>
 
 <section class="view home" id="home">
@@ -280,7 +280,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=28df137d"></script>
+<script src="theme.js?v=f1af67b8"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
@@ -498,19 +498,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const rustle = () => KIT.rustle(.16, 5);
   const wah = () => tone("sine", 500, 180, .7, .25, 0, 18);
 
-  let voices = [];
   function speak(text, mood) {
-    try {
-      const s = window.speechSynthesis; if (!s) return;
-      s.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      const m = { wail: [1.9, 1.05], grump: [0.45, 0.9], happy: [1.5, 1.08] }[mood] || [1, 1];
-      u.pitch = m[0]; u.rate = m[1]; u.lang = "en-GB";
-      if (!voices.length) voices = s.getVoices() || [];
-      const v = voices.find(v => /en-GB/i.test(v.lang)) || voices.find(v => /^en/i.test(v.lang));
-      if (v) u.voice = v;
-      s.speak(u);
-    } catch (e) {}
+    const m = { wail: [1.9, 1.05], grump: [0.45, 0.9], happy: [1.5, 1.08] }[mood];
+    KIT.say(text, m ? { pitch: m[0], rate: m[1] } : {});
   }
 
   // ---------- Home ----------

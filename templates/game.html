@@ -214,15 +214,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   }
   const PITCH = [1, 1.25, 1.5, 0.85];          // each player has their own voice
   const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1), vol);
-  function speak(text) {
-    try {
-      const s = window.speechSynthesis; if (!s) return;
-      s.cancel();
-      const v = SEASON.voice || {};
-      const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.pitch = v.pitch || 1.3; u.rate = v.rate || 1.05;
-      s.speak(u);
-    } catch (e) {}
-  }
+  function speak(text) { KIT.say(text); }
 
   PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));   // players' pictures come from CAST (toys or emoji)
 

@@ -229,7 +229,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=6bf5511c"></script>
+<script src="../shared/kit.js?v=b003087d"></script>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -289,7 +289,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=28df137d"></script>
+<script src="theme.js?v=f1af67b8"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
@@ -451,15 +451,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1), vol);
   const squelch = (p, vol = .07) => { const pt = PITCH[p] || 1; KIT.noise({ f0: 420 * pt, f1: 160 * pt, q: 4, type: "lowpass", dur: .16, vol, echo: .2 }); };
   // queue = true waits for whatever is being said
-  function speak(text, queue = false) {
-    try {
-      const s = window.speechSynthesis; if (!s) return;
-      if (!queue) s.cancel();
-      const v = SEASON.voice || {};
-      const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB"; u.pitch = v.pitch || 1.3; u.rate = v.rate || 1.05;
-      s.speak(u);
-    } catch (e) {}
-  }
+  function speak(text, queue = false) { KIT.say(text, { queue }); }
 
   PLAYERS.forEach((p) => $("cast").appendChild(CAST.face(p, "")));
 

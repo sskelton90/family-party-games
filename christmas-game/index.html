@@ -36,12 +36,13 @@
     <a class="game" href="reindeer.html" data-game="reindeer"><span class="faces">🦌🏁🥕</span><span class="name">Reindeer Race</span><span class="what">Race your reindeer to the finish!</span></a>
     <div class="game soon" id="soon"><span class="faces">🐶⛑️🧑‍🌾🦄</span><span class="name">Coming soon!</span><span class="what">The elves are still making the games</span></div>
     <a class="game other" id="otherSeason" href="../halloween-game/"><span class="faces">🎃👻</span><span class="name">Halloween games</span><span class="what">Play last season's games</span></a>
+    <a class="game other" id="voicePage" href="voices.html"><span class="faces">🗣️🔊</span><span class="name">TV voice</span><span class="what">Hear the voices on this TV and pick the nicest</span></a>
   </div>
   <div class="status" id="status" hidden><span class="dot" id="dot"></span><span id="statusText">Looking for the TV…</span></div>
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=28df137d"></script>
+<script src="theme.js?v=f1af67b8"></script>
 <script src="../shared/net.js?v=73903b29"></script>
 <script>
 (() => {
@@ -49,7 +50,7 @@
   const cards = [...document.querySelectorAll(".game[data-game]")];
   // the "coming soon" card goes once there are games; the other-season link is only for picking by hand
   if (cards.length) $("soon").remove();
-  if (Net.codeFromUrl() || Net.isTv()) $("otherSeason").remove();
+  if (Net.codeFromUrl() || Net.isTv()) { $("otherSeason").remove(); $("voicePage").remove(); }
   const code = Net.codeFromUrl();
 
   if (code) {

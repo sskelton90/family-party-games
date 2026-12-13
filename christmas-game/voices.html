@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-season="christmas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="../shared/oops.js?v=f61fc80b"></script>
+<title>TV voice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&family=Mountains+of+Christmas:wght@700&display=swap">
+<style>
+  /* A grown-ups' page: hear every voice this browser has and pick the one the games use on this device. */
+  body { margin: 0; min-height: 100dvh; font-family: "Baloo 2", system-ui, sans-serif; color: var(--text);
+         padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
+  .sky { position: fixed; inset: 0; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding-bottom: calc(var(--hill) + 16px); }
+  h1 { font-family: var(--display); font-size: clamp(32px, 6vw, 56px); margin: 4px 0 2px; text-align: center; }
+  .lead { text-align: center; margin: 0 0 14px; font-size: 18px; }
+  .now { background: var(--glass); border: 2px solid var(--glass-line); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px;
+         display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 18px; }
+  .now b { font-weight: 800; }
+  .row { display: flex; gap: 10px; align-items: center; background: var(--glass); border: 2px solid var(--glass-line);
+         border-radius: 16px; padding: 8px 10px 8px 14px; margin-bottom: 8px; }
+  .row.chosen { border-color: var(--slime); box-shadow: 0 0 0 3px var(--slime); }
+  .row .info { flex: 1; min-width: 0; }
+  .row .name { font-weight: 800; font-size: 18px; overflow-wrap: anywhere; }
+  .row .tags { font-size: 14px; opacity: .8; }
+  button { font: inherit; font-weight: 800; font-size: 17px; border: 0; border-radius: 14px; padding: 10px 14px; cursor: pointer;
+           background: var(--paper); color: var(--ink); min-height: 48px; }
+  button.use { background: var(--slime); color: var(--ink); }
+  .row.chosen button.use { background: var(--candy); color: #fff; }
+  h2 { font-size: 20px; margin: 18px 0 8px; }
+  .none { text-align: center; font-size: 18px; }
+  .back { display: inline-block; color: var(--text); font-weight: 800; margin-bottom: 6px; }
+</style>
+<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
+<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<style>:root { --hill: 10vh; }</style>
+</head>
+<body>
+<div class="sky"></div>
+<div class="kit-stars" aria-hidden="true"><i></i><i></i></div>
+<div class="kit-land" aria-hidden="true"></div>
+<div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
+<script src="../shared/kit.js?v=b003087d"></script>
+<main>
+  <a class="back" href="index.html">← Games</a>
+  <h1>TV voice</h1>
+  <p class="lead">Open this on the TV laptop. Tap ▶ to hear a voice, then ✓ to use it in every game on this browser.</p>
+  <div class="now"><span>Games use: <b id="current">…</b> <span id="how"></span></span><button id="auto" type="button">Pick for me</button></div>
+  <h2>English voices</h2>
+  <div id="english"></div>
+  <h2 id="otherHead" hidden>Other voices</h2>
+  <div id="other"></div>
+  <p class="none" id="none" hidden>This browser has no voices to choose from. The games will use its default voice.</p>
+</main>
+<script src="theme.js?v=f1af67b8"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KEY = "kit-voice";
+  const SAMPLE = "Hello Doggy, Wendy, Phil and Fluffhorn! Where are my pants?! Ready, steady, go!";
+  const saved = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const store = (name) => { try { name ? localStorage.setItem(KEY, name) : localStorage.removeItem(KEY); } catch (e) {} };
+
+  function tags(v) {
+    const n = `${v.name} ${v.voiceURI}`, t = [v.lang];
+    if (/natural/i.test(n)) t.push("natural");
+    if (/premium|enhanced/i.test(n)) t.push("high quality");
+    t.push(v.localService === false ? "online" : "on this device");
+    return t.join(" · ");
+  }
+  function row(v, chosen) {
+    const r = document.createElement("div"); r.className = "row" + (chosen ? " chosen" : "");
+    const info = document.createElement("div"); info.className = "info";
+    const nm = document.createElement("div"); nm.className = "name"; nm.textContent = v.name;
+    const tg = document.createElement("div"); tg.className = "tags"; tg.textContent = tags(v);
+    info.append(nm, tg);
+    const play = document.createElement("button"); play.type = "button"; play.className = "play"; play.textContent = "▶ Hear";
+    play.addEventListener("click", () => KIT.say(SAMPLE, { voice: v }));
+    const use = document.createElement("button"); use.type = "button"; use.className = "use"; use.textContent = chosen ? "✓ Using" : "✓ Use";
+    use.addEventListener("click", () => { store(v.name); KIT.say("I'll be your voice for the games!", { voice: v }); draw(); });
+    r.append(info, play, use);
+    return r;
+  }
+  function draw() {
+    const all = KIT.rankVoices(), pick = KIT.voice(), mine = saved();
+    const en = all.filter((v) => /^en/i.test(v.lang)), rest = all.filter((v) => !/^en/i.test(v.lang));
+    $("english").replaceChildren(...en.map((v) => row(v, pick && v.name === pick.name)));
+    $("other").replaceChildren(...rest.map((v) => row(v, pick && v.name === pick.name)));
+    $("otherHead").hidden = !rest.length;
+    $("none").hidden = all.length > 0;
+    $("current").textContent = pick ? pick.name : "the browser's default voice";
+    $("how").textContent = mine && pick && pick.name === mine ? "(your pick)" : "(picked automatically)";
+    $("auto").hidden = !mine;
+  }
+  $("auto").addEventListener("click", () => { store(null); draw(); KIT.say(SAMPLE); });
+  draw();
+  if (window.speechSynthesis) speechSynthesis.addEventListener("voiceschanged", draw);
+})();
+</script>
+</body>
+</html>

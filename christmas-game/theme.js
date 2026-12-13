@@ -26,6 +26,8 @@ window.SEASON = {
     hat: "I want my hat back!",             // a paper hat or Santa hat swiped, then given back
     thieves: [{ name: "Robin", face: "🐦" }, { name: "Rudolph", face: "🦌" }],
   },
-  // the TV announcer's voice (speechSynthesis, en-GB)
-  voice: { lang: "en-GB", pitch: 1.3, rate: 1.05 },
+  // the TV announcer's voice, used by KIT.say (speechSynthesis, en-GB). A pitch far from 1 makes
+  // synthetic voices sound robotic. prefer: voice-name fragments to try first, e.g. ["Libby", "Google UK English Female"];
+  // empty means KIT picks the most natural voice the device has. voices.html picks one per device instead.
+  voice: { lang: "en-GB", pitch: 1.05, rate: 1.0, prefer: [] },
 };
