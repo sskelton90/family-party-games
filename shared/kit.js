@@ -181,5 +181,78 @@ window.KIT = (() => {
       fx.sparkle(v * 0.55, 5, end + 0.25);
     },
   };
+
+  // ===== The TV announcer: KIT.say(text, { queue, minor, pitch, rate }) =====
+  // Picks the most natural voice the device has, rather than its (often robotic) default:
+  //   1. the one picked on voices.html (localStorage "kit-voice", per browser)
+  //   2. SEASON.voice.prefer: name fragments, in order
+  //   3. Edge's "Natural" voices, Chrome's "Google UK English", Apple's Premium/Enhanced voices
+  //   4. any en-GB voice, any English voice, then the device default
+  // queue: wait for the current line instead of cutting it off. minor: skip if anything is being said.
+  // Network voices (Google, Edge Natural) can fail offline: then the line is said again with a local voice.
+  const synth = window.speechSynthesis;
+  let voices = [], remoteBroken = false;
+  const loadVoices = () => { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } return voices; };
+  if (synth) {
+    loadVoices();
+    try { synth.addEventListener("voiceschanged", loadVoices); } catch (e) { synth.onvoiceschanged = loadVoices; }
+  }
+  const settings = () => (window.SEASON && window.SEASON.voice) || {};
+  function voiceScore(v, lang) {
+    const n = `${v.name} ${v.voiceURI}`;
+    const l = (v.lang || "").replace("_", "-");
+    let s = l.toLowerCase() === lang.toLowerCase() ? 100 : /^en/i.test(l) ? 40 : -1000;
+    if (/natural/i.test(n)) s += 60;                          // Edge (Windows 11): Sonia, Libby, Maisie, Ryan…
+    else if (/premium/i.test(n)) s += 55;                     // Apple downloadable voices
+    else if (/enhanced/i.test(n)) s += 50;
+    else if (/^google/i.test(v.name)) s += 45;                // Chrome: "Google UK English Female"
+    if (/female|sonia|libby|serena|kate|martha/i.test(n)) s += 3;
+    if (/novelty|whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|albert|jester|organ|superstar/i.test(n)) s -= 500;
+    if (remoteBroken && v.localService === false) s -= 300;
+    return s;
+  }
+  function pickVoice() {
+    if (!voices.length) loadVoices();
+    if (!voices.length) return null;
+    const cfg = settings(), lang = cfg.lang || "en-GB";
+    let saved = null;
+    try { saved = localStorage.getItem("kit-voice"); } catch (e) {}
+    const named = (frag) => voices.find((v) => v.name === frag) || voices.find((v) => v.name.toLowerCase().includes(frag.toLowerCase()));
+    if (saved) { const v = voices.find((x) => x.name === saved); if (v && !(remoteBroken && v.localService === false)) return v; }
+    for (const frag of cfg.prefer || []) {
+      const v = named(frag);
+      if (v && !(remoteBroken && v.localService === false)) return v;
+    }
+    let best = null, bestScore = -Infinity;
+    for (const v of voices) { const sc = voiceScore(v, lang); if (sc > bestScore) { best = v; bestScore = sc; } }
+    return bestScore > 0 ? best : null;
+  }
+  function say(text, opts = {}) {
+    try {
+      if (!synth || !text) return;
+      if (opts.minor && (synth.pending || synth.speaking)) return;
+      if (!opts.queue) synth.cancel();
+      const cfg = settings();
+      const u = new SpeechSynthesisUtterance(String(text));
+      u.lang = cfg.lang || "en-GB";
+      u.pitch = opts.pitch != null ? opts.pitch : (cfg.pitch || 1);
+      u.rate = opts.rate != null ? opts.rate : (cfg.rate || 1);
+      const v = opts.voice || pickVoice();
+      if (v) { u.voice = v; u.lang = v.lang; }
+      if (v && v.localService === false && !opts.retried) {
+        u.onerror = (e) => {
+          if (e && (e.error === "interrupted" || e.error === "canceled")) return;
+          remoteBroken = true;                                 // e.g. no internet: use a voice on the device from now on
+          say(text, { ...opts, queue: true, retried: true, voice: null });
+        };
+      }
+      synth.speak(u);
+    } catch (e) {}
+  }
+  fx.say = say;
+  fx.voices = () => loadVoices().slice();
+  fx.voice = () => pickVoice();
+  // every voice, most natural first (for voices.html)
+  fx.rankVoices = () => { const lang = settings().lang || "en-GB"; return loadVoices().slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang)); };
   return fx;
 })();

@@ -50,7 +50,7 @@ The phrases are in `SEASON.gags`. The thief is always an extra character, never 
 ```
 index.html                 season switch (root); bubble.html etc. are stubs forwarding old Halloween links
 halloween-game/            8 games + index.html (games list) + theme.js + theme.css
-christmas-game/            index.html (games list) + theme.js + theme.css; games get added here
+christmas-game/            index.html (games list) + theme.js + theme.css + voices.html (pick the TV voice); games get added here
 shared/
   net.js                   connection layer (PeerJS); season-aware via window.SEASON
   kit.js                   window.KIT sound kit
@@ -123,6 +123,11 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **Building blocks:** `tone(type, f0, f1, dur, vol, delay, vib, rate)`, `noise({f0, f1, q, type, dur, vol, delay, attack, echo, pan})`
 - **Effects:** `pop`, `boing(f)`, `knock`, `chomp`, `sparkle`, `whoosh`, `wind`, `rustle`, `blub`, `splash(f)`, `poof`, `ding(f)`, `fanfare(notes)`
 - **Christmas:** `jingle(v, shakes, delay)` (sleigh bells), `bell(f, v, dur, delay)`, `bellFanfare(notes, v, step)`
+- **The announcer:** `say(text, { queue, minor, pitch, rate })`. Christmas games and the template speak only through it.
+  - It picks the most natural voice the device has: the one picked on `<season>/voices.html` (localStorage `kit-voice`), then `SEASON.voice.prefer`, then Edge's "Natural" voices, Chrome's "Google UK English", Apple's Premium/Enhanced voices, then any en-GB voice.
+  - If an online voice fails (no internet), the line is said again with a voice on the device.
+  - Keep the pitch near 1 (`SEASON.voice.pitch`): a high pitch makes synthetic voices sound robotic.
+  - Halloween games still have their own `speak()`.
 
 ### Look (shared/kit.css + `<season>/theme.css`)
 - **Tokens:**
@@ -138,7 +143,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **Changing the Christmas art:** edit and re-run `python3 tools/art/christmas.py` (it rewrites the SVG data in place).
 
 ### Seasons (`<season>/theme.js` → `window.SEASON`)
-- **Fields:** `id`, `name`, `prefix` (unique per season), `games` (ids allowed for `goto`), `players` (`name, toy, face, color, glow`), `places`, `gags`, `voice`.
+- **Fields:** `id`, `name`, `prefix` (unique per season), `games` (ids allowed for `goto`), `players` (`name, toy, face, color, glow`), `places`, `gags`, `voice` (`lang, pitch, rate, prefer`).
 - **Christmas cast: the children's own toys.** Doggy (light blue) and Fluffhorn (pink) belong to the 5-year-old; Wendy (yellow) and Phil (green) to the 2-year-old.
   - Their pictures were made from photos in an image tool (one 2×2 character sheet per toy: stand, wave, cheer, surprised; no clothes or hats), then cut out with `tools/art/cutout.py sheet.jpg shared/art/toys/<toy> stand wave cheer surprised --head=stand,cheer,surprised`. **Never commit the photos.**
   - The thieves are a 🐦 Robin and Rudolph (drawn with a red nose and a name tag).
