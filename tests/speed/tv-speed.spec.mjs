@@ -82,3 +82,6 @@ speedTest({ season: "christmas", game: "reindeer", phones: 4,
     if ((await lastState(phones[0]))?.phase === "done") await tryTap(phones[0].locator("#bigbtn"));
     await Promise.all(phones.map((p) => tryTap(p.locator("#bigbtn"))));
   } });
+// Candy Cane Crush: four toys stomping at once, canes shattering and pieces flying to the giant cane
+speedTest({ season: "christmas", game: "crush", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
+  drive: async ({ phones }) => { for (const p of phones) await tryTap(p.locator("#bigbtn"), { times: 2, phase: "play" }); } });
