@@ -94,8 +94,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .sleigh .face { left: calc(var(--u) * 9); bottom: calc(var(--u) * 9); font-size: calc(var(--u) * 17); }
 .sleigh .cargo { left: calc(var(--u) * 26); bottom: calc(var(--u) * 6); font-size: calc(var(--u) * 11); transition: opacity .15s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
 .sleigh .cargo.off { opacity: 0; transform: scale(.3); }
-.sleigh .face.bounce { animation: bounce .4s ease-out; }
-.lane.done .sleigh .face { animation: party .6s ease-in-out infinite; }
+.sleigh .rider { inset: 0; transform-origin: calc(var(--u) * 18.8) calc(var(--u) * 12.5); }   /* face, hat (and pants) move as one, about the face's middle */
+.sleigh .rider > * { position: absolute; }
+.sleigh .rider.bounce { animation: bounce .4s ease-out; }
+.lane.done .sleigh .rider { animation: party .6s ease-in-out infinite; }
 .sleigh .santa { left: calc(var(--u) * 13); top: calc(var(--u) * -4); width: calc(var(--u) * 13); height: calc(var(--u) * 10.4); transform: rotate(-12deg); transition: opacity .2s; }
 .sleigh .santa.off { opacity: 0; }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(var(--u) * -6)) rotate(-10deg); } }
@@ -234,11 +236,11 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .pad-title { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cast span, .lane.done .sleigh .face, .bigbtn.go, .robin .rb, .house.lit .folk { animation: none !important; }
-  .sleigh .face.bounce, .prize, .ripple, .lane .got span.on, .banner { animation-duration: .01s; }
+  .cast span, .lane.done .sleigh .rider, .bigbtn.go, .robin .rb, .house.lit .folk { animation: none !important; }
+  .sleigh .rider.bounce, .prize, .ripple, .lane .got span.on, .banner { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
+<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -424,7 +426,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const head = el("div", "head"); head.append(el("div", "tag", x.pl.name), got);
       const sleigh = el("div", "sleigh");
       const face = CAST.face(x.pl), hat = santa(), cargo = el("span", "cargo", "🎁");
-      sleigh.append(el("span", "ride", "🛷"), cargo, face, hat);
+      const rider = el("div", "rider"); rider.append(face, hat);
+      sleigh.append(el("span", "ride", "🛷"), cargo, rider);
       lane.append(head, el("div", "snowbank"));
       const houses = HX.map((hx) => {
         const h = el("div", "house");
@@ -436,7 +439,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       });
       lane.appendChild(sleigh);
       stage.appendChild(lane);
-      x.el = { lane, got, sleigh, face, hat, cargo, houses, W: 1, H: 1, u: 1, hu: 1 };
+      x.el = { lane, got, sleigh, rider, face, hat, cargo, houses, W: 1, H: 1, u: 1, hu: 1 };
       fillHouses(x);
     }
     function fillHouses(x) {      // who lives on this street, what they wished for, and who already has a present
@@ -564,7 +567,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       e.lane.appendChild(d); d.classList.add("in");
       setTimeout(() => d.remove(), 600 / FAST);
       if (how === "caught") { h.folk.classList.add("reach"); speak("Got it!", true, true); boing(x.i, .18); }
-      else { KIT.whoosh(.13, false, .4); restart(e.face, "bounce"); }
+      else { KIT.whoosh(.13, false, .4); restart(e.rider, "bounce"); }
       setTimeout(() => {
         h.el.classList.add("lit"); h.el.classList.remove("glow"); h.folk.classList.remove("reach");
         if (how === "hit") restart(h.el.querySelector(".puff"), "go");
@@ -597,7 +600,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function playStreet(x) {      // finished your street? play with it while the others finish theirs
       const e = x.el; if (!e) return;
       const h = e.houses[Math.floor(Math.random() * HOUSES)];
-      restart(h.el.querySelector(".twinkle"), "go"); restart(h.el.querySelector(".puff"), "go"); restart(e.face, "bounce");
+      restart(h.el.querySelector(".twinkle"), "go"); restart(h.el.querySelector(".puff"), "go"); restart(e.rider, "bounce");
       KIT.sparkle(.08, 3); boing(x.i, .12);
     }
 
@@ -640,7 +643,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       }, 2300);
       later(() => { x.paused = true; const t = hatSpot(x); robinTo(t[0], t[1], 1100); plan.hat = "returning"; share(); }, 4000);
       later(() => {                                    // plonk: the hat goes back on
-        rbHat.classList.remove("on"); x.hatOn = true; x.paused = false; restart(x.el && x.el.face, "bounce"); draw(x);
+        rbHat.classList.remove("on"); x.hatOn = true; x.paused = false; restart(x.el && x.el.rider, "bounce"); draw(x);
         KIT.sparkle(.18, 6); speak(`Sorry, ${x.pl.name}! Here's your hat!`, true);
         plan.hat = "back"; share();
         robinTo(innerWidth + 80, -innerHeight * .1, 1000);

@@ -92,8 +92,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .sleigh .face { left: calc(var(--u) * 9); bottom: calc(var(--u) * 9); font-size: calc(var(--u) * 17); }
 .sleigh .cargo { left: calc(var(--u) * -3); bottom: calc(var(--u) * 10); font-size: calc(var(--u) * 12); opacity: 0; transform: scale(.3); transition: opacity .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
 .sleigh .cargo.on { opacity: 1; transform: none; }
-.sleigh .face.bounce { animation: bounce .4s ease-out; }
-.lane.done .sleigh .face { animation: party .6s ease-in-out infinite; }
+.sleigh .rider { inset: 0; transform-origin: calc(var(--u) * 18.8) calc(var(--u) * 12.5); }   /* face, hat (and pants) move as one, about the face's middle */
+.sleigh .rider > * { position: absolute; }
+.sleigh .rider.bounce { animation: bounce .4s ease-out; }
+.lane.done .sleigh .rider { animation: party .6s ease-in-out infinite; }
 .sleigh .santa { left: calc(var(--u) * 13); top: calc(var(--u) * -4); width: calc(var(--u) * 13); height: calc(var(--u) * 10.4); opacity: 0; transform: rotate(-12deg); transition: opacity .2s; }
 .sleigh .santa.on { opacity: 1; }
 .sleigh .hp { left: calc(var(--u) * 11); top: calc(var(--u) * -6); font-size: calc(var(--u) * 13); opacity: 0; }
@@ -231,11 +233,11 @@ body.kit-calm .item i { animation: none; }
   .pad-title { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cast span, .lane.done .sleigh .face, .bigbtn.go, .item i, .helper i, .robin .rb { animation: none !important; }
-  .sleigh .face.bounce, .prize, .ripple, .lane .got span.on { animation-duration: .01s; }
+  .cast span, .lane.done .sleigh .rider, .bigbtn.go, .item i, .helper i, .robin .rb { animation: none !important; }
+  .sleigh .rider.bounce, .prize, .ripple, .lane .got span.on { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
+<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -412,7 +414,8 @@ body.kit-calm .item i { animation: none; }
       for (let k = 0; k < GOAL; k++) got.appendChild(el("span", "", "🎁"));
       const sleigh = el("div", "sleigh");
       const face = CAST.face(x.pl), hat = santa(), hp = el("span", "hp", "🩲");
-      sleigh.append(el("span", "ride", "🛷"), el("span", "cargo", "🎁"), face, hat, hp);
+      const rider = el("div", "rider"); rider.append(face, hat, hp);
+      sleigh.append(el("span", "ride", "🛷"), el("span", "cargo", "🎁"), rider);
       const head = el("div", "head"); head.append(tag, got);
       lane.append(head, sleigh);
       const houses = [];
@@ -428,7 +431,7 @@ body.kit-calm .item i { animation: none; }
       // anything in the air was part of the old strips: start the sky afresh, keep the score
       x.items = [];
       if (plan && plan.hat === "away" && !x.hatCaught) x.hatDue = true;
-      x.el = { lane, got, sleigh, face, hat, hp, cargo: sleigh.querySelector(".cargo"), houses, helper, W: 1, H: 1, u: 1, hu: 1 };
+      x.el = { lane, got, sleigh, rider, face, hat, hp, cargo: sleigh.querySelector(".cargo"), houses, helper, W: 1, H: 1, u: 1, hu: 1 };
       for (let k = 0; k < x.carry; k++) wantHouse(x);
     }
     function measure() {
@@ -557,7 +560,7 @@ body.kit-calm .item i { animation: none; }
     function caught(x, it) {
       it.caught = true; it.el.classList.add("gone");
       setTimeout(() => it.el.remove(), 320);
-      restart(x.el.face, "bounce");
+      restart(x.el.rider, "bounce");
       if (it.kind === "gift") {
         x.got++; x.carry++; x.misses = 0;
         bell(x.i); KIT.jingle(.08, 2);

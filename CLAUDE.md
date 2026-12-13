@@ -116,6 +116,7 @@ Every player picture goes through `CAST`, never `textContent = pl.face`, so a to
 - `CAST.pose(el, pose)`: `"head"` (smiling), `"cheer"` (finished, prizes) or `"surprised"` (hat stolen, pants gone). Emoji players ignore it.
 - A toy picture is 1em tall in a 1.15em box, so size it with `font-size` like an emoji. The wider poses (arms up) spill sideways, so a pose change never moves the layout.
 - Hats are drawn by the games on top of the picture, so the player art has no clothes and works in every season.
+  Put the face and its hat (and pants) in one wrapper and animate the wrapper, so the hat stays on during a bounce or wiggle.
 - Text-only places (speech, toasts) use `pl.name`; `pl.face` (an emoji) is only the stand-in for players without a toy.
 
 ### `KIT` (shared/kit.js)

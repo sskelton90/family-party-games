@@ -70,9 +70,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .end.l .lean { transform: translateX(calc(var(--p) * -2.4vw)) rotate(calc(var(--p) * -10deg)); }
 .end.r .lean { transform: translateX(calc(var(--p) * 2.4vw)) rotate(calc(var(--p) * 10deg)); }
 .end .face { font-size: calc(var(--s) * 19vh); line-height: 1.05; }
-.end .face.bounce { animation: bounce .3s ease-out; }
-.pair.done .end .face { animation: party .6s ease-in-out infinite; }
-.end.r .face { animation-delay: .3s; }
+.end .bob { display: flex; flex-direction: column; align-items: center; }   /* the crown and face move as one */
+.end .bob.bounce { animation: bounce .3s ease-out; }
+.pair.done .end .bob { animation: party .6s ease-in-out infinite; }
+.end.r .bob { animation-delay: .3s; }
 .end .name { font-weight: 800; font-size: calc(var(--s) * 4.2vh); line-height: 1.1; color: var(--c); }
 .shelf { display: flex; gap: .5vw; padding: .4vh .8vw; border-radius: 2vh; background: var(--glass); border: .4vh solid var(--c);
   font-size: calc(var(--s) * 6vh); line-height: 1.1; }
@@ -240,11 +241,11 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .haul { font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cast span, .pair.done .end .face, .pair.tense .shake, .thief.trot .th-body, .bigbtn.go { animation: none !important; }
-  .end .face.bounce, .shelf span.got, .haul span.new, .prize, .ripple, .cracker.tug, .cracker.fresh { animation-duration: .01s; }
+  .cast span, .pair.done .end .bob, .pair.tense .shake, .thief.trot .th-body, .bigbtn.go { animation: none !important; }
+  .end .bob.bounce, .shelf span.got, .haul span.new, .prize, .ripple, .cracker.tug, .cracker.fresh { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=702ad60d">
+<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -424,12 +425,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const d = el("div", `end ${side}${x ? "" : " robin"}`);
       d.style.setProperty("--c", x ? x.pl.color : "var(--paper)");
       const shout = el("div", "shout", SEASON.gags.hat);
-      const lean = el("div", "lean"), cr = crown(), face = x ? CAST.set(el("div", "face"), x.pl) : el("div", "face", ROBIN.face);
-      lean.append(cr, face);
+      const lean = el("div", "lean"), bob = el("div", "bob"), cr = crown(), face = x ? CAST.set(el("div", "face"), x.pl) : el("div", "face", ROBIN.face);
+      bob.append(cr, face); lean.append(bob);
       const shelf = el("div", "shelf");
       for (let k = 0; k < CRACKERS; k++) shelf.appendChild(el("span", "", GIFT));
       d.append(shout, lean, el("div", "name", x ? x.pl.name : ROBIN.name), shelf);
-      return { x, el: d, crown: cr, face, shelf, shout };
+      return { x, el: d, crown: cr, face, bob, shelf, shout };
     }
     function makeLane(who) {
       const lane = { who, n: 0, meter: 0, stage: "idle", timers: [], robinAcc: 0, victim: null, taps: 0, ready: false };
@@ -525,7 +526,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       lane.meter = Math.min(GOAL, lane.meter + (behind(lane) ? 2 : 1));
       setP(lane);
       restart(lane.cracker, "tug");
-      const e = lane.ends[side]; if (e) restart(e.face, "bounce");
+      const e = lane.ends[side]; if (e) restart(e.bob, "bounce");
       const p = lane.meter / GOAL;
       KIT.noise({ f0: 260 + p * 700, f1: 420 + p * 1100, q: 7, dur: .13, vol: .1 + p * .08, echo: .3 });   // the cardboard creaks
       boing(who, .12);
