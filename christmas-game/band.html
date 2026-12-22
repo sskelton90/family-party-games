@@ -175,7 +175,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -284,7 +284,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     $("screen").hidden = false; $("start").hidden = false;
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, el: null, lane: null, track: null, hat: null, face: null, notes: [], got: new Set() }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "";
-    let t0 = 0, sched = 0, schedTimer = 0, robinStage = 0, victim = null, timers = [];
+    let t0 = 0, sched = 0, schedTimer = 0, robinStage = 0, victim = null, gag = { pants: false, hat: false }, timers = [];
 
     const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
     const songT = () => (performance.now() - t0) / 1000 * FAST - LEAD;
@@ -421,11 +421,11 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         flyTo(innerWidth * 1.1, -innerHeight * 0.2);
       }
     }
-    function resetRobin() {
+    function resetRobin(gag) {
       robinStage = 0; robinEl.classList.remove("holding"); robinEl.style.transitionDuration = "0s";
       robinEl.style.transform = "translate(-20vw, -20vh)";
       P.forEach((x) => { if (x.hat) x.hat.classList.remove("gone"); CAST.pose(x.face, "head"); });
-      victim = pickVictim();
+      victim = gag && gag.hat ? pickVictim() : null;   // the jokes are rationed: some songs have no robin
     }
     function pickVictim() { const list = present(); return list.find((x) => x.i === 3) || list[list.length - 1]; }   // the "Ho ho ho!" player
 
@@ -435,7 +435,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       P.forEach((x) => x.hat && x.hat.classList.remove("gone")); robinEl.classList.remove("holding");
       present().forEach((x) => { if (x.el) x.el.classList.add("bow"); CAST.pose(x.face, "cheer"); });   // everyone takes a bow together
       KIT.bellFanfare([784, 988, 1175, 1568]);
-      // pants fly out of the drum on the big finish
+      // pants fly out of the drum on the big finish (on the songs that have the pants joke)
+      if (gag.pants) pantsFly();
+      lobbyMessage(); share();
+      later(prizeTime, 2600);
+    }
+    function pantsFly() {
       const drum = document.createElement("div"); drum.className = "drum"; drum.textContent = "🥁"; document.body.appendChild(drum);
       for (let k = 0; k < 7; k++) {
         const e = document.createElement("div"); e.className = "pants"; e.textContent = "🩲";
@@ -445,8 +450,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       }
       setTimeout(() => drum.remove(), 3000);
       speak(SEASON.gags.pants);
-      lobbyMessage(); share();
-      later(prizeTime, 2600);
     }
     function prizeTime() {
       if (phase !== "done") return;
@@ -471,7 +474,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         if (x.track) { const tr = newTrack(); x.track.replaceWith(tr); x.track = tr; }
         if (x.el) x.el.classList.remove("bow");
       });
-      resetRobin();
+      gag = KIT.gags(); resetRobin(gag);
       lobbyMessage(); share();
       speak("Here comes the band!");
       clearInterval(schedTimer); schedTimer = setInterval(tick, 150); tick();

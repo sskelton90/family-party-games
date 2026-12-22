@@ -253,7 +253,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -390,13 +390,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, el: null }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "";
-    let team = 0, round = 0, street = 0, plan = { pants: "", hat: "" }, jingleAt = 0, endTimer = 0;
+    let team = 0, round = 0, street = 0, plan = { pants: "", hat: "", jokes: {} }, jingleAt = 0, endTimer = 0;
     const timers = [];
     const later = (fn, ms) => { const t = setTimeout(fn, ms / FAST); timers.push(t); return t; };
 
     const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
     const place = (s = street) => SEASON.places[(round * STREETS + s) % SEASON.places.length];
-    const folkAt = (s, k) => (s === 1 && k === 1 ? GRANDPA : FOLK[(round * GOAL + s * HOUSES + k) % FOLK.length]);
+    const folkAt = (s, k) => (s === 1 && k === 1 && plan.jokes && plan.jokes.pants ? GRANDPA : FOLK[(round * GOAL + s * HOUSES + k) % FOLK.length]);
 
     function fresh(x) {           // a player's whole game
       Object.assign(x, { given: 0, hits: 0, misses: 0 });
@@ -623,7 +623,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       return r ? [r.left - r.width * .2, r.top - r.height * .9] : [innerWidth * .5, innerHeight * .3];
     }
     function gags() {
-      if (street === STREETS - 1 && plan.hat === "" && present().some((x) => x.given > (STREETS - 1) * HOUSES)) stealHat();
+      if (plan.jokes.hat && street === STREETS - 1 && plan.hat === "" && present().some((x) => x.given > (STREETS - 1) * HOUSES)) stealHat();
     }
     function stealHat() {
       const list = present(), x = list[round % list.length];     // a different toy's hat each game
@@ -678,7 +678,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       KIT.jingle(.18, 4);
       speak(`Welcome to ${place()}!`, true);
       if (s === 0) speak("When the arrow comes, tap!", true);
-      if (s === 1) { plan.pants = "asked"; share(); speak(`Grandpa says: ${SEASON.gags.pants}`, true); }
+      if (s === 1 && plan.jokes.pants) { plan.pants = "asked"; share(); speak(`Grandpa says: ${SEASON.gags.pants}`, true); }
     }
     function countUp() {          // count every delivery together, then Santa leaves a present for every toy
       phase = "count"; share(); lobbyMessage();
@@ -713,7 +713,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (phase === "done") round++;
       team = 0; $("teamCount").textContent = "0";
       robin.hidden = true; rbHat.classList.remove("on"); $("banner").hidden = true;
-      plan = { pants: "", hat: "" };
+      plan = { pants: "", hat: "", jokes: KIT.gags() };   // the jokes are rationed: Grandpa and the Robin don't visit every game
       P.forEach(fresh);
       $("prizes").hidden = true;
       startStreet(0);

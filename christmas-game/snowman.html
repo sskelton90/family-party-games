@@ -224,7 +224,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 <svg class="patdefs" aria-hidden="true"><defs id="patDefs"></defs></svg>
 
 <section class="view home" id="home">
@@ -785,16 +785,17 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       event = null; $("speech").hidden = true;
       scheduleEvent(); share();
     }
-    function scheduleEvent() { nextEventAt = performance.now() + (30000 + Math.random() * 30000) / FAST; }
+    function scheduleEvent() { nextEventAt = performance.now() + (40000 + Math.random() * 40000) / FAST; }
     setInterval(() => {
       if (event || performance.now() < nextEventAt) return;
       const ready = visible().filter(x => x.slot && !x.busy && !x.queue.length && (x.face.pants || x.face.hat));
       if (!ready.length) { nextEventAt = performance.now() + 8000 / FAST; return; }
-      const x = ready[Math.floor(Math.random() * ready.length)];
-      const gags = [];
-      if (x.face.pants) gags.push(pantsBlowOff);
-      if (x.face.hat) gags.push(hatSteal);
-      gags[Math.floor(Math.random() * gags.length)](x);
+      // the jokes are rationed (KIT.gags): some of these moments pass with no joke at all
+      const joke = KIT.gags(), options = [];
+      ready.forEach(x => { if (joke.pants && x.face.pants) options.push([x, pantsBlowOff]); if (joke.hat && x.face.hat) options.push([x, hatSteal]); });
+      if (!options.length) { scheduleEvent(); return; }
+      const [x, gag] = options[Math.floor(Math.random() * options.length)];
+      gag(x);
     }, 1000 / FAST);
 
     function handleAct(p, a) {

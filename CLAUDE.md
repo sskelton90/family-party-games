@@ -27,6 +27,9 @@ https://stevenskelton.co.uk (the custom domain belongs to this repo; see `CNAME`
 - "I want my hat back!": a cheeky character steals a hat and gives it back.
 
 The phrases are in `SEASON.gags`. The thief is always an extra character, never one of the players.
+A joke every round stops being funny, so the jokes are rationed: the TV calls `KIT.gags()` as each round starts
+and gets `{ pants, hat }`. At most one joke a round, each about one round in three, never the same one twice running
+(a shuffled bag in sessionStorage, shared by every game in the visit). A round without a joke counts it as done.
 
 **Names and players**
 - Place names use alliteration (`SEASON.places`).
@@ -124,6 +127,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **Building blocks:** `tone(type, f0, f1, dur, vol, delay, vib, rate)`, `noise({f0, f1, q, type, dur, vol, delay, attack, echo, pan})`
 - **Effects:** `pop`, `boing(f)`, `knock`, `chomp`, `sparkle`, `whoosh`, `wind`, `rustle`, `blub`, `splash(f)`, `poof`, `ding(f)`, `fanfare(notes)`
 - **Christmas:** `jingle(v, shakes, delay)` (sleigh bells), `bell(f, v, dur, delay)`, `bellFanfare(notes, v, step)`
+- **The in-jokes:** `gags()` says which joke (if any) this round has; see "Comically silly" above.
 - **The announcer:** `say(text, { queue, minor, pitch, rate })`. Christmas games and the template speak only through it.
   - It picks the most natural voice the device has: the one picked on `<season>/voices.html` (localStorage `kit-voice`), then `SEASON.voice.prefer`, then Edge's "Natural" voices, Chrome's "Google UK English", Apple's Premium/Enhanced voices, then any en-GB voice.
   - If an online voice fails (no internet), the line is said again with a voice on the device.
@@ -175,6 +179,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - [ ] Nothing to read on the phone. One or two big buttons, with pictures not words; at least 25% of the screen width each.
 - [ ] No losing. Everyone ends with a prize or a cheer, nobody is "out", and nobody waits long (pair players or take turns).
 - [ ] Pants gag and hat gag included, in this season's clothes. The thief gives the hat back.
+  Each round asks `KIT.gags()` whether it has them; the game must still finish when it has neither.
 - [ ] The TV says the important things out loud (en-GB), in short sentences.
 - [ ] Sounds come from `KIT`. Each player gets their own pitch, and a fanfare (or `bellFanfare`) plays for the big moment.
 - [ ] Animations use only transform and opacity; no filters on moving things. A canvas uses a sprite cache and a capped `dt`.
@@ -210,6 +215,7 @@ SCREENSHOTS=docs/screenshots npm test -- cracker   # save tv.png / phone0.png / 
 
 **Writing a game test (`tests/games/<season>/<id>.spec.mjs`)**
 - `gameTest({ season, game, play })` opens the TV and two phones, picks players 0 and 1, and taps Start on the TV.
+- Game tests see both jokes every round (`window.__gags = "both"`, set by `newPartyContext`; pass `gags: ""` for the real ration).
 - `speed: 8` fast-forwards the game's own waits (shows, cut-scenes, helpers). The game must support it: divide its timer delays by `window.__testSpeed` (see Cracker Pull's `FAST`). Use it for games with long shows between taps.
 - Then it calls `play({ tv, phones })`, takes screenshots, and checks that everyone follows 🎮 back to the games list and that no page threw an error.
 - **Helpers:**

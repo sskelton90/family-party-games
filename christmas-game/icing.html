@@ -229,7 +229,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -643,7 +643,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       for (const x of present()) { if (!x.col) makeCol(x); joinBiscuit(x); drawHead(x); }
       requestAnimationFrame(measure);
       KIT.jingle(.14, 3);
-      if (biscuit === 0) {                                   // both gags happen on the gingerbread person
+      if (biscuit === 0) {                                   // the gags (on the rounds that have them) happen on the gingerbread person
         later(() => gag("pants"), 9000);
         later(() => gag("hat"), 20000);
       }
@@ -842,9 +842,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         if (x.col) { x.col.slot.textContent = ""; x.col.pslots.forEach((s) => { s.textContent = ""; }); x.col.el.classList.remove("won", "done"); }
       });
       const ids = present().map((x) => x.i), pick = (a) => a[Math.floor(Math.random() * a.length)];
-      const pantsP = pick(ids);
+      const pantsP = pick(ids), jokes = KIT.gags();   // the jokes are rationed: a round without one counts it as done
       plan = { pantsP, hatP: pick(ids.length > 1 ? ids.filter((i) => i !== pantsP) : ids),
-               pantsStarted: false, pantsDone: false, hatStarted: false, hatDone: false, busy: false, nibbled: false };
+               pantsStarted: !jokes.pants, pantsDone: !jokes.pants, hatStarted: !jokes.hat, hatDone: !jokes.hat, busy: false, nibbled: false };
       sizeStage();
       startBiscuit();
       lobbyMessage();

@@ -258,7 +258,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- pictures drawn once and reused: the paper crown and the left half of a cracker (the right half is its mirror) -->
 <svg class="defs" aria-hidden="true">
@@ -678,9 +678,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       P.forEach((x) => { x.haul = []; x.hat = false; });
       $("prizes").hidden = true;
       phase = "play";
-      const n = pairs(present()).length;
-      plan = { thiefLane: Math.floor(Math.random() * n), thiefAt: 2, thiefDone: false,
-               pantsLane: Math.floor(Math.random() * n), pantsAt: 1 + Math.floor(Math.random() * CRACKERS), pantsDone: false };
+      const n = pairs(present()).length, jokes = KIT.gags();   // the jokes are rationed: a round without one counts it as done
+      plan = { thiefLane: Math.floor(Math.random() * n), thiefAt: 2, thiefDone: !jokes.hat,
+               pantsLane: Math.floor(Math.random() * n), pantsAt: 1 + Math.floor(Math.random() * CRACKERS), pantsDone: !jokes.pants };
       layout(true);
       lanes.forEach((l) => restart(l.cracker, "fresh"));
       lobbyMessage(); share();

@@ -27,13 +27,16 @@ export function pageUrl(season, game, query = "") {
 // `calm` holds the sky, snow, fog and firelight still, like body.kit-calm. Without a GPU every page
 // draws them in software, and with many tests running at once that used most of the test time.
 // The TV-speed check passes calm: false, because measuring that drawing is its job.
+// `gags` ("both" by default) makes KIT.gags() give both in-jokes every round, so every game test sees
+// them; real play rations them (see shared/kit.js). Pass gags: "" to get the real ration.
 const CALM_CSS = ".kit-stars i, .kit-fog i, .kit-snow, .kit-snow i, .kit-land::after { animation-play-state: paused !important; }";
-export async function newPartyContext(browser, { latency = 0, bridge = null, speed = 0, calm = true } = {}) {
+export async function newPartyContext(browser, { latency = 0, bridge = null, speed = 0, calm = true, gags = "both" } = {}) {
   const ctx = await browser.newContext();
   if (bridge) await bridge.attach(ctx);
   await ctx.route(/peerjs\.min\.js/, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_PEER }));
   if (latency) await ctx.addInitScript((ms) => { window.__fakePeerLatency = ms; }, latency);
   if (speed) await ctx.addInitScript((x) => { window.__testSpeed = x; }, speed);
+  if (gags) await ctx.addInitScript((g) => { window.__gags = g; }, gags);
   if (calm) await ctx.addInitScript((css) => {
     document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); });
   }, CALM_CSS);

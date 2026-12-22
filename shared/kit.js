@@ -254,5 +254,28 @@ window.KIT = (() => {
   fx.voice = () => pickVoice();
   // every voice, most natural first (for voices.html)
   fx.rankVoices = () => { const lang = settings().lang || "en-GB"; return loadVoices().slice().sort((a, b) => voiceScore(b, lang) - voiceScore(a, lang)); };
+
+  // ----- the family in-jokes, rationed: a joke every round stops being funny -----
+  // The TV calls KIT.gags() once as each round starts and gets { pants, hat }: at most one joke a round.
+  // Rounds are dealt from a shuffled bag kept for the whole visit (every game shares it), so each joke
+  // turns up about one round in GAG_BAG.length, never two rounds running, and one round in three has none.
+  // Tests set window.__gags = "both" (party.mjs) to see both jokes every round.
+  const GAG_BAG = ["pants", "hat", ""], GAG_KEY = "kit-gag-bag";
+  fx.gags = () => {
+    if (window.__gags === "both") return { pants: true, hat: true };
+    if (window.__gags === "none") return { pants: false, hat: false };
+    let st = null;
+    try { st = JSON.parse(sessionStorage.getItem(GAG_KEY)); } catch (e) {}
+    if (!st || !Array.isArray(st.bag) || !st.bag.every((g) => GAG_BAG.includes(g))) st = { bag: [], last: "" };
+    if (!st.bag.length) {
+      const bag = GAG_BAG.slice();
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      if (bag[0] === st.last) bag.push(bag.shift());   // the same joke never two rounds running
+      st.bag = bag;
+    }
+    const g = st.bag.shift(); st.last = g;
+    try { sessionStorage.setItem(GAG_KEY, JSON.stringify(st)); } catch (e) {}
+    return { pants: g === "pants", hat: g === "hat" };
+  };
   return fx;
 })();
