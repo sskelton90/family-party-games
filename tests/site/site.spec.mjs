@@ -149,3 +149,15 @@ test.describe("games lists fit on the TV", () => {
     await expect(page.locator(".game .what").first()).toBeVisible();
   });
 });
+
+test("the in-jokes are rationed: at most one a round, never the same one twice running", async ({ page }) => {
+  await page.goto("/christmas-game/voices.html");
+  const rounds = await page.evaluate(() => Array.from({ length: 30 }, () => KIT.gags()));
+  const kinds = rounds.map((g) => (g.pants ? "pants" : "") + (g.hat ? "hat" : ""));
+  expect(kinds.every((k) => ["pants", "hat", ""].includes(k))).toBe(true);        // never both in one round
+  for (const k of ["pants", "hat", ""]) expect(kinds.filter((x) => x === k)).toHaveLength(10);   // one in three each
+  for (let i = 1; i < kinds.length; i++) expect(kinds[i], `round ${i}`).not.toBe(kinds[i - 1]);
+  // the bag carries on across pages in the same visit, so a new game doesn't start a fresh bag
+  const left = await page.evaluate(() => JSON.parse(sessionStorage.getItem("kit-gag-bag")).bag.length);
+  expect(left).toBe(0);
+});

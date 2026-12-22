@@ -273,7 +273,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -553,7 +553,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const sockAt = () => Math.floor(Math.random() * (PRESENTS - 1));     // never last: its partner turns up later
       let pantsP = list[turn % n], sockP = list[(turn + 1) % n];
       if (n === 1) { if (turn % 2) pantsP = null; else sockP = null; }      // one player: pants one round, the sock the next
-      plan = { victim: list[(turn + 2) % n], hatDone: false, robin: "", sockOwner: null, sockAt: -1, sockFound: false };
+      const jokes = KIT.gags();                                             // the jokes are rationed: not every round has them
+      if (!jokes.pants) pantsP = null;
+      plan = { victim: list[(turn + 2) % n], hatDone: !jokes.hat, robin: "", sockOwner: null, sockAt: -1, sockFound: false };
       turn++;
       list.forEach((x) => deal(x, [
         ...(x === pantsP ? [[PANTS, at()]] : []),

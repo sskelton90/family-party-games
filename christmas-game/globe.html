@@ -239,7 +239,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -622,9 +622,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       phase = "play"; scene = 0; cheering = false;
       P.forEach((x) => { x.hat = "on"; });
       const ids = present().map((x) => x.i), pick = (a) => a[Math.floor(Math.random() * a.length)];
-      const hatP = pick(ids);
-      plan = { hatP, hatAt: 1, hatDone: false,
-               pantsP: pick(ids.length > 1 ? ids.filter((i) => i !== hatP) : ids), pantsAt: pick([0, 2]), pantsDone: false };
+      const hatP = pick(ids), jokes = KIT.gags();   // the jokes are rationed: a round without one counts it as done
+      plan = { hatP, hatAt: 1, hatDone: !jokes.hat,
+               pantsP: pick(ids.length > 1 ? ids.filter((i) => i !== hatP) : ids), pantsAt: pick([0, 2]), pantsDone: !jokes.pants };
       startScene();
       lobbyMessage();
       speak(ids.length === 1 ? "Shake your snow globe! The Robin will help!" : "Shake your snow globes!");

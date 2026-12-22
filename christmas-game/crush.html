@@ -227,7 +227,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- the Santa hat and the candy-striped pants, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -508,6 +508,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       // fair rotation: whose pants fly off and whose hat Rudolph takes move round the players each round
       const n = list.length;
       plan = { pantsP: list[turn % n], hatP: list[(turn + (n > 1 ? 1 : 0)) % n], pants: "", hat: "", busy: false };
+      const jokes = KIT.gags();                        // the jokes are rationed: a round without one counts it as done
+      if (!jokes.pants) plan.pants = "back";
+      if (!jokes.hat) plan.hat = "back";
       turn++;
       team = 0; total = CANES * n; lit = 0; lightTo(0);
       $("prizes").hidden = true;
@@ -598,7 +601,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       built();
     }
 
-    // ----- the gags: they start once the team is a quarter and half way, so they always happen -----
+    // ----- the gags: on the rounds that have them, they start once the team is a quarter and half way -----
     function victim(want) { return want && want.ui ? want : present().find((y) => y.ui) || null; }
     function gagCheck() {
       if (phase !== "play" || !plan || plan.busy) return;

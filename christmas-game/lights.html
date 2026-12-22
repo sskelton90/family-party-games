@@ -276,7 +276,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -535,7 +535,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       P.forEach((x, k) => { x.n = { lights: 0, wreath: 0, snow: 0 }; x.hat = true; x.hold = false; x.localHold = false; x.helped = false; x.idle = 0; });
       list.forEach((x, k) => { x.street = streets[k % streets.length]; });
       // fair rotation: the pants and the Robin's visit move round the players each round
-      plan = { pantsP: list[turn % n], victim: list[(turn + 1) % n], hatDone: false, robin: "", pants: "line", helping: false, firstDone: false };
+      // the jokes are rationed: a round without the pants has no washing line, and one without the hat no Robin
+      const jokes = KIT.gags();
+      plan = { pantsP: jokes.pants ? list[turn % n] : null, victim: list[(turn + 1) % n], hatDone: !jokes.hat, robin: "",
+               pants: jokes.pants ? "line" : "", helping: false, firstDone: false };
       turn++;
       phase = "decorate";
       layout(true);

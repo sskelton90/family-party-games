@@ -205,7 +205,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -341,7 +341,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     const snail = mk("snail", SNAIL);
     let phase = "lobby", round = 0, finishOrder = [], started = false, layoutKey = "", playersKey = "";
     let snailTimer = 0, wrapTimer = 0, leaderSaid = null, lastLeadSay = 0, where = "";
-    let plan = { pants: "", hat: "", victim: -1 };
+    let plan = { pants: "", hat: "", victim: -1, jokes: {} };
     const timers = [];
     const later = (fn, ms) => { const t = setTimeout(fn, ms / FAST); timers.push(t); return t; };
 
@@ -467,8 +467,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function gags() {
       if (phase !== "race") return;
       const lead = Math.max(...humans().map((x) => x.pos));
-      if (plan.hat === "" && lead >= HAT_AT) stealHat();
-      if (plan.pants === "" && lead >= PANTS_AT) pantsBlow();
+      if (plan.jokes.hat && plan.hat === "" && lead >= HAT_AT) stealHat();
+      if (plan.jokes.pants && plan.pants === "" && lead >= PANTS_AT) pantsBlow();
     }
     function pantsBlow() {
       plan.pants = "gone"; share();
@@ -561,7 +561,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function startRace() {
       if (!started || phase === "countdown" || phase === "race") return;
       timers.forEach(clearTimeout); timers.length = 0; clearInterval(snailTimer); wrapTimer = 0;
-      hatHome(); plan = { pants: "", hat: "", victim: -1 };
+      hatHome(); plan = { pants: "", hat: "", victim: -1, jokes: KIT.gags() };   // the jokes are rationed: not every race has them
       pants.classList.remove("blow", "back");
       R.concat([snail]).forEach((r) => { r.pos = 0; r.place = 0; r.lastTap = 0; r.hatOn = true; draw(r); });
       finishOrder = []; leaderSaid = null; round++;

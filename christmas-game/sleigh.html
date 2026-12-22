@@ -250,7 +250,7 @@ body.kit-calm .item i { animation: none; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=b003087d"></script>
+<script src="../shared/kit.js?v=ee270cd0"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -724,7 +724,8 @@ body.kit-calm .item i { animation: none; }
       team = 0; $("teamCount").textContent = "0";
       $("santaFace").textContent = "🎅"; $("santaPants").classList.remove("on");
       robin.hidden = true; rbHat.classList.remove("on");
-      plan = { pants: "", hat: "" };
+      const jokes = KIT.gags();                        // the jokes are rationed: a round without one counts it as done
+      plan = { pants: jokes.pants ? "" : "back", hat: jokes.hat ? "" : "back" };
       for (const x of present()) {
         fresh(x);
         if (!x.el) continue;
