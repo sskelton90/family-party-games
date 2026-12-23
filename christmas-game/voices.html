@@ -12,14 +12,17 @@
   body { margin: 0; min-height: 100dvh; font-family: "Baloo 2", system-ui, sans-serif; color: var(--text);
          padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; }
   .sky { position: fixed; inset: 0; z-index: 0; }
-  main { position: relative; z-index: 1; max-width: 920px; margin: 0 auto; padding-bottom: calc(var(--hill) + 16px); }
-  h1 { font-family: var(--display); font-size: clamp(32px, 6vw, 56px); margin: 4px 0 2px; text-align: center; }
-  .lead { text-align: center; margin: 0 0 14px; font-size: 18px; }
-  .now { background: var(--glass); border: 2px solid var(--glass-line); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px;
+  main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding-bottom: var(--hill); }
+  .topbar { display: flex; align-items: center; gap: 1rem; margin-bottom: 8px; }
+  h1 { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); line-height: 1.2; margin: 0; color: var(--candy); }
+  .lead { margin: 0 0 12px; font-size: 18px; }
+  .now { background: var(--plate); border: 2px solid var(--glass-line); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px;
          display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 18px; }
   .now b { font-weight: 800; }
-  .row { display: flex; gap: 10px; align-items: center; background: var(--glass); border: 2px solid var(--glass-line);
-         border-radius: 16px; padding: 8px 10px 8px 14px; margin-bottom: 8px; }
+  /* two columns on a laptop, so a usual list fits above the hills; solid rows stay readable when a long one scrolls over the snow */
+  #english, #other { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 10px; }
+  .row { display: flex; gap: 10px; align-items: center; background: var(--plate); border: 2px solid var(--glass-line);
+         border-radius: 16px; padding: 8px 10px 8px 14px; }
   .row.chosen { border-color: var(--slime); box-shadow: 0 0 0 3px var(--slime); }
   .row .info { flex: 1; min-width: 0; }
   .row .name { font-weight: 800; font-size: 18px; overflow-wrap: anywhere; }
@@ -30,10 +33,13 @@
   .row.chosen button.use { background: var(--candy); color: #fff; }
   h2 { font-size: 20px; margin: 18px 0 8px; }
   .none { text-align: center; font-size: 18px; }
-  .back { display: inline-block; color: var(--text); font-weight: 800; margin-bottom: 6px; }
+  /* the same button as the games' top bars (.menu-btn in shared/net.js, which this page doesn't load) */
+  .back { flex: none; font: 800 clamp(1rem, 1.8vw, 1.5rem) "Baloo 2", system-ui, sans-serif; color: var(--text); text-decoration: none;
+          padding: .3rem 1.1rem; border-radius: 999px; border: 2px solid var(--glass-line); background: var(--plate); }
+  .back:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>:root { --hill: 10vh; }</style>
 </head>
 <body>
@@ -43,8 +49,7 @@
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <script src="../shared/kit.js?v=ac6956ae"></script>
 <main>
-  <a class="back" href="index.html">← Games</a>
-  <h1>TV voice</h1>
+  <div class="topbar"><a class="back" href="index.html">← Games</a><h1>TV voice</h1></div>
   <p class="lead">Open this on the TV laptop. Tap ▶ to hear a voice, then ✓ to use it in every game on this browser.</p>
   <div class="now"><span>Games use: <b id="current">…</b> <span id="how"></span></span><button id="auto" type="button">Pick for me</button></div>
   <h2>English voices</h2>

@@ -64,7 +64,8 @@ christmas-game/            index.html (games list) + theme.js + theme.css + voic
 shared/
   net.js                   connection layer (PeerJS); season-aware via window.SEASON
   kit.js                   window.KIT sound kit
-  cast.js                  window.CAST: draws the players (toy pictures or emoji)
+  props.js                 window.PROPS: drawn props with a sticker edge (Robin, Rudolph, sled, hats, presents…)
+  cast.js                  window.CAST: draws the players (toy pictures or emoji) and puts hats on them
   art/toys/                the toys' pictures: <toy>-{stand,wave,cheer,surprised}.webp and head crops
   kit.css                  storybook look: sky, stars, hills, fog, snow, moon, sticker buttons, join card
   menu.css                 games-list page layout
@@ -95,7 +96,8 @@ The page order matters:
   <script src="../shared/vendor/peerjs.min.js?v=…"></script>
   <script src="../shared/vendor/qrcode.js?v=…"></script>
   <script src="theme.js?v=…"></script>        <!-- window.SEASON: before net.js -->
-  <script src="../shared/cast.js?v=…"></script>  <!-- window.CAST: after theme.js -->
+  <script src="../shared/props.js?v=…"></script> <!-- window.PROPS: after theme.js, before cast.js -->
+  <script src="../shared/cast.js?v=…"></script>  <!-- window.CAST: after props.js -->
   <script src="../shared/net.js?v=…"></script>
   <script>/* the game */</script>
 ```
@@ -125,9 +127,24 @@ Every player picture goes through `CAST`, never `textContent = pl.face`, so a to
 - `CAST.face(pl, cls, pose)` makes a `<span>`; `CAST.set(el, pl, pose)` fills an existing element (calling it again only changes the pose, so there's no flicker).
 - `CAST.pose(el, pose)`: `"head"` (smiling), `"cheer"` (finished, prizes) or `"surprised"` (hat stolen, pants gone). Emoji players ignore it.
 - A toy picture is 1em tall in a 1.15em box, so size it with `font-size` like an emoji. The wider poses (arms up) spill sideways, so a pose change never moves the layout.
-- Hats are drawn by the games on top of the picture, so the player art has no clothes and works in every season.
+- `CAST.wear(el, kind, cls, color)` puts on a hat (`"santa"`, `"bobble"` or `"crown"`) and returns it, so the game can fade or animate it.
+  Where it sits, per toy and pose, is the `HATS` table in `cast.js`. Fluffhorn's goes over one ear, so the horn shows.
+- Give the element the class `seat` and the toy sits in a little pile of snow, which hides the flat bottom of its picture.
+  Leave it out when something else covers the bottom (a sled, a reindeer's blanket, pants).
+- The player art has no clothes, so it works in every season.
   Put the face and its hat (and pants) in one wrapper and animate the wrapper, so the hat stays on during a bounce or wiggle.
 - Text-only places (speech, toasts) use `pl.name`; `pl.face` (an emoji) is only the stand-in for players without a toy.
+
+### `PROPS` (shared/props.js, Christmas games only)
+Drawn props with the same edge as the toys' pictures: a dark ink line, then a white sticker edge. Emoji look soft next to the toys, and differ on every TV.
+- `PROPS.put(el, text)` writes text, with each emoji in its `MAP` shown as its drawing (🐦 Robin, 🦌 Rudolph, 🎁 🩲 🎅 🏠 🌲 🎄 ⛄ 🔔 🥁 🐤…).
+  Use it instead of `textContent` for anything that may hold one; the games' `el(tag, cls, text)` does. In the page itself, write `<span data-px>🎁</span>`.
+  The emoji is still the data (messages, state, tests): only the picture changes. Size it with `font-size`, like an emoji.
+- `PROPS.sticker(el, text)` is for prizes: the drawing, or the emoji on a white sticker disc.
+- `PROPS.art(name, cls)` makes one drawing as an `<svg>`. The sled and the reindeer come in a back and a front (`sledBack`, `sledFront`, `deerBack`, `deerBlanket`, `deerFront`), with the toy between them.
+- `PROPS.hat(kind, cls, color)` is a hat on its own (what a thief carries). `PROPS.flip(el)` turns something round: everything is drawn facing right.
+- Colours are tokens; `var(--c)` is the player's. The animals also need `--fur --fur-far --cream --antler` in the season's `theme.css`.
+- Halloween doesn't load it. Adding a drawing: one line in `ART` (an `edge(…)` of its outlines, then the shapes), and its emoji in `MAP`.
 
 ### `KIT` (shared/kit.js)
 Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ctx()` from a tap to unlock sound.
@@ -146,6 +163,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **Tokens:**
   - colours: `--night --dusk --glow --moon --ink --text --paper --glass --glass-line`
   - accents: `--candy` (main: orange at Halloween, berry red at Christmas) and `--slime` (second: green)
+  - Christmas also has `--plate` (dark, behind names and messages on the TV), `--lane` (behind race lanes) and `--safe-x --safe-y` (the TV's safe area)
   - fonts: `--display` (title font)
   - sizes and shapes: `--hill` (height of the hills; set per game), `--wobble`, `--outline`
 - **Use tokens, not raw colours**, so a reskin is a theme swap.
@@ -159,7 +177,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **Fields:** `id`, `name`, `prefix` (unique per season), `games` (ids allowed for `goto`), `players` (`name, toy, face, color, glow`), `places`, `gags`, `voice` (`lang, pitch, rate, prefer`).
 - **Christmas cast: the children's own toys.** Doggy (light blue) and Fluffhorn (pink) belong to the 5-year-old; Wendy (yellow) and Phil (green) to the 2-year-old.
   - Their pictures were made from photos in an image tool (one 2×2 character sheet per toy: stand, wave, cheer, surprised; no clothes or hats), then cut out with `tools/art/cutout.py sheet.jpg shared/art/toys/<toy> stand wave cheer surprised --head=stand,cheer,surprised`. **Never commit the photos.**
-  - The thieves are a 🐦 Robin and Rudolph (drawn with a red nose and a name tag).
+  - The thieves are a 🐦 Robin and Rudolph (a red nose and a name tag), both drawn in `shared/props.js`.
 
 - **Christmas places:** Tinsel Terrace, Candy Cane Close, Snowball Street, Jingle Junction, Gingerbread Grove, Frosty Fields, Mistletoe Meadow, Pudding Parade.
 - **Adding a season:** copy `christmas-game/` (theme.js with a new prefix, theme.css, index.html) and add it to `SEASONS` in the root `index.html`. Also add its error emoji in `shared/oops.js`, and its fonts and backdrop in `tools/new-game.mjs`.
@@ -190,6 +208,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
   Each round asks `KIT.gags()` whether it has them; the game must still finish when it has neither.
 - [ ] The TV says the important things out loud (en-GB), in short sentences.
 - [ ] Sounds come from `KIT`. Each player gets their own pitch, and a fanfare (or `bellFanfare`) plays for the big moment.
+- [ ] Props that have a drawing use it (`PROPS`), hats go on with `CAST.wear`, and no toy shows the flat bottom of its picture (`seat`).
 - [ ] Animations use only transform and opacity; no filters on moving things. A canvas uses a sprite cache and a capped `dt`.
 - [ ] The TV Start doesn't wait on wake-lock or fullscreen. Phones can start or restart rounds.
 - [ ] Phone messages are checked against fixed lists. Text goes into `textContent`, never `innerHTML`.

@@ -5,6 +5,9 @@
 //   CAST.face(player, cls, pose)  a new <span class="cls"> showing the player
 //   CAST.set(el, player, pose)    show the player in an existing element (replaces its text)
 //   CAST.pose(el, pose)           "head" (smiling), "cheer" or "surprised": toys react, emoji stay as they are
+//   CAST.wear(el, kind, cls, color)  put a hat on ("santa", "bobble" or "crown", drawn by props.js) and return it.
+//                                 It sits right for each toy and pose; the game may still fade or animate it.
+// An element with the class "seat" sits its toy in a little pile of snow.
 // A toy picture is 1em tall in a 1.15em-wide box, so it drops in where an emoji was: size it with font-size.
 // Its poses are wider (arms up) and spill sideways out of the box, so changing pose never moves the layout.
 (() => {
@@ -31,14 +34,15 @@
     if (isToy(pl) && el.dataset.toy === pl.toy && el.querySelector("img")) { CAST.pose(el, pose); return el; }   // already showing: no flicker
     el.textContent = "";
     if (isToy(pl)) {
-
-      el.classList.add("toyface"); el.dataset.toy = pl.toy;
+      el.classList.add("toyface"); el.dataset.toy = pl.toy; el.dataset.pose = pose; delete el.dataset.px;
       const img = document.createElement("img");
       img.alt = ""; img.draggable = false; img.decoding = "async"; img.src = url(pl.toy, POSES.includes(pose) ? pose : "head");
       el.appendChild(img);
+      if (window.PROPS && el.classList.contains("seat")) el.appendChild(PROPS.art("seat", "px-seat"));
     } else {
       el.classList.remove("toyface"); delete el.dataset.toy;
-      el.textContent = pl ? pl.face : "";
+      const text = pl ? pl.face : "";
+      if (window.PROPS) PROPS.put(el, text); else el.textContent = text;
     }
     return el;
   }
@@ -49,7 +53,30 @@
   function pose(el, p) {
     const img = el && el.dataset.toy && el.querySelector("img"); if (!img) return;
     const u = url(el.dataset.toy, POSES.includes(p) ? p : "head");
+    el.dataset.pose = p;
     if (img.getAttribute("src") !== u) img.src = u;
+  }
+  function wear(el, kind = "santa", cls = kind, color) {
+    const h = PROPS.hat(kind, `${cls} worn`, color); h.dataset.kind = kind;
+    el.classList.add("wears"); el.appendChild(h); return h;
+  }
+  // where each toy's hat goes: middle x, bottom y (em, from the face's box), tilt, size. "head" is the smiling picture.
+  const HATS = {
+    doggy: { head: [0, .25, -10, 1] },
+    wendy: { head: [-.02, .28, -10, 1.06] },
+    phil: { head: [-.02, .24, -10, 1.02] },
+    fluffhorn: { head: [-.27, .33, -24, .84], cheer: [-.27, .36, -24, .84], surprised: [-.27, .36, -24, .84] },   // over one ear, so the horn shows
+  };
+  if (window.PROPS) {
+    const css = document.createElement("style");
+    css.textContent = `
+:where(.toyface.wears, .toyface.seat) { position: relative; }
+.toyface.toyface > .worn.worn { position: absolute; left: calc(50% + var(--hx, 0) * 1em - var(--hw) / 2); bottom: calc(1em - var(--hy, .2) * 1em); top: auto; right: auto; margin: 0;
+  width: var(--hw); height: calc(var(--hw) * var(--hr)); --hw: calc(.6em * var(--hs, 1)); --hr: .8; rotate: calc(var(--ht, 0) * 1deg); transform-origin: 50% 90%; }
+.toyface > .worn[data-kind="bobble"] { --hr: .86; } .toyface > .worn[data-kind="crown"] { --hr: .64; }
+` + Object.entries(HATS).map(([toy, poses]) => Object.entries(poses).map(([p, [x, y, t, z]]) =>
+      `.toyface[data-toy="${toy}"]${p === "head" ? "" : `[data-pose="${p}"]`} { --hx: ${x}; --hy: ${y}; --ht: ${t}; --hs: ${z}; }`).join("\n")).join("\n");
+    document.head.appendChild(css);
   }
   // fetch and decode every pose up front, so a pose change never flashes on the TV
   const keep = [];
@@ -57,5 +84,5 @@
     if (!isToy(pl)) return;
     POSES.forEach((p) => { const i = new Image(); i.src = url(pl.toy, p); if (i.decode) i.decode().catch(() => {}); keep.push(i); });
   });
-  window.CAST = { face, set, pose, isToy };
+  window.CAST = { face, set, pose, wear, isToy };
 })();

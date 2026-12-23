@@ -39,8 +39,6 @@ body.on-pad .moon, body.on-screen .moon { display: none; }
 button { font-family: var(--body); color: inherit; cursor: pointer; }
 button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .santa { display: block; overflow: visible; }
-.sh-red { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.sh-fur { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
 
 /* ---------- Home ---------- */
 .home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
@@ -79,7 +77,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 .track { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.2vh; padding-bottom: 2vh; }
 .lane { position: relative; flex: 0 1 18vh; min-height: 0; border-radius: 2.4vh;
-  background: linear-gradient(180deg, transparent 72%, var(--glass-line) 72%), var(--glass);
+  /* packed snow to run on, with a bright edge, under a dark sky that hides the hills behind */
+  background: linear-gradient(180deg, transparent 70%, var(--ink) 70% 72%, var(--hill-front) 72% 77%, var(--hill-back) 77%), var(--lane);
   border: .4vh solid color-mix(in srgb, var(--c) 75%, transparent); }
 .lane .badge { position: absolute; left: 1vw; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center;
   font-weight: 800; font-size: clamp(.9rem, 1.9vw, 1.7rem); color: var(--c); width: 9vw; text-align: center; line-height: 1.05; }
@@ -87,18 +86,30 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .lane .badge .place { position: absolute; right: 0; top: -1vh; font-size: 5vh; line-height: 1; }
 .lane .badge .place:empty { display: none; }
 .lane .finish { position: absolute; top: 0; bottom: 0; right: 4vw; width: 2.6vw;
-  background: repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 0 0 / 1.3vw 1.3vw; opacity: .85; }
-.lane .run { position: absolute; top: 0; bottom: 0; left: 15vw; right: 5.3vw; }
+  background: repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 0 0 / 1.3vw 1.3vw; }
+/* a candy-cane post on each side of the finish line, with a cap of snow */
+.lane .finish::before, .lane .finish::after { content: ""; position: absolute; top: -.8vh; bottom: 0; width: 1vw; border: .3vh solid var(--ink); border-radius: 1vw 1vw 0 0;
+  background: linear-gradient(var(--paper) 1.4vh, transparent 1.4vh), repeating-linear-gradient(-45deg, var(--candy) 0 1vh, var(--paper) 1vh 2vh); }
+.lane .finish::before { right: 100%; } .lane .finish::after { left: 100%; }
+.lane .run { position: absolute; top: 0; bottom: 0; left: 15.8vw; right: 5.3vw; }
 .runner { position: absolute; inset: 0; transform: translateX(calc(var(--pos, 0) * 100%)); transition: transform .28s cubic-bezier(.3, 1.3, .6, 1); }
 .lane.snail .runner { transition: transform .5s linear; }
-/* the racer: the player's toy, in Santa's hat, riding a reindeer (it faces the finish) */
-.body { position: absolute; left: 0; bottom: .8vh; width: 12vh; height: 15vh; margin-left: -6vh; }
-.body > * { position: absolute; line-height: 1; }
-.body .deer { left: 0; bottom: 0; font-size: 10vh; transform: scaleX(-1); }
-.body .rider { left: -1.4vh; bottom: 4.4vh; font-size: 7.4vh; }
-.body .santa { left: 0; bottom: 10.6vh; width: 5.6vh; height: 4.5vh; transform: rotate(-14deg); transition: opacity .2s; }
-.body .santa.off { opacity: 0; }
-.lane.snail .body .deer { font-size: 8vh; }
+/* the racer: the player's toy, in Santa's hat, riding a galloping reindeer.
+   .body hops on a tap; .gallop is the one wrapper the reindeer, toy and hat all move in; the shadow stays on the snow. */
+.body { position: absolute; left: 0; bottom: .8vh; width: 17vh; height: 16vh; margin-left: -8.5vh; }
+.gallop { position: absolute; inset: 1.1vh 0 -1.1vh; transform-origin: 45% 80%; }
+.track.racing .lane:not(.done) .gallop { animation: gallop .52s ease-in-out infinite; }
+.lane:nth-child(2) .gallop { animation-delay: -.17s !important; } .lane:nth-child(3) .gallop { animation-delay: -.33s !important; } .lane:nth-child(4) .gallop { animation-delay: -.42s !important; }
+@keyframes gallop { 0%, 100% { transform: translate3d(0, 0, 0) rotate(2.5deg); } 50% { transform: translate3d(0, -1.3vh, 0) rotate(-3.5deg); } }
+.gallop > * { position: absolute; line-height: 1; }
+.deer { display: block; overflow: visible; left: 0; top: 0; width: 100%; height: 100%; }
+.deer.back { z-index: 1; } .rider { z-index: 2; } .deer.front { z-index: 3; }
+/* the flat bottom of the toy's picture is trimmed, and the blanket's curve covers the cut */
+.rider { left: 2.9vh; bottom: 6.6vh; font-size: 6.8vh; clip-path: inset(-70% -60% 7% -60%); }
+.rider .santa { transition: opacity .2s; }
+.rider .santa.off { opacity: 0; }
+.shadow { position: absolute; left: 3vh; right: 3vh; bottom: -.3vh; height: 1.3vh; border-radius: 50%; background: var(--ink); opacity: .28; }
+.snaily { position: absolute; left: 4.5vh; bottom: 0; font-size: 8vh; line-height: 1; transform: scaleX(-1); }
 .body.hop { animation: bodyhop .28s ease-out; }
 @keyframes bodyhop { 0% { transform: none; } 45% { transform: translateY(-4vh) rotate(-10deg); } 100% { transform: none; } }
 .lane.done .body { animation: party .5s ease-in-out infinite; }
@@ -109,11 +120,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   transform: translate(var(--x, -20vw), var(--y, 0px)); transition: transform 1s ease-in-out; }
 .thief.jump { transition: none; }
 .thief .th-fly { position: relative; animation: fly .5s ease-in-out infinite; }
-.thief .th-body { position: relative; font-size: 11vh; line-height: 1; transform: scaleX(-1); }
-.thief .nose { position: absolute; left: 13%; top: 13%; width: .16em; height: .16em; border-radius: 50%; border: .02em solid var(--ink);
-  background: radial-gradient(circle at 35% 35%, var(--paper), var(--candy) 40%); }
-.thief .nose::after { content: ""; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(var(--candy), transparent 65%); opacity: .55; }
-.thief .santa { position: absolute; left: 22%; top: -26%; width: 5vh; height: 4vh; opacity: 0; transform: rotate(14deg); }
+.thief .th-body { position: relative; width: 15.3vh; height: 14.4vh; }
+.thief .santa { position: absolute; left: 7.3vh; top: .2vh; width: 5vh; height: 4vh; opacity: 0; transform: rotate(-14deg); }
 .thief .santa.on { opacity: 1; }
 .thief .tag { margin-top: -.6vh; background: var(--paper); color: var(--ink); border: .3vh solid var(--ink); border-radius: 1vh; padding: 0 .7vw;
   font-weight: 800; font-size: 2.6vh; transform: rotate(-4deg); }
@@ -165,7 +173,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   font-size: min(34vw, 24dvh); line-height: 1; display: flex; align-items: center; justify-content: center;
   transition: transform .08s, opacity .2s; touch-action: none;
 }
-.bigbtn .santa { position: absolute; left: 33%; top: 12%; width: 30%; height: 24%; transform: rotate(-14deg); transition: opacity .2s; }
+.bigbtn .santa { transition: opacity .2s; }
 .bigbtn .santa.off { opacity: 0; }
 .bigbtn.press { transform: scale(.92) translateY(6px); }
 .bigbtn.wait { opacity: .45; }
@@ -187,16 +195,17 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .pad-title { font-size: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cast span, .line span, .lane.done .body, .prize .who, .bigbtn.go, .thief .th-fly { animation: none !important; }
+  .cast span, .line span, .lane.done .body, .prize .who, .bigbtn.go, .thief .th-fly, .gallop { animation: none !important; }
   .body.hop, .countdown span, .prize, .spark, .ripple, .line .pants.blow, .line .pants.back { animation-duration: .01s !important; }
   .runner { transition: none; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>
 /* this game only */
 :root { --hill: 13vh; }
+html body.on-screen .lane .badge .nm { font-size: .88em; padding: .1em .4em; }   /* the longest name stays inside the lane */
 </style>
 </head>
 <body>
@@ -206,15 +215,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
 <script src="../shared/kit.js?v=ac6956ae"></script>
-
-<!-- the Santa hat, drawn once and reused -->
-<svg class="defs" aria-hidden="true">
-  <symbol id="santaSym" viewBox="0 0 100 80">
-    <path class="sh-red" d="M10 64 C16 34 36 8 64 6 C82 5 94 18 95 34 C86 26 76 28 72 38 C69 48 74 58 82 64 Z"/>
-    <rect class="sh-fur" x="2" y="56" width="88" height="20" rx="10"/>
-    <circle class="sh-fur" cx="94" cy="36" r="10"/>
-  </symbol>
-</svg>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -267,7 +267,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/cast.js?v=ce6a852e"></script>
+<script src="../shared/props.js?v=bd40432d"></script>
+<script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
@@ -296,14 +297,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   function el(tag, cls = "", text = "") {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (text) e.textContent = text;
+    if (text) PROPS.put(e, text);
     return e;
   }
-  function santa(cls = "santa") {
-    const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", cls); s.setAttribute("viewBox", "0 0 100 80"); s.setAttribute("aria-hidden", "true");
-    const u = document.createElementNS(SVG, "use"); u.setAttribute("href", "#santaSym"); u.setAttribute("width", "100"); u.setAttribute("height", "80");
-    s.appendChild(u); return s;
-  }
+  const santa = () => PROPS.hat("santa");      // the Santa hat on its own; CAST.wear puts one on a toy
+  // the reindeer, in pieces: "back" goes behind the rider, "front" (the blanket, then the head) before them
+  const deer = (cls, name) => PROPS.art(name, `deer ${cls}`);
   function restart(e, cls) { if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
 
   // ---------- Audio and voice ----------
@@ -365,8 +364,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const pic = r === snail ? el("span", "pic", SNAIL.face) : CAST.face(r.pl, "pic");
       badge.append(el("span", "place"), pic, el("span", "nm", r.pl.name));
       const run = el("div", "run"), runner = el("div", "runner"), body = el("div", "body");
-      if (r === snail) body.append(el("span", "deer", SNAIL.face));
-      else { r.face = CAST.face(r.pl, "rider"); r.hat = santa(); body.append(el("span", "deer", "🦌"), r.face, r.hat); }
+      if (r === snail) body.append(el("span", "snaily", SNAIL.face));
+      else { r.face = CAST.face(r.pl, "rider"); r.hat = CAST.wear(r.face, "santa");
+        const g = el("div", "gallop"); g.append(deer("back", "deerBack"), r.face, deer("front", "deerBlanket"), deer("front", "deerFront"));
+        body.append(el("div", "shadow"), g); }
       runner.appendChild(body); run.appendChild(runner);
       d.append(badge, el("div", "finish"), run);
       r.lane = d; r.runner = runner; r.body = body;
@@ -486,18 +487,18 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (say) { KIT.whoosh(.1, false, .5); speak("Phew! The pants are back!", true, true); }
     }
 
-    const th = el("div", "thief"), thFly = el("div", "th-fly"), thBody = el("div", "th-body", RUDOLPH.face), thHat = santa();
-    thBody.appendChild(el("span", "nose")); thFly.append(thBody, thHat); th.append(thFly, el("div", "tag", RUDOLPH.name));
+    const th = el("div", "thief"), thFly = el("div", "th-fly"), thBody = el("div", "th-body"), thHat = santa();
+    thBody.append(deer("back", "rudolph")); thFly.append(thBody, thHat); th.append(thFly, el("div", "tag", RUDOLPH.name));
     th.hidden = true; document.body.appendChild(th);
     function thTo(px, py, ms) { th.style.transitionDuration = `${ms / FAST}ms`; th.style.setProperty("--x", `${px}px`); th.style.setProperty("--y", `${py}px`); }
     function thFrom(px, py) { th.hidden = false; th.classList.add("jump"); thTo(px, py, 0); void th.offsetWidth; th.classList.remove("jump"); }
     function hatSpot(r) {          // Rudolph's top-left corner, so his hat sits where the racer's hat is
       const h = r.hat && r.hat.getBoundingClientRect(), me = th.getBoundingClientRect();
-      return h ? [h.left - me.width * .28, h.top + h.height * .3] : [innerWidth * .5, innerHeight * .3];
+      return h ? [h.left - me.width * .48, h.top] : [innerWidth * .5, innerHeight * .3];
     }
     function finishSpot(r) {       // standing just past the racer's finish line, holding the hat
       const f = r.lane && r.lane.querySelector(".finish").getBoundingClientRect(), me = th.getBoundingClientRect();
-      return f ? [f.left - me.width * .15, f.top + f.height * .5 - me.height * .65] : [innerWidth * .8, innerHeight * .4];
+      return f ? [f.left - me.width * .4, f.top + f.height * .5 - me.height * .65] : [innerWidth * .8, innerHeight * .4];
     }
     function stealHat() {
       const list = humans().filter((r) => !r.place && r.lane);
@@ -544,16 +545,16 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (plan.hat === "stolen" || plan.hat === "returning") { wrapTimer = later(prizeTime, 1300); return; }
       clearInterval(snailTimer); clearTimeout(wrapTimer); wrapTimer = 0;
       pantsHome(false);
-      phase = "done"; doneAt = performance.now();
+      phase = "done"; $("track").classList.remove("racing"); doneAt = performance.now();
       const list = racers();
       const order = finishOrder.concat(list.filter((r) => !r.place));
       const row = $("prizeRow"); row.textContent = "";
       order.forEach((r, k) => {                                // everyone gets a prize
         const pz = r.place ? prizeFor(r.place) : (r === snail ? { icon: "🐌", text: "Still going!" } : NEARLY);
         const d = el("div", "prize"); d.style.setProperty("--c", r.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const who = r === snail ? el("div", "who", SNAIL.face) : CAST.set(el("div", "who"), r.pl, "cheer");
+        const who = r === snail ? el("div", "who", SNAIL.face) : CAST.set(el("div", "who seat"), r.pl, "cheer");
         const what = el("div", "what"); what.append(r.pl.name, document.createElement("br"), pz.text);
-        d.append(who, el("div", "gift", pz.icon), what); row.appendChild(d);
+        d.append(who, PROPS.sticker(el("div", "gift"), pz.icon), what); row.appendChild(d);
       });
       $("prizes").hidden = false;
       later(() => { KIT.bellFanfare([784, 988, 1175, 1568, 1976], .22); }, 200);
@@ -580,7 +581,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         if (k === 3) { KIT.bell(1047, .24, 1.2); KIT.jingle(.18, 4); } else KIT.bell(523, .18, .6);
       }, 900 + k * 800));
       later(() => {
-        cd.hidden = true; phase = "race"; share();
+        cd.hidden = true; phase = "race"; $("track").classList.add("racing"); share();
         snailTimer = setInterval(() => {
           if (!snail.lane || snail.place || phase !== "race") return;
           snail.pos = Math.min(1, snail.pos + 0.25 * FAST / SNAIL_SECONDS);
@@ -653,7 +654,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i], btn = $("bigbtn");
-      btn.textContent = ""; btn.appendChild(CAST.face(pl, "")); hat = santa(); btn.appendChild(hat);
+      btn.textContent = ""; const face = CAST.face(pl, "seat"); btn.appendChild(face); hat = CAST.wear(face, "santa");
       btn.style.setProperty("--c", pl.color);
       $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
       render();
@@ -678,7 +679,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function render() {
       if (me < 0) return;
       const m = mode(), btn = $("bigbtn");
-      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      PROPS.put($("padTitle"), m.title); $("btnLabel").textContent = m.label;
       btn.classList.toggle("wait", m.kind === "wait");
       btn.classList.toggle("go", m.kind === "start");
       if (hat) hat.classList.toggle("off", !!(last && last.hats && last.hats[me] === false));

@@ -82,17 +82,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 @keyframes helping { 0%, 100% { transform: none; } 50% { transform: translateY(-1vh) rotate(-8deg); } }
 .hero { position: relative; display: flex; flex-direction: column; align-items: center; font-size: var(--h); line-height: 1.05; margin-top: 2vh; }
 .hero .face { display: inline-block; }
-.hero .santa { position: absolute; left: 50%; top: -.2em; width: .62em; height: .5em; margin-left: -.36em; transform: rotate(-12deg); }
 .hero .santa.off, .hero .pants.off { visibility: hidden; }
-.pants { display: block; width: .62em; height: .38em; margin-top: -.06em; overflow: visible; }
+.pants { display: block; width: .84em; height: .5em; margin-top: -.14em; overflow: visible; position: relative; }   /* pulled up over the flat bottom of the toy's picture */
+.hero:not(.bare) .px-seat { display: none; }   /* no pants on? sit in the snow */
 .space.done .helper { display: none; }
 .space.done .hero { animation: party .6s ease-in-out infinite; }   /* finished: the face, hat and pants cheer together */
 @keyframes party { 0%, 100% { transform: rotate(-8deg); } 50% { transform: translateY(-2vh) rotate(8deg); } }
-.sh-red { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.sh-fur { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
-.pt-body { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.pt-band { fill: var(--paper); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.pt-dot { fill: var(--paper); }
 .space .name { font-weight: 800; font-size: clamp(1.1rem, 2.2vw, 2rem); line-height: 1; color: var(--c); }
 /* the cane the toy stands on; shards fly off it when it shatters */
 .canewrap { position: relative; width: 100%; max-width: calc(var(--h) * 2.4); margin-top: -1vh; }
@@ -138,9 +133,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .thief.jump { transition: none; }
 .thief .th-body { position: relative; font-size: 13vh; line-height: 1; animation: trot .32s ease-in-out infinite; }
 .thief.boogie .th-body { animation: boogie .5s ease-in-out infinite; }
-.thief .nose { position: absolute; left: 13%; top: 13%; width: .16em; height: .16em; border-radius: 50%; border: .02em solid var(--ink);
-  background: radial-gradient(circle at 35% 35%, var(--paper), var(--candy) 40%); }
-.thief .santa { position: absolute; left: 34%; top: -.22em; width: .5em; height: .4em; transform: rotate(16deg); visibility: hidden; }
+.thief .santa { position: absolute; left: .55em; top: -.03em; width: .4em; height: .32em; transform: rotate(-14deg); visibility: hidden; }
 .thief.carry .santa { visibility: visible; }
 .thief .tag { margin-top: -.6vh; background: var(--paper); color: var(--ink); border: .3vh solid var(--ink); border-radius: 1vh; padding: 0 .7vw;
   font-weight: 800; font-size: 3vh; transform: rotate(-4deg); }
@@ -219,7 +212,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>
 /* this game only */
 :root { --hill: 12vh; }
@@ -232,20 +225,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
 <script src="../shared/kit.js?v=ac6956ae"></script>
-
-<!-- the Santa hat and the candy-striped pants, drawn once and reused -->
-<svg class="defs" aria-hidden="true">
-  <symbol id="santaSym" viewBox="0 0 100 80">
-    <path class="sh-red" d="M10 64 C16 34 36 8 64 6 C82 5 94 18 95 34 C86 26 76 28 72 38 C69 48 74 58 82 64 Z"/>
-    <rect class="sh-fur" x="2" y="56" width="88" height="20" rx="10"/>
-    <circle class="sh-fur" cx="94" cy="36" r="10"/>
-  </symbol>
-  <symbol id="pantsSym" viewBox="0 0 100 60">
-    <path class="pt-body" d="M6 6 H94 L90 30 Q72 34 62 56 Q50 48 38 56 Q28 34 10 30 Z"/>
-    <rect class="pt-band" x="4" y="2" width="92" height="12" rx="5"/>
-    <circle class="pt-dot" cx="30" cy="28" r="5"/><circle class="pt-dot" cx="50" cy="36" r="5"/><circle class="pt-dot" cx="70" cy="28" r="5"/>
-  </symbol>
-</svg>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -289,14 +268,15 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       <div class="haul" id="haul" aria-hidden="true"></div>
       <div class="btn-label" id="btnLabel">Tap to start!</div>
     </div>
-    <button class="bigbtn" id="bigbtn" aria-label="Stomp"><span class="bface" id="bface"></span></button>
+    <button class="bigbtn" id="bigbtn" aria-label="Stomp"><span class="bface seat" id="bface"></span></button>
   </div>
 </section>
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/cast.js?v=ce6a852e"></script>
+<script src="../shared/props.js?v=bd40432d"></script>
+<script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
@@ -318,14 +298,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const CRUNCH = ["Crunch!", "Smash!", "Crush!", "Crackle!"];
   const SVG = "http://www.w3.org/2000/svg";
 
-  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) PROPS.put(d, text); return d; }
   function svgEl(tag, attrs) { const e = document.createElementNS(SVG, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
-  function useSym(cls, id, w, h) {
-    const s = svgEl("svg", { class: cls, viewBox: `0 0 ${w} ${h}` });
-    s.appendChild(svgEl("use", { href: `#${id}`, width: w, height: h })); return s;
-  }
-  const santa = () => useSym("santa", "santaSym", 100, 80);
-  const pants = () => useSym("pants", "pantsSym", 100, 60);
+  const santa = () => PROPS.hat("santa");      // Rudolph's copy; CAST.wear puts one on a toy
+  const pants = () => PROPS.art("undies", "pants");
   // a little candy cane lying on its side; stripe sets the stripe colour (prizes are in the player's own colour)
   const CANE_D = "M14 52 H150 A22 22 0 0 0 150 8 Q138 8 134 18";
   const CRACK_D = ["M58 41 L64 47 L55 52 L63 58 L58 63", "M98 41 L92 46 L101 51 L93 57 L99 63", "M126 41 L131 47 L123 53 L130 63"];
@@ -441,8 +417,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // ----- each player's own space. Built with DOM calls: names are data, never HTML. -----
     function makeSpace(x) {
       const d = el("div", "space"); d.style.setProperty("--c", x.pl.color);
-      const hero = el("div", "hero"), face = CAST.face(x.pl), hat = santa(), pt = pants();
-      hero.append(face, pt, hat);
+      const hero = el("div", "hero"), face = CAST.face(x.pl, "face seat"), hat = CAST.wear(face, "santa"), pt = pants();
+      hero.append(face, pt);
       const wrap = el("div", "canewrap"), c = cane(null, false, true), shards = [0, 1, 2].map(() => { const d = el("div", "shard"); d.hidden = true; return d; });
       wrap.append(c, ...shards);
       const shelf = el("div", "shelf");
@@ -478,7 +454,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       u.el.classList.toggle("done", x.stage === "done");
       u.hat.classList.toggle("off", !x.hat);
       u.helper.hidden = !x.helped;
-      u.pants.classList.toggle("off", !x.pants);
+      u.pants.classList.toggle("off", !x.pants); u.hero.classList.toggle("bare", !x.pants);
       CAST.pose(u.face, !x.hat || !x.pants ? "surprised" : x.stage === "done" || phase !== "play" && phase !== "lobby" ? "cheer" : "head");
     }
     function drawAll() { present().forEach(draw); gcount.textContent = String(team); }
@@ -669,13 +645,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     // "I want my hat back!": Rudolph trots in, takes a Santa hat, boogies on top of the giant cane, then gives it back
     const thiefEl = el("div", "thief"), thBody = el("div", "th-body", RUDOLPH.face), thHat = santa();
-    thBody.append(el("i", "nose"), thHat);
+    thBody.append(thHat); PROPS.flip(thBody);      // he trots in from the right
     thiefEl.append(thBody, el("div", "tag", RUDOLPH.name)); thiefEl.hidden = true;
     document.body.appendChild(thiefEl);
     function thiefTo(px, py, ms) { thiefEl.style.transitionDuration = `${ms / FAST}ms`; thiefEl.style.setProperty("--x", `${px}px`); thiefEl.style.setProperty("--y", `${py}px`); }
     function hatSpot(x) {
       const h = x.ui && x.ui.hat.getBoundingClientRect(), r = thiefEl.getBoundingClientRect();
-      return h ? [h.left + h.width / 2 - r.width / 2, h.top - r.height * .5] : null;
+      return h ? [h.left + h.width * .5, h.top - r.height * .25] : null;          // his nose at the hat
     }
     function hatGag(x) {
       if (!x) { plan.hat = "back"; return; }
@@ -727,7 +703,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a candy cane in their own colour
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const hero = el("div", "hero"); hero.append(CAST.face(x.pl, "face", "cheer"), santa());
+        const hero = el("div", "hero bare"), face = CAST.face(x.pl, "face seat", "cheer"); CAST.wear(face, "santa"); hero.append(face);
         d.append(hero, cane(x.pl.color, true), el("div", "what", x.pl.name));
         row.appendChild(d);
       });
@@ -837,7 +813,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function render() {
       if (me < 0) return;
       const m = mode(), s = mine();
-      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      PROPS.put($("padTitle"), m.title); $("btnLabel").textContent = m.label;
       crack(myCane, m.hits || 0);
       myCane.style.visibility = m.done ? "hidden" : "";
       CAST.pose($("bface"), s && s.sad ? "surprised" : m.done || (last && last.phase !== "play" && last.phase !== "lobby") ? "cheer" : "head");

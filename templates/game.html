@@ -193,6 +193,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=0"></script>
 <script src="../shared/vendor/qrcode.js?v=0"></script>
 <script src="theme.js?v=0"></script>
+<script src="../shared/props.js?v=0"></script>
 <script src="../shared/cast.js?v=0"></script>
 <script src="../shared/net.js?v=0"></script>
 <script>
@@ -246,10 +247,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const stage = $("stage"); stage.textContent = "";
       for (const x of list) {
         const d = document.createElement("div"); d.className = "space"; d.style.setProperty("--c", x.pl.color);
-        const face = CAST.set(document.createElement("div"), x.pl); face.classList.add("face");
+        const face = document.createElement("div"); face.className = "face seat"; CAST.set(face, x.pl);   // "seat": sits in a pile of snow
         const name = document.createElement("div"); name.className = "name"; name.textContent = x.pl.name;
         const jar = document.createElement("div"); jar.className = "jar";
-        for (let k = 0; k < GOAL; k++) { const s = document.createElement("span"); s.textContent = TREAT; jar.appendChild(s); }
+        for (let k = 0; k < GOAL; k++) { const s = document.createElement("span"); PROPS.put(s, TREAT); jar.appendChild(s); }
         d.append(face, name, jar); stage.appendChild(d);
         x.el = d; draw(x);
       }
@@ -298,8 +299,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a prize
         const d = document.createElement("div"); d.className = "prize"; d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const who = CAST.set(document.createElement("div"), x.pl, "cheer"); who.classList.add("who");
-        const gift = document.createElement("div"); gift.className = "gift"; gift.textContent = PRIZES[x.i % PRIZES.length];
+        const who = document.createElement("div"); who.className = "who seat"; CAST.set(who, x.pl, "cheer");
+        const gift = document.createElement("div"); gift.className = "gift"; PROPS.sticker(gift, PRIZES[x.i % PRIZES.length]);
         const what = document.createElement("div"); what.className = "what"; what.textContent = x.pl.name;
         d.append(who, gift, what); row.appendChild(d);
       });
@@ -365,7 +366,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i], btn = $("bigbtn");
-      btn.textContent = ""; btn.appendChild(CAST.face(pl, "")); btn.style.setProperty("--c", pl.color);
+      btn.textContent = ""; btn.appendChild(CAST.face(pl, "seat")); btn.style.setProperty("--c", pl.color);
 
       $("who").hidden = true; $("play").hidden = false; $("swap").hidden = false;
       render();
@@ -385,7 +386,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function render() {
       if (me < 0) return;
       const m = mode(), btn = $("bigbtn");
-      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      PROPS.put($("padTitle"), m.title); $("btnLabel").textContent = m.label;
       btn.classList.toggle("wait", m.kind === "wait");
       btn.classList.toggle("go", m.kind === "start");
     }

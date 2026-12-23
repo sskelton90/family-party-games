@@ -39,8 +39,6 @@ body.on-pad .moon { display: none; }
 button { font-family: var(--body); color: inherit; cursor: pointer; }
 button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .santa { display: block; overflow: visible; }
-.sh-red { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.sh-fur { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
 
 /* ---------- Home ---------- */
 .home { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; text-align: center; }
@@ -61,7 +59,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 /* ---------- Big screen ---------- */
 .screen { display: flex; flex-direction: column; pointer-events: none; gap: 1.2vh; }
 .topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
-  padding-right: min(22vmin, 200px); min-height: 8vh; }
+  padding-right: min(22vmin, 200px); min-height: calc(clamp(54px, 5.2vw, 80px) + 1.4rem); }   /* as tall as the join card, so it never covers the top lane */
 .topbar .brand { font-size: clamp(1.4rem, 2.9vw, 2.6rem); white-space: nowrap; }
 .brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
 .hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
@@ -76,13 +74,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 @keyframes bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-6deg); } }
 
 /* every player gets their own street, the same size */
-.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vh; padding: 0 1vw calc(var(--hill) * .4); }
+.stage { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vh; padding: 0 0 calc(var(--hill) * .4); }
 .lane { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 2.4vh; border: .45vh solid var(--c);
-  background: linear-gradient(to bottom, transparent 55%, var(--glass)); --u: 1px; --hu: 1px; }
+  background: linear-gradient(to bottom, transparent 55%, var(--glass)), var(--lane); --u: 1px; --hu: 1px; }
 .lane > * { position: absolute; left: 0; top: 0; }
-.lane > .head { left: 1vw; top: auto; bottom: 1.2vh;   /* below the sleigh's flight, left of the first house */ z-index: 4; display: flex; align-items: center; gap: 1vw; }
-.lane .tag { font-weight: 800; font-size: clamp(1rem, 2.2vh, 1.6rem); color: var(--c); background: var(--glass); border-radius: 999px; padding: 0 .8vw; }
-.lane .got { display: flex; gap: .15vw; font-size: clamp(.8rem, 2.6vh, 2rem); line-height: 1.2; }
+.lane > .head { left: 1vw; top: auto; bottom: 1.2vh;   /* below the sleigh's flight, left of the first house */ z-index: 4; display: flex; align-items: center; gap: .6vw; }
+.lane .tag { font-weight: 800; font-size: clamp(1rem, 2.7vh, 2rem); color: var(--c); background: var(--glass); border-radius: 999px; padding: 0 .8vw; }
+.lane .got { display: flex; gap: .1vw; font-size: clamp(.8rem, 2.4vh, 2rem); line-height: 1.2; }
 .lane .got span { opacity: .22; }
 .lane .got span:nth-child(3n) { margin-right: .5vw; }
 .lane .got span.on { opacity: 1; animation: popin .4s cubic-bezier(.3, 1.6, .5, 1); }
@@ -91,15 +89,15 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 /* the sleigh: the player's character riding a sled, wearing Santa's hat, with a present ready to drop */
 .sleigh { width: calc(var(--u) * 36); height: calc(var(--u) * 30); z-index: 3; will-change: transform; line-height: 1; }
 .sleigh > * { position: absolute; }
-.sleigh .ride { left: 0; bottom: 0; font-size: calc(var(--u) * 24); transform: scaleX(-1); }
+.sleigh .ride { left: 0; bottom: 0; width: 100%; height: 100%; }   /* drawn in two halves: the back behind the toy, the front over its flat bottom */
 .sleigh .face { left: calc(var(--u) * 9); bottom: calc(var(--u) * 9); font-size: calc(var(--u) * 17); }
-.sleigh .cargo { left: calc(var(--u) * 26); bottom: calc(var(--u) * 6); font-size: calc(var(--u) * 11); transition: opacity .15s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.sleigh .cargo { left: calc(var(--u) * -3); bottom: calc(var(--u) * 10); font-size: calc(var(--u) * 12); transition: opacity .15s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
 .sleigh .cargo.off { opacity: 0; transform: scale(.3); }
 .sleigh .rider { inset: 0; transform-origin: calc(var(--u) * 18.8) calc(var(--u) * 12.5); }   /* face, hat (and pants) move as one, about the face's middle */
 .sleigh .rider > * { position: absolute; }
 .sleigh .rider.bounce { animation: bounce .4s ease-out; }
 .lane.done .sleigh .rider { animation: party .6s ease-in-out infinite; }
-.sleigh .santa { left: calc(var(--u) * 13); top: calc(var(--u) * -4); width: calc(var(--u) * 13); height: calc(var(--u) * 10.4); transform: rotate(-12deg); transition: opacity .2s; }
+.sleigh .santa { transition: opacity .2s; }
 .sleigh .santa.off { opacity: 0; }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(var(--u) * -6)) rotate(-10deg); } }
 @keyframes party { 0%, 100% { transform: rotate(-10deg); } 50% { transform: translateY(calc(var(--u) * -4)) rotate(10deg); } }
@@ -165,7 +163,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   transform: translate(var(--x, -20vw), var(--y, 10vh)); transition: transform 1s ease-in-out; }
 .robin.jump { transition: none; }
 .robin .rb { display: inline-block; animation: flap .35s ease-in-out infinite; }
-.robin .santa { position: absolute; left: 30%; top: -30%; width: .62em; height: .5em; opacity: 0; transform: rotate(14deg); }
+.robin .santa { position: absolute; left: .4em; top: -.24em; width: .56em; height: .45em; opacity: 0; transform: rotate(8deg); }
 .robin .santa.on { opacity: 1; }
 @keyframes flap { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12%) rotate(6deg) scaleY(.9); } }
 @keyframes popin { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -242,7 +240,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>
 /* this game only */
 :root { --hill: 10vh; }
@@ -255,15 +253,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
 <script src="../shared/kit.js?v=ac6956ae"></script>
-
-<!-- the Santa hat, drawn once and reused -->
-<svg class="defs" aria-hidden="true">
-  <symbol id="santaSym" viewBox="0 0 100 80">
-    <path class="sh-red" d="M10 64 C16 34 36 8 64 6 C82 5 94 18 95 34 C86 26 76 28 72 38 C69 48 74 58 82 64 Z"/>
-    <rect class="sh-fur" x="2" y="56" width="88" height="20" rx="10"/>
-    <circle class="sh-fur" cx="94" cy="36" r="10"/>
-  </symbol>
-</svg>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -278,8 +267,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <section class="view screen" id="screen" hidden>
   <div class="topbar">
     <div class="brand">Special Delivery</div>
-    <div class="street" id="street"><span id="placeName"></span><span class="dots" id="streetDots"><span>🏠</span><span>🏠</span><span>🏠</span></span></div>
-    <div class="team" id="team" aria-label="Presents delivered"><span>🎁</span><span class="count" id="teamCount">0</span></div>
+    <div class="street" id="street"><span id="placeName"></span><span class="dots" id="streetDots"><span data-px>🏠</span><span data-px>🏠</span><span data-px>🏠</span></span></div>
+    <div class="team" id="team" aria-label="Presents delivered"><span data-px>🎁</span><span class="count" id="teamCount">0</span></div>
     <div class="hint" id="hint">Open this link on a phone and tap Controller</div>
   </div>
   <div class="stage" id="stage"></div>
@@ -288,7 +277,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="banner" id="banner" hidden></div>
 <div class="prizes" id="prizes" hidden>
   <h2>Special delivery!</h2>
-  <div class="total">🎁 <span id="prizeTotal">0</span></div>
+  <div class="total"><b data-px>🎁</b> <span id="prizeTotal">0</span></div>
   <div class="prize-row" id="prizeRow"></div>
 </div>
 <div class="start" id="start" hidden>
@@ -317,7 +306,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/cast.js?v=ce6a852e"></script>
+<script src="../shared/props.js?v=bd40432d"></script>
+<script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
@@ -341,14 +331,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   function el(tag, cls = "", text = "") {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (text) e.textContent = text;
+    if (text) PROPS.put(e, text);
     return e;
   }
-  function santa(cls = "santa") {
-    const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", cls); s.setAttribute("viewBox", "0 0 100 80"); s.setAttribute("aria-hidden", "true");
-    const u = document.createElementNS(SVG, "use"); u.setAttribute("href", "#santaSym"); u.setAttribute("width", "100"); u.setAttribute("height", "80");
-    s.appendChild(u); return s;
-  }
+  const santa = () => PROPS.hat("santa");      // the Santa hat on its own; CAST.wear puts one on a toy
   function restart(e, cls) { if (!e) return; e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
 
   // ---------- Audio and voice ----------
@@ -428,9 +414,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       for (let k = 0; k < GOAL; k++) got.appendChild(el("span", "", "🎁"));
       const head = el("div", "head"); head.append(el("div", "tag", x.pl.name), got);
       const sleigh = el("div", "sleigh");
-      const face = CAST.face(x.pl), hat = santa(), cargo = el("span", "cargo", "🎁");
-      const rider = el("div", "rider"); rider.append(face, hat);
-      sleigh.append(el("span", "ride", "🛷"), cargo, rider);
+      const face = CAST.face(x.pl), hat = CAST.wear(face, "santa"), cargo = el("span", "cargo", "🎁");
+      const rider = el("div", "rider"); rider.append(face);
+      sleigh.append(PROPS.art("sledBack", "ride"), cargo, rider, PROPS.art("sledFront", "ride"));
       lane.append(head, el("div", "snowbank"));
       const houses = HX.map((hx) => {
         const h = el("div", "house");
@@ -449,7 +435,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (!x.el) return;
       x.el.houses.forEach((h, k) => {
         const [who, wish] = folkAt(street, k);
-        h.folk.textContent = who; h.wish.textContent = wish; h.gift.textContent = wish; h.held.textContent = wish;
+        PROPS.put(h.folk, who); [h.wish, h.gift, h.held].forEach((e) => PROPS.put(e, wish));
         h.folk.classList.remove("reach"); h.held.classList.remove("on");
         h.el.classList.toggle("lit", x.lit[k]); h.el.classList.remove("glow");
       });
@@ -703,7 +689,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a present from Santa
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        d.append(CAST.set(el("div", "who"), x.pl, "cheer"), el("div", "gift", PRIZES[x.i % PRIZES.length]), el("div", "what", x.pl.name));
+        d.append(CAST.set(el("div", "who seat"), x.pl, "cheer"), PROPS.sticker(el("div", "gift"), PRIZES[x.i % PRIZES.length]), el("div", "what", x.pl.name));
         row.appendChild(d);
       });
       KIT.bellFanfare();
@@ -812,11 +798,11 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function render() {
       if (me < 0) return;
       const m = mode(), btn = $("bigbtn");
-      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      PROPS.put($("padTitle"), m.title); $("btnLabel").textContent = m.label;
       const want = m.kind === "drop" ? "gift" : "face";
       if (want !== shows) {                            // a present to drop, or your toy to start
         shows = want; btn.textContent = "";
-        if (want === "gift") btn.appendChild(el("span", "", "🎁")); else btn.appendChild(CAST.face(PLAYERS[me], ""));
+        if (want === "gift") btn.appendChild(el("span", "", "🎁")); else btn.appendChild(CAST.face(PLAYERS[me], "seat"));
       }
       btn.classList.toggle("wait", m.kind === "wait");
       btn.classList.toggle("go", m.kind === "start");

@@ -75,7 +75,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .stage.solo .pk-slot { max-width: none; }
 .pk-slot svg { width: 100%; height: auto; max-height: 64vh; pointer-events: auto; cursor: pointer; }
 .stage.solo .pk-slot svg { max-height: 70vh; }
-.badge { display: flex; align-items: center; gap: .4rem; padding: .1rem 1rem .1rem .5rem; border-radius: 999px; background: var(--glass); border: 3px solid var(--c);
+.badge { display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 6em; gap: .35em; padding: .1rem .8em .1rem .5em; border-radius: 999px; background: var(--glass); border: 3px solid var(--c);
   font-weight: 800; font-size: clamp(1rem, 2.2vw, 1.9rem); white-space: nowrap; }
 .badge span { font-size: 1.25em; line-height: 1; }
 .sway { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
@@ -92,8 +92,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 @keyframes rollin { from { transform: translateY(40%) scale(.2) rotate(-220deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .spark { position: fixed; z-index: 3; pointer-events: none; font-size: clamp(2rem, 5vmin, 4rem); animation: spark 1.6s ease-out forwards; }
 @keyframes spark { from { transform: translate(0, 0) scale(.3); opacity: 0; } 20% { opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(40deg); opacity: 0; } }
-.toast { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-  font-family: var(--display); font-size: clamp(1.4rem, 3.4vw, 3rem); color: var(--ink); background: var(--paper); border: 4px solid var(--ink); border-radius: 999px; padding: 0 .8em; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+/* tucked into the snow under the players' names: its height follows the TV's, so the two never touch */
+.toast { position: fixed; z-index: 3; left: 50%; bottom: calc(2.5vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  font-family: var(--display); font-size: min(4.4vh, 3.4vw); line-height: 6vh; color: var(--ink); background: var(--paper); border: .5vh solid var(--ink); border-radius: 999px; padding: 0 .8em; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
 .start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
   text-align: center; pointer-events: auto; padding-inline: 16px; }
 .start button { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; padding: .5rem 2.4rem; background: var(--candy); color: var(--ink); }
@@ -211,7 +212,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>
 /* this game only */
 :root { --hill: 15vh; }
@@ -281,7 +282,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/cast.js?v=ce6a852e"></script>
+<script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
