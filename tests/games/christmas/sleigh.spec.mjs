@@ -1,7 +1,7 @@
 // Sleigh Ride: each player flies their own sleigh in their own strip of sky, catching presents and
 // dropping them down chimneys into one team sack. Santa's pants blow off a washing line and come back,
 // and the Robin swipes Santa's hat, everyone catches it, and the Robin gives it back.
-import { gameTest, expect, lastState, until, tap } from "../../support/party.mjs";
+import { gameTest, expect, lastState, until, tryTap, tap } from "../../support/party.mjs";
 
 const press = (loc, type) => loc.dispatchEvent(type, { isPrimary: true, button: 0, pointerType: "touch", pointerId: 7 }, { timeout: 1_000 }).catch(() => {});
 const sleighY = (tv, n) => tv.locator("#stage .lane").nth(n).locator(".sleigh").evaluate((e) => e.getBoundingClientRect().top);
@@ -51,8 +51,8 @@ gameTest({
     expect(sawLit, "a delivered present lit a window").toBe(true);
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(2);          // everyone gets a prize
     // any phone can start the next flight, over the next street
-    await tap(phones[1].locator("#bigbtn"));
-    await until("a new round starts", async () => (await lastState(phones[0]))?.phase === "play");
+    await until("a new round starts", async () => (await lastState(phones[0]))?.phase === "play",
+      () => tryTap(phones[1].locator("#bigbtn"), { phase: "done" }));     // taps are ignored until the prizes have been up a while
     const again = await lastState(phones[0]);
     expect(again.team).toBe(0); expect(again.place).not.toBe(s.place);
     await expect(tv.locator("#prizes")).toBeHidden();

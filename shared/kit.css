@@ -125,3 +125,7 @@ body.kit-calm .kit-land::after { animation-play-state: paused; }
 
 /* on the phone's "Who are you?" buttons the toy is the button: bigger than the emoji was (games style .pick span for the name) */
 .pick > .toyface { font-size: 1.4em; margin: 0 0 .12em; font-weight: normal; }
+
+/* started from a phone with the TV's sound still locked (KIT.soundCheck) */
+.kit-sound { position: fixed; z-index: 8; left: 50%; bottom: calc(2vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); padding: .3rem 1.4rem; border-radius: 999px;
+  background: var(--paper); color: var(--ink); font: 800 clamp(1.1rem, 2.2vw, 1.8rem) "Baloo 2", system-ui, sans-serif; pointer-events: none; }

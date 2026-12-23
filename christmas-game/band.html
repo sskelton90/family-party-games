@@ -161,7 +161,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .space .face.b1, .space .face.b2, .spark.s1, .spark.s2, .pants, .drum, .prize, .ripple { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -175,7 +175,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -225,9 +225,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -238,6 +238,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const INST = ["🔔", "🥁", "🐤", "🎅"];        // sleigh bells, drum, squeaky toy, "Ho ho ho!"
   // tests set window.__testSpeed (party.mjs) to fast-forward the game's own waits; real play is 1
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHOW_MS = 5000;                         // prizes stay up at least this long, however fast little fingers tap
 
   // ---------- The tune: Jingle Bells (public domain), as a note list ----------
   const BEAT = 0.5, LEAD = 2, PPS = 12;        // seconds per beat, count-in seconds, lane speed (vh per second)
@@ -282,6 +283,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    let doneAt = 0;
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, el: null, lane: null, track: null, hat: null, face: null, notes: [], got: new Set() }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "";
     let t0 = 0, sched = 0, schedTimer = 0, robinStage = 0, victim = null, gag = { pants: false, hat: false }, timers = [];
@@ -431,7 +433,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     function finale() {
       if (phase !== "play") return;
-      phase = "done"; clearInterval(schedTimer);
+      phase = "done"; doneAt = Infinity; clearInterval(schedTimer);   // no new song until the prizes have shown
       P.forEach((x) => x.hat && x.hat.classList.remove("gone")); robinEl.classList.remove("holding");
       present().forEach((x) => { if (x.el) x.el.classList.add("bow"); CAST.pose(x.face, "cheer"); });   // everyone takes a bow together
       KIT.bellFanfare([784, 988, 1175, 1568]);
@@ -461,11 +463,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         const what = document.createElement("div"); what.className = "what"; what.textContent = x.pl.name;
         d.append(who, gift, what); row.appendChild(d);
       });
-      $("prizes").hidden = false;
+      $("prizes").hidden = false; doneAt = performance.now();
       speak("Everyone takes a bow!");
     }
     function begin() {
       if (!started || phase === "play") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / FAST) return;   // taps still landing: let the prizes show first
       timers.forEach(clearTimeout); timers = [];
       $("prizes").hidden = true;
       phase = "play"; t0 = performance.now(); sched = 0;
@@ -484,7 +487,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
       if (a.a === "tap") tap(x);
-      else if (a.a === "start") begin();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)

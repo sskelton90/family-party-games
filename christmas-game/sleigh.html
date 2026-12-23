@@ -80,7 +80,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   background: linear-gradient(to bottom, transparent 55%, var(--glass)); --u: 1px; --hu: 1px; }
 .lane > .head { left: 1vw; top: .5vh; z-index: 4; display: flex; align-items: center; gap: 1vw; }
 .lane .tag { font-weight: 800; font-size: clamp(1rem, 2.2vh, 1.6rem); color: var(--c); background: var(--glass); border-radius: 999px; padding: 0 .8vw; }
-.lane .got { display: flex; gap: .2vw; font-size: clamp(.9rem, 3vh, 2.4rem); line-height: 1.2; }
+.lane .got { position: absolute; left: 29vw; top: 0; display: flex; gap: .2vw;   /* to the right of the sleigh, so it never hides the count */ font-size: clamp(.9rem, 3vh, 2.4rem); line-height: 1.2; }
 .lane .got span { opacity: .22; }
 .lane .got span.on { opacity: 1; animation: popin .4s cubic-bezier(.3, 1.6, .5, 1); }
 .lane > * { position: absolute; left: 0; top: 0; }
@@ -237,7 +237,7 @@ body.kit-calm .item i { animation: none; }
   .sleigh .rider.bounce, .prize, .ripple, .lane .got span.on { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -250,7 +250,7 @@ body.kit-calm .item i { animation: none; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -314,9 +314,9 @@ body.kit-calm .item i { animation: none; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -328,6 +328,7 @@ body.kit-calm .item i { animation: none; }
   const DIRS = [-1, 0, 1];                      // steering: up, let go, down (all a phone may send)
   // tests set window.__testSpeed (party.mjs) to fast-forward the game; real play is 1
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHOW_MS = 5000;                         // prizes stay up at least this long, however fast little fingers tap
   const ROBIN = (SEASON.gags.thieves || []).find((t) => t.name === "Robin") || { name: "Robin", face: "🐦" };
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -372,6 +373,7 @@ body.kit-calm .item i { animation: none; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    let doneAt = 0;
 
     // The world, in lane units: x runs 0 (left) to 1 (right) of a strip; y runs 0 (top) to 1 (bottom) of its sky.
     const SX = .2;              // where the sleigh flies
@@ -438,8 +440,8 @@ body.kit-calm .item i { animation: none; }
       for (const x of present()) {
         const e = x.el; if (!e) continue;
         e.W = e.lane.clientWidth || 1; e.H = e.lane.clientHeight || 1;
-        e.u = Math.min(e.H * 1.5, e.W * .32) / 100;     // short strips (4 players) still get big sleighs and presents
-        e.hu = e.u * .75;                                // houses are a little smaller
+        e.u = Math.min(e.H * 1.75, e.W * .32) / 100;     // short strips (4 players) still get big sleighs and presents
+        e.hu = e.u * .85;                                // houses are a little smaller
         e.lane.style.setProperty("--u", `${e.u}px`); e.lane.style.setProperty("--hu", `${e.hu}px`);
         e.houses.forEach((h) => { if (h.line) h.line.el.style.setProperty("--lw", `${HGAP * e.W}px`); });
       }
@@ -703,7 +705,7 @@ body.kit-calm .item i { animation: none; }
     function prizeTime() {
       prizeTimer = 0;
       if (phase !== "play") return;
-      phase = "done";
+      phase = "done"; doneAt = performance.now();
       present().forEach((x) => x.items.forEach((it) => it.el.remove()));
       $("prizeTotal").textContent = `🎁 ${team}`;
       const row = $("prizeRow"); row.textContent = "";
@@ -719,6 +721,7 @@ body.kit-calm .item i { animation: none; }
     }
     function begin() {
       if (!started || phase === "play") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / FAST) return;   // taps still landing: let the prizes show first
       timers.forEach(clearTimeout); timers.length = 0; clearTimeout(prizeTimer); prizeTimer = 0;
       if (phase === "done") round++;
       team = 0; $("teamCount").textContent = "0";
@@ -752,7 +755,7 @@ body.kit-calm .item i { animation: none; }
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
       if (a.a === "steer") { const d = Number(a.d); if (DIRS.includes(d) && phase === "play") steer(x, d); }
-      else if (a.a === "start") begin();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)

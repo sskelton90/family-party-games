@@ -50,8 +50,8 @@ gameTest({
     await expect(tv.locator("#prizeTotal")).toHaveText("18");
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(2);          // everyone gets a present
     // any phone can start the next game, on new streets
-    await tap(phones[1].locator("#bigbtn"));
-    await until("a new game starts", async () => (await lastState(phones[0]))?.phase === "play");
+    await until("a new game starts", async () => (await lastState(phones[0]))?.phase === "play",
+      () => tryTap(phones[1].locator("#bigbtn"), { phase: "done" }));     // taps are ignored until the prizes have been up a while
     const again = await lastState(phones[0]);
     expect(again.team).toBe(0); expect(again.place).not.toBe(s.place);
     await expect(tv.locator("#prizes")).toBeHidden();

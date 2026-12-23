@@ -210,7 +210,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .spark { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -224,7 +224,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 <svg class="patdefs" aria-hidden="true"><defs id="patDefs"></defs></svg>
 
 <section class="view home" id="home">
@@ -280,9 +280,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -657,7 +657,13 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       return SLOTS.map(s => { const keys = Object.keys(s.options).filter(k => k !== "off"); return { s: s.id, v: keys[Math.floor(Math.random() * keys.length)] }; });
     }
     function randomOne(x) { const p = randomPicks(); enqueue(x, { type: "pick", ...p[1 + Math.floor(Math.random() * (p.length - 1))] }); }
-    function enqueue(x, a) { x.queue.push(a); if (!x.busy) drain(x); }
+    // each part waits in the queue at most once (the newest choice wins), so mashing Surprise! never leaves the TV minutes behind
+    function enqueue(x, a) {
+      if (a.type === "new") x.queue.length = 0;                       // a new snowman: whatever was waiting doesn't matter
+      const waiting = x.queue.find((q) => q.type === a.type && q.s === a.s);
+      if (waiting) waiting.v = a.v; else x.queue.push(a);
+      if (!x.busy) drain(x);
+    }
     function drain(x) {
       const a = x.queue.shift(); if (!a) { x.busy = false; return; }
       x.busy = true;
@@ -800,6 +806,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
+      if (!started) { $("startBtn").onclick(); KIT.soundCheck(); }   // a phone may press Start for the TV
       if (nextEventAt === Infinity) scheduleEvent();                // the gags start when play does, even before the TV's Start tap
       if (a.a === "pick" && validPick(String(a.s), String(a.v))) enqueue(x, { type: "pick", s: String(a.s), v: String(a.v) });
       else if (a.a === "light") enqueue(x, { type: "light" });

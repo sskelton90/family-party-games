@@ -192,7 +192,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .runner { transition: none; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -205,7 +205,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -266,9 +266,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -288,6 +288,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const prizeFor = (place) => place > 0 ? PRIZES[Math.min(place - 1, PRIZES.length - 1)] : NEARLY;
   // tests set window.__testSpeed (party.mjs) to fast-forward the countdown, the gags and the snail; real play is 1
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHOW_MS = 5000;                         // prizes stay up at least this long, however fast little fingers tap
   const thief = (name, face) => (SEASON.gags.thieves || []).find((t) => t.name === name) || { name, face };
   const RUDOLPH = thief("Rudolph", "🦌");
   const SVG = "http://www.w3.org/2000/svg";
@@ -332,6 +333,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    let doneAt = 0;
     const BASE = 1 / 26;           // a hop when you're in the lead
     const MIN_GAP_MS = 230;        // tapping faster than this doesn't help
     const SNAIL_SECONDS = 26;      // the snail takes this long, so even a toddler can beat it
@@ -542,7 +544,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (plan.hat === "stolen" || plan.hat === "returning") { wrapTimer = later(prizeTime, 1300); return; }
       clearInterval(snailTimer); clearTimeout(wrapTimer); wrapTimer = 0;
       pantsHome(false);
-      phase = "done";
+      phase = "done"; doneAt = performance.now();
       const list = racers();
       const order = finishOrder.concat(list.filter((r) => !r.place));
       const row = $("prizeRow"); row.textContent = "";
@@ -560,6 +562,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function startRace() {
       if (!started || phase === "countdown" || phase === "race") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / FAST) return;   // taps still landing: let the prizes show first
       timers.forEach(clearTimeout); timers.length = 0; clearInterval(snailTimer); wrapTimer = 0;
       hatHome(); plan = { pants: "", hat: "", victim: -1, jokes: KIT.gags() };   // the jokes are rationed: not every race has them
       pants.classList.remove("blow", "back");
@@ -606,7 +609,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function handleAct(p, a) {
       const r = R[p]; if (!r || !a || typeof a !== "object" || !ACTS.includes(a.a)) return;
       if (a.a === "tap") hop(r);
-      else if (a.a === "start") startRace();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } startRace(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)

@@ -189,8 +189,12 @@ window.KIT = (() => {
   //   3. Edge's "Natural" voices, Chrome's "Google UK English", Apple's Premium/Enhanced voices
   //   4. any en-GB voice, any English voice, then the device default
   // queue: wait for the current line instead of cutting it off. minor: skip if anything is being said.
+  // A queued line that would come out too late is skipped (with four players the voice fell 12 s behind); keep: say it anyway.
+  // The family's jokes (SEASON.gags) are never skipped: if there's a long wait they cut in.
   // Network voices (Google, Edge Natural) can fail offline: then the line is said again with a local voice.
   const synth = window.speechSynthesis;
+  const LATE_MS = 5500, GAG_LATE_MS = 7500;
+  let busyUntil = 0, saidAt = 0;                                // a guess at when the voice will be free (about 14 characters a second)
   let voices = [], remoteBroken = false;
   const loadVoices = () => { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } return voices; };
   if (synth) {
@@ -231,8 +235,15 @@ window.KIT = (() => {
     try {
       if (!synth || !text) return;
       if (opts.minor && (synth.pending || synth.speaking)) return;
-      if (!opts.queue) synth.cancel();
-      const cfg = settings();
+      const cfg = settings(), now = performance.now(), gags = (window.SEASON && window.SEASON.gags) || {};
+      if (!synth.speaking && !synth.pending && now - saidAt > 1000) busyUntil = 0;      // quieter than we guessed
+      let cut = !opts.queue;
+      if (opts.queue && !opts.keep && !opts.retried) {
+        const gag = [gags.pants, gags.hat].some((g) => g && String(text).includes(g));
+        if (busyUntil - now > (gag ? GAG_LATE_MS : LATE_MS)) { if (!gag) return; cut = true; }
+      }
+      if (cut) { synth.cancel(); busyUntil = 0; }
+      saidAt = now; busyUntil = Math.max(now, busyUntil) + 300 + String(text).length * 71 / (opts.rate || cfg.rate || 1);
       const u = new SpeechSynthesisUtterance(String(text));
       u.lang = cfg.lang || "en-GB";
       u.pitch = opts.pitch != null ? opts.pitch : (cfg.pitch || 1);
@@ -249,6 +260,16 @@ window.KIT = (() => {
       synth.speak(u);
     } catch (e) {}
   }
+  // The game was started from a phone, so nobody has tapped the TV: some browsers then keep the sound off.
+  // If so, show a small note until any tap or key on the TV turns it on.
+  fx.soundCheck = () => setTimeout(() => {
+    let c = null; try { c = fx.ctx(); } catch (e) {}
+    if (!c || c.state === "running" || document.querySelector(".kit-sound")) return;
+    const note = document.createElement("div"); note.className = "kit-sound"; note.textContent = "🔈 Press OK on the TV for sound";
+    document.body.appendChild(note);
+    const on = () => { try { c.resume().catch(() => {}); } catch (e) {} note.remove(); ["pointerdown", "keydown"].forEach((t) => removeEventListener(t, on, true)); };
+    ["pointerdown", "keydown"].forEach((t) => addEventListener(t, on, true));
+  }, 700);
   fx.say = say;
   fx.voices = () => loadVoices().slice();
   fx.voice = () => pickVoice();

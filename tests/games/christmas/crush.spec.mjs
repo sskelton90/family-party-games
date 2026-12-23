@@ -52,8 +52,8 @@ gameTest({
     await expect(tv.locator("#prizeRow .prize")).toHaveCount(2);          // everyone gets a candy cane
     await expect(tv.locator("#prizeRow .prize .cane")).toHaveCount(2);
     // any phone can start the next round, with an empty giant cane
-    await tap(phones[1].locator("#bigbtn"));
-    await until("a new round starts", async () => (await lastState(phones[0]))?.phase === "play");
+    await until("a new round starts", async () => (await lastState(phones[0]))?.phase === "play",
+      () => tryTap(phones[1].locator("#bigbtn"), { phase: "done" }));     // taps are ignored until the prizes have been up a while
     s = await lastState(phones[0]);
     expect(s.team).toBe(0); expect(s.players[0].n).toBe(0);
     await expect(tv.locator("#stage .giant .seg.on")).toHaveCount(0);

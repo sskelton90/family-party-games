@@ -165,7 +165,7 @@ export async function until(what, done, step, { timeout = 30_000, every = 80 } =
 
 // Everyone heads back to the games list from a phone, then a phone picks `next`.
 export async function followMenu({ tv, phones, season, next }) {
-  await phones[0].locator("#gamesBtn").click();
+  await phones[0].locator("#gamesBtn").click({ delay: 900 });   // Christmas needs a hold (SEASON.menuHold)
   const menu = new RegExp(`${SEASONS[season].base.replace(/\//g, "\\/")}index\\.html\\?`);
   await expect(tv).toHaveURL(new RegExp(menu.source + "tv=1"));
   for (const p of phones) await expect(p).toHaveURL(new RegExp(menu.source + "join="));
