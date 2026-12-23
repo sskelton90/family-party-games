@@ -68,6 +68,20 @@
   const HCROWN = "M6 58 L4 14 L26 34 L50 4 L74 34 L96 14 L94 58 Z";
   const SEAT = "M8 30 C1 24 6 13 22 15 C32 4 52 3 62 10 C76 1 98 2 106 11 C120 5 136 9 138 18 C150 20 150 29 142 32 C110 38 38 38 8 30 Z";
 
+  // toys and prizes: cut() gives the main shapes [outline, colour] their shared white edge, then draws them in order
+  const cut = (...parts) => edge(...parts.map(([d]) => d)) + parts.map(([d, fill]) => ink(d, fill)).join("");
+  const turn = (deg, inner) => `<g transform="rotate(${deg} 60 55)">${inner}</g>`;
+  const burst = (n, far, near) => Array.from({ length: n * 2 }, (_, k) => {
+    const a = Math.PI * k / n - 1.4, r = k % 2 ? near : far * (k % 4 ? .84 : 1);
+    return `${k ? "L" : "M"}${(60 + r * Math.cos(a)).toFixed(1)} ${(55 + r * Math.sin(a)).toFixed(1)}`;
+  }).join(" ") + " Z";
+  const FUR = "var(--fur)", GREY = "color-mix(in srgb, var(--hill-back) 78%, var(--glow))", HAIR = "var(--hill-back)", DARKRED = "color-mix(in srgb, var(--candy) 78%, var(--ink))";
+  const ROCKER = "M9 88 C32 106 88 106 111 88", HORN = "M83 17 L93 -5 L97 19 Z", HTAIL = "M28 52 C12 46 4 60 10 80 C20 78 28 70 30 60 Z";
+  const HORSE = "M24 60 C22 48 32 43 46 45 H58 C66 40 68 28 74 20 C82 11 94 12 99 21 L113 35 C116 43 108 49 101 46 L93 43 C91 54 92 62 86 70 L92 94 H78 L71 75 H46 L38 94 H24 L31 73 C26 70 24 66 24 60 Z";
+  const maraca = (deg, fill) => `<g transform="rotate(${deg} 60 82)">${line("M60 48 V104", "paper", 20) + line("M60 48 V104", "ink", 13) + line("M60 48 V104", "antler", 5) + cut([round(60, 24, 23), fill]) + line("M39 24 L48 30 L56 22 L64 30 L72 22 L81 28", "gold", 5)}</g>`;
+  const WORM = "M16 88 C30 96 40 86 42 70 C44 50 62 50 66 66 C70 86 94 80 97 58 V30", HANDLES = "M30 18 H14 C12 38 20 48 34 50 M90 18 H106 C108 38 100 48 86 50";
+  const SOCK = "M14 4 H44 V56 L58 66 C70 74 66 96 50 96 H22 C8 96 6 82 12 74 L14 70 Z";
+
   // name: [viewBox width, height, drawing]
   const ART = {
     robin: [120, 110, edge(RBODY, RTAIL, RBEAK) + line("M50 96 V106 M68 95 V105", "ink", 4.5) + ink(RTAIL, "var(--fur-far)") + ink(RBEAK, "var(--gold)") + ink(RBODY, "var(--fur)")
@@ -100,6 +114,81 @@
     drum: [120, 110, line(STICKS, "paper", 14) + edge(DRUM, SKIN) + ink(DRUM, "var(--candy)") + line("M15 58 L38 90 L60 62 L82 90 L105 58", "gold", 4) + ink(SKIN, "var(--paper)") + line(STICKS, "ink", 9) + line(STICKS, "antler", 4) + dot(57, 34, 5, "var(--antler)", "px-t") + dot(64, 33, 5, "var(--antler)", "px-t")],
     chick: [120, 110, edge(CHICK, CBEAK) + ink(CBEAK, CARROT) + ink(CHICK, "var(--gold)") + ink("M30 60 C38 50 56 54 58 66 C50 80 34 78 30 60 Z", "var(--antler)") + eye(82, 42, 5.6) + dot(76, 58, 5, ROSY) + line("M52 13 Q50 4 58 2", "ink", 4)],
     snowball: [120, 110, edge(round(60, 55, 42)) + ink(round(60, 55, 42), "var(--paper)") + line("M34 66 C42 82 66 88 82 74", "hill-back", 6)],
+    // ----- toys: Cracker Pull, Unwrap It! and the prizes -----
+    teddy: [120, 110, cut([round(38, 17, 11), FUR], [round(82, 17, 11), FUR], [round(37, 92, 12), FUR], [round(83, 92, 12), FUR], [round(27, 66, 10), FUR], [round(93, 66, 10), FUR], [round(60, 76, 26), FUR], [round(60, 35, 27), FUR])
+      + dot(60, 79, 15, "var(--cream)") + dot(60, 44, 12, "var(--cream)") + eye(48, 32, 4) + eye(72, 32, 4) + flat("M54 39 H66 L60 46 Z", "var(--ink)") + ink("M60 63 L42 56 V72 Z M60 63 L78 56 V72 Z", "var(--candy)")],
+    yoyo: [120, 110, line("M60 40 C60 20 78 24 76 11 C74 3 62 5 65 14", "paper", 16) + cut([round(56, 66, 37), "var(--candy)"]) + dot(56, 66, 21, "var(--gold)", "px-i") + dot(56, 66, 6, "var(--ink)")
+      + line("M31 52 C35 45 40 41 45 39", "paper", 5) + line("M60 32 C61 20 78 24 76 11 C74 3 62 5 65 14", "ink", 4.6)],
+    train: [120, 110, cut(["M78 20 H98 L94 46 H82 Z", "var(--gold)"], ["M44 40 H100 Q108 40 108 48 V78 H44 Z", "var(--slime)"], ["M96 78 H108 L116 92 H96 Z", "var(--gold)"], ["M14 22 H48 V80 H14 Z", "var(--candy)"], ["M8 12 H54 V24 H8 Z", "var(--gold)"], ["M23 33 H40 V50 H23 Z", "var(--cream)"],
+      [round(33, 84, 15), "var(--sky)"], [round(66, 89, 10), "var(--sky)"], [round(90, 89, 10), "var(--sky)"]) + dot(33, 84, 4, "var(--ink)") + dot(66, 89, 3, "var(--ink)") + dot(90, 89, 3, "var(--ink)") + line("M64 43 V74", "ink", 3.6)],
+    duck: [120, 110, cut(["M96 30 Q118 30 114 41 Q108 50 94 46 Z", CARROT], ["M8 48 C20 58 34 54 46 52 H84 C108 58 108 100 74 101 H44 C16 101 6 74 8 48 Z", "var(--gold)"], [round(75, 34, 25), "var(--gold)"])
+      + flat("M56 54 C62 60 82 60 90 53 L92 60 C84 66 62 65 54 58 Z", "var(--gold)") + ink("M32 68 C42 60 62 62 68 72 C62 90 38 90 32 68 Z", "var(--antler)") + eye(82, 29, 5) + dot(74, 43, 5, ROSY)],
+    dice: [120, 110, edge("M60 6 L105 28 V78 L60 104 L15 78 V28 Z") + ink("M15 28 L60 50 V104 L15 78 Z", "var(--candy)") + ink("M105 28 L60 50 V104 L105 78 Z", DARKRED) + ink("M60 6 L105 28 L60 50 L15 28 Z", ROSY)
+      + `<ellipse cx="60" cy="28" rx="10" ry="6" fill="var(--paper)"/>` + dot(27, 47, 5.4, "var(--paper)") + dot(37.5, 66, 5.4, "var(--paper)") + dot(48, 85, 5.4, "var(--paper)") + dot(73, 82, 5.4, "var(--paper)") + dot(92, 52, 5.4, "var(--paper)")],
+    trex: [120, 110, cut(["M56 24 C56 12 64 6 76 6 H94 C106 6 113 14 113 25 C113 38 106 43 96 43 H86 C92 58 90 74 80 82 V95 Q80 101 74 101 H64 Q59 101 59 95 V88 H50 V95 Q50 101 44 101 H34 Q29 101 29 95 V82 C14 76 6 62 5 44 C16 56 27 58 37 54 C50 49 56 40 56 24 Z", "var(--slime)"])
+      + flat("M77 46 C82 60 80 72 72 80 C64 82 62 72 66 62 C70 56 74 52 77 46 Z", "var(--cream)") + line("M111 30 H92", "ink", 4) + line("M82 57 L94 59 L95 66", "ink", 4.6) + eye(82, 19, 5) + dot(104, 17, 2, "var(--ink)")
+      + line("M38 66 L43 72 M26 66 L31 72 M50 60 L54 66", "ink", 5)],
+    dino: [120, 110, cut(["M4 84 C16 84 20 72 27 64 C38 50 60 50 72 54 C78 50 78 42 78 32 C78 14 87 6 98 6 C109 6 115 13 115 22 C115 31 108 34 99 33 C98 40 99 48 97 58 C95 70 92 78 86 84 V95 Q86 101 80 101 H72 Q67 101 67 95 V88 H50 V95 Q50 101 44 101 H36 Q31 101 31 95 V88 C22 94 10 92 4 84 Z", "var(--plum)"])
+      + dot(40, 66, 5, "var(--gold)") + dot(56, 63, 5.6, "var(--gold)") + dot(72, 68, 5, "var(--gold)") + eye(97, 17, 4.4) + line("M112 24 Q107 28 102 26", "ink", 3.2) + flat("M36 86 C52 92 70 88 82 82 C72 82 52 84 36 86 Z", "var(--cream)")],
+    octopus: [120, 110, cut(["M25 48 C25 22 40 7 60 7 C80 7 95 22 95 48 C95 62 99 70 109 73 C117 77 113 90 102 90 C96 90 92 88 88 84 C91 94 84 103 76 101 C71 99 69 94 69 88 C68 96 66 102 60 102 C54 102 52 96 51 88 C51 94 49 99 44 101 C36 103 29 94 32 84 C28 88 24 90 18 90 C7 90 3 77 11 73 C21 70 25 62 25 48 Z", "var(--plum)"])
+      + eye(48, 46, 6) + eye(72, 46, 6) + line("M52 60 Q60 68 68 60", "ink", 4) + dot(38, 58, 5, ROSY) + dot(82, 58, 5, ROSY) + line("M42 22 Q48 16 55 15", "paper", 4.4)],
+    kite: [120, 110, line("M58 82 C52 100 38 86 28 96 C22 101 14 98 10 92", "paper", 14) + edge("M80 5 L111 41 L58 82 L41 26 Z") + line("M58 82 C52 100 38 86 28 96 C22 101 14 98 10 92", "ink", 4.6)
+      + flat("M80 5 L71 32.5 L41 26 Z M111 41 L58 82 L71 32.5 Z", "var(--gold)") + flat("M80 5 L111 41 L71 32.5 Z M41 26 L71 32.5 L58 82 Z", "var(--candy)") + ink("M80 5 L111 41 L58 82 L41 26 Z", "none") + line("M80 5 L58 82 M41 26 L111 41", "ink", 3.4)
+      + thin("M39 91 L32 82 L46 82 Z M39 91 L33 101 L47 100 Z M20 98 L10 103 L12 90 Z", "var(--sky)")],
+    balloon: [120, 110, line("M60 84 C50 92 70 96 58 106", "paper", 14) + cut(["M60 78 L51 88 H69 Z", "var(--candy)"], ["M60 4 C82 4 95 21 95 40 C95 62 76 79 60 81 C44 79 25 62 25 40 C25 21 38 4 60 4 Z", "var(--candy)"]) + line("M60 88 C52 93 68 98 58 106", "ink", 4) + line("M39 38 C39 28 44 21 51 18", "paper", 6)],
+    puzzle: [120, 110, cut(["M20 32 H44 C36 20 43 6 56 6 C69 6 76 20 68 32 H92 V52 C102 44 114 52 114 65 C114 78 102 86 92 78 V101 H20 V78 C32 84 42 77 42 65 C42 53 32 46 20 52 Z", "var(--sky)"]) + line("M30 41 H42 M57 15 Q63 15 64 21", "paper", 5)],
+    frog: [120, 110, cut([round(35, 25, 17), "var(--slime)"], [round(85, 25, 17), "var(--slime)"], ["M10 64 C10 42 32 30 60 30 C88 30 110 42 110 64 C110 86 88 100 60 100 C32 100 10 86 10 64 Z", "var(--slime)"]) + flat("M23 34 H97 L88 42 H32 Z", "var(--slime)")
+      + dot(35, 25, 10.5, "var(--paper)", "px-t") + dot(85, 25, 10.5, "var(--paper)", "px-t") + dot(37, 26, 5.4, "var(--ink)") + dot(83, 26, 5.4, "var(--ink)") + line("M30 62 Q60 92 90 62", "ink", 4.6) + dot(23, 66, 6, ROSY) + dot(97, 66, 6, ROSY) + dot(54, 53, 2.2, "var(--ink)") + dot(66, 53, 2.2, "var(--ink)")],
+    rocket: [120, 110, turn(35, cut(["M49 82 H71 L66 96 L60 108 L54 96 Z", "var(--gold)"], ["M42 48 C28 56 23 70 25 86 L44 78 Z", "var(--candy)"], ["M78 48 C92 56 97 70 95 86 L76 78 Z", "var(--candy)"], ["M60 0 C78 14 84 48 76 83 H44 C36 48 42 14 60 0 Z", "var(--paper)"])
+      + ink("M60 0 C69 7 75 18 78 31 H42 C45 18 51 7 60 0 Z", "var(--candy)") + dot(60, 49, 10, "var(--sky)", "px-i") + line("M60 66 V76", "ink", 4))],
+    // a white rocking horse with a gold horn: nobody mixes it up with Fluffhorn
+    unicorn: [120, 110, line(ROCKER, "paper", 19) + edge(HORSE, HORN, HTAIL) + line(ROCKER, "ink", 13) + line(ROCKER, "candy", 5) + ink(HTAIL, "var(--sky)") + ink(HORN, "var(--gold)") + ink(HORSE, "var(--paper)")
+      + ink("M82 14 C68 12 57 24 54 44 C61 48 68 44 71 36 C78 34 80 26 86 22 Z", "var(--sky)") + ink("M38 45 H58 L60 62 Q48 68 36 62 Z", "var(--candy)") + eye(92, 29, 4) + dot(106, 39, 2, "var(--ink)")],
+    whale: [120, 110, line("M72 38 V24 C72 12 58 10 56 20 M72 24 C72 12 86 10 88 20", "paper", 17) + cut(["M111 66 C111 88 92 101 64 101 C36 101 19 86 17 62 C7 58 2 48 5 34 C15 33 21 37 25 43 C30 35 38 32 47 35 C48 47 41 55 32 59 C42 62 52 40 76 40 C98 40 111 50 111 66 Z", "var(--sky)"])
+      + flat("M107 77 C98 92 80 99 62 98 C48 97 38 92 32 85 C54 92 86 90 107 77 Z", "var(--paper)") + line("M72 37 V24 C72 12 58 10 56 20 M72 24 C72 12 86 10 88 20", "ink", 11) + line("M72 37 V24 C72 12 58 10 56 20 M72 24 C72 12 86 10 88 20", "sky", 4) + eye(90, 62, 5) + dot(80, 72, 5, ROSY) + line("M108 72 Q100 76 95 71", "ink", 3.6)],
+    maracas: [120, 110, maraca(-33, "var(--slime)") + maraca(33, "var(--candy)")],
+    car: [120, 110, cut(["M6 78 V62 Q6 53 15 51 L29 48 L39 26 Q42 20 49 20 H72 Q79 20 83 26 L95 48 L105 51 Q114 54 114 64 V78 Q114 84 108 84 H12 Q6 84 6 78 Z", "var(--candy)"], [round(32, 84, 15), "var(--ink)"], [round(88, 84, 15), "var(--ink)"])
+      + thin("M42 46 L49 31 H58 V46 Z M66 31 H73 L83 46 H66 Z", "var(--sky)") + dot(32, 84, 7, "var(--paper)") + dot(88, 84, 7, "var(--paper)") + dot(107, 63, 5, "var(--gold)", "px-t") + line("M62 58 H69", "ink", 4)],
+    football: [120, 110, cut([round(60, 55, 46), "var(--paper)"]) + flat("M60 38 L76 50 L70 69 H50 L44 50 Z", "var(--ink)")
+      + [0, 72, 144, 216, 288].map((a) => turn(a, line("M60 38 V24", "ink", 4) + flat("M45 13 Q60 6 75 13 L69 24 H51 Z", "var(--ink)"))).join("")],
+    // ----- one-offs -----
+    bang: [120, 110, edge(burst(12, 55, 34)) + ink(burst(12, 55, 34), "var(--candy)") + flat(burst(12, 40, 25), "var(--gold)") + flat(burst(12, 24, 14), "var(--paper)")],
+    worm: [120, 110, line(WORM, "paper", 37) + edge(round(97, 28, 19)) + line(WORM, "ink", 28) + dot(97, 28, 19, "var(--blush)", "px-i") + line(WORM, "blush", 19) + line("M24 80 L20 92 M43 77 L54 80 M42 53 L52 60 M67 55 L58 61 M69 72 L79 67", "ink", 3) + eye(91, 24, 4.6) + eye(106, 24, 4.6) + line("M91 34 Q99 42 107 34", "ink", 3.6)],
+    snail: [120, 110, line("M92 56 L86 30 M102 56 L108 32", "paper", 17) + edge(round(84, 27, 8.5), round(108, 29, 8.5)) + line("M92 56 L86 30 M102 56 L108 32", "ink", 6) + cut(["M6 99 C10 84 26 82 50 82 C72 82 80 74 82 60 C85 44 110 44 112 62 C114 86 104 101 86 101 H10 Q5 101 6 99 Z", "var(--cream)"], [round(48, 55, 35), CARROT])
+      + line("M48 58 C44 50 56 46 60 55 C64 68 42 74 34 62 C26 44 46 30 62 36", "ink", 5) + dot(84, 27, 8.5, "var(--paper)", "px-t") + dot(108, 29, 8.5, "var(--paper)", "px-t") + dot(86, 28, 4.2, "var(--ink)") + dot(110, 30, 4.2, "var(--ink)") + line("M108 74 Q102 81 95 77", "ink", 3.6) + dot(92, 68, 4.4, ROSY)],
+    // ----- prizes -----
+    cookie: [120, 110, cut(["M75.7 11.8 A46 46 0 1 0 104.4 43 C94 47 86 42 86 34 C77 35 71 28 76 21 C73 19 73 15 75.7 11.8 Z", "var(--antler)"]) + [[42, 34], [36, 62], [60, 52], [58, 80], [84, 66]].map(([x, y]) => dot(x, y, 6.4, "var(--fur-far)", "px-t")).join("")],
+    lolly: [120, 110, line("M60 70 V104", "paper", 18) + line("M60 70 V104", "ink", 11) + line("M60 70 V104", "paper", 4) + cut([round(60, 40, 36), "var(--candy)"]) + line("M60 41 C54 36 62 28 69 35 C78 46 64 58 52 53 C36 46 42 22 60 18 C76 16 86 28 87 40", "paper", 7)],
+    sweet: [120, 110, turn(-18, cut(["M40 55 L8 32 Q15 55 8 78 Z", "var(--gold)"], ["M80 55 L112 32 Q105 55 112 78 Z", "var(--gold)"], [round(60, 55, 29), "var(--candy)"]) + line("M47 34 Q58 54 49 76 M66 30 Q77 54 68 80", "paper", 7))],
+    trophy: [120, 110, line(HANDLES, "paper", 19) + line(HANDLES, "ink", 12) + line(HANDLES, "gold", 4) + cut(["M52 62 H68 V86 H52 Z", "var(--gold)"], ["M36 84 H84 V101 H36 Z", "var(--fur-far)"], ["M28 8 H92 V32 C92 56 78 68 60 68 C42 68 28 56 28 32 Z", "var(--gold)"])
+      + flat("M60 18 L65 29 L77 30 L68 38 L71 50 L60 43 L49 50 L52 38 L43 30 L55 29 Z", "var(--paper)")],
+    carrot: [120, 110, turn(40, cut(["M60 34 C44 28 38 12 44 4 C52 6 56 12 58 18 C57 8 61 0 66 -2 C72 4 71 12 67 20 C73 12 80 10 86 12 C86 24 74 34 60 34 Z", "var(--slime)"], ["M38 42 C42 26 78 26 82 42 C82 66 72 92 60 110 C48 92 38 66 38 42 Z", CARROT]) + line("M41 52 H54 M79 62 H66 M49 78 H58", "ink", 4))],
+    sock: [70, 100, edge(SOCK) + flat(SOCK, "var(--paper)") + flat("M14 24 H44 V32 H14 Z M14 41 H44 V49 H14 Z M50 96 C66 96 70 74 58 66 L50 61 C44 74 44 86 50 96 Z", "var(--candy)") + ink(SOCK, "none") + ink("M10 4 H48 V18 H10 Z", "var(--slime)")],
+    // ----- Special Delivery's street: what they wish for, then who lives there -----
+    scarf: [120, 110, cut(["M34 46 L58 50 L50 101 L24 97 Z", "var(--candy)"], ["M62 48 L88 42 L100 88 L74 95 Z", "var(--candy)"], ["M18 32 C18 14 38 8 60 8 C82 8 102 14 102 32 C102 50 82 60 60 60 C38 60 18 50 18 32 Z", "var(--candy)"])
+      + ink("M36 26 C40 19 80 19 84 26 C80 35 40 35 36 26 Z", "var(--ink)") + line("M31 68 L53 72 M28 82 L50 86 M71 68 L91 62 M75 82 L95 75", "paper", 6) + line("M44 42 L41 54 M60 43 V56 M76 42 L79 54", "paper", 6)],
+    fish: [120, 110, cut(["M36 55 L8 26 Q17 55 8 84 Z", "var(--gold)"], ["M48 32 Q62 8 82 20 L78 36 Z", "var(--gold)"], ["M28 55 C42 24 88 18 113 54 C88 92 42 86 28 55 Z", CARROT]) + line("M76 36 Q66 55 76 74", "ink", 3.8) + line("M48 48 Q54 55 48 62 M59 43 Q66 55 59 67", "gold", 4) + eye(91, 47, 5.4) + line("M108 60 Q102 65 97 62", "ink", 3.4)],
+    honey: [120, 110, cut(["M24 34 H96 C110 54 108 86 90 101 H30 C12 86 10 54 24 34 Z", "var(--fur)"], ["M20 14 H100 Q106 14 106 24 Q106 34 100 34 C98 34 97 38 97 44 C97 54 84 54 84 44 C84 36 78 36 77 44 V58 C77 70 62 70 62 58 V46 C62 38 55 38 54 45 C53 54 40 54 40 44 C40 38 36 34 20 34 Q14 34 14 24 Q14 14 20 14 Z", "var(--gold)"])
+      + line("M26 23 H46", "paper", 5) + line("M34 84 H86", "antler", 6)],
+    cheese: [120, 110, cut(["M8 54 L76 14 Q108 20 112 54 Z", "var(--cream)"], ["M8 54 H112 V96 H8 Z", "var(--gold)"]) + [[32, 76, 9], [62, 68, 6.5], [88, 80, 9.5]].map(([x, y, r]) => dot(x, y, r, "var(--antler)", "px-t")).join("") + `<ellipse cx="76" cy="37" rx="9" ry="5.4" fill="var(--antler)" class="px-t"/>`],
+    apple: [120, 110, line("M60 34 Q58 18 66 8", "paper", 17) + cut(["M66 24 C70 8 88 4 100 8 C98 22 82 30 66 24 Z", "var(--slime)"], ["M60 34 C46 20 14 26 14 58 C14 84 34 106 52 102 Q60 99 68 102 C86 106 106 84 106 58 C106 26 74 20 60 34 Z", "var(--candy)"]) + line("M60 38 Q58 20 66 8", "ink", 6) + line("M28 60 C28 50 32 44 39 41", "paper", 6)],
+    yarn: [120, 110, line("M70 97 C88 106 100 90 112 99", "paper", 17) + line("M70 97 C88 106 100 90 112 99", "ink", 11) + line("M70 97 C88 106 100 90 112 99", "plum", 4) + cut([round(54, 52, 44), "var(--plum)"]) + line("M18 36 C38 26 66 38 84 80 M12 54 C32 44 56 58 68 92 M32 15 C58 18 82 38 94 62 M20 76 C34 48 62 20 86 24", "ink", 3.6)],
+    penguin: [120, 110, cut(["M34 96 H56 V103 H28 Z M64 96 H86 L92 103 H64 Z", CARROT], ["M22 60 L6 82 L26 80 Z", "var(--glow)"], ["M98 60 L114 82 L94 80 Z", "var(--glow)"], ["M20 62 C20 26 36 7 60 7 C84 7 100 26 100 62 C100 88 84 101 60 101 C36 101 20 88 20 62 Z", "var(--glow)"])
+      + flat("M60 32 C52 22 32 26 32 44 C32 52 36 56 34 66 C34 86 46 95 60 95 C74 95 86 86 86 66 C84 56 88 52 88 44 C88 26 68 22 60 32 Z", "var(--paper)") + eye(46, 42, 5) + eye(74, 42, 5) + ink("M49 51 H71 L60 63 Z", CARROT) + dot(40, 55, 4.6, ROSY) + dot(80, 55, 4.6, ROSY)],
+    bear: [120, 110, cut([round(27, 26, 17), "var(--fur-far)"], [round(93, 26, 17), "var(--fur-far)"], ["M12 60 C12 32 32 15 60 15 C88 15 108 32 108 60 C108 86 88 101 60 101 C32 101 12 86 12 60 Z", "var(--fur-far)"]) + dot(23, 22, 7, "var(--antler)") + dot(97, 22, 7, "var(--antler)")
+      + `<ellipse cx="60" cy="73" rx="24" ry="19" fill="var(--cream)"/>` + eye(40, 50, 5.4) + eye(80, 50, 5.4) + flat("M50 61 H70 Q70 71 60 73 Q50 71 50 61 Z", "var(--ink)") + line("M60 72 V78 M50 79 Q60 88 70 79", "ink", 4)],
+    bunny: [120, 110, cut(["M46 50 C28 38 24 4 38 2 C52 2 58 28 57 46 Z", "var(--paper)"], ["M74 50 C92 38 96 4 82 2 C68 2 62 28 63 46 Z", "var(--paper)"], ["M18 72 C18 50 36 38 60 38 C84 38 102 50 102 72 C102 92 84 102 60 102 C36 102 18 92 18 72 Z", "var(--paper)"])
+      + line("M40 14 Q43 26 47 34 M80 14 Q77 26 73 34", "blush", 7) + eye(42, 65, 5.4) + eye(78, 65, 5.4) + ink("M54 74 H66 L60 81 Z", "var(--blush)") + thin("M53 87 H67 V97 H53 Z M60 87 V97", "var(--paper)") + line("M60 81 V86 M48 85 Q55 89 60 86 Q65 89 72 85", "ink", 3.4) + dot(31, 77, 5.4, ROSY) + dot(89, 77, 5.4, ROSY)],
+    mouse: [120, 110, cut([round(26, 32, 23), GREY], [round(94, 32, 23), GREY], ["M20 64 C20 42 38 30 60 30 C82 30 100 42 100 64 C98 84 76 102 60 102 C44 102 22 84 20 64 Z", GREY]) + dot(26, 32, 12, "var(--blush)") + dot(94, 32, 12, "var(--blush)") + eye(44, 60, 5.2) + eye(76, 60, 5.2)
+      + line("M28 76 L10 72 M30 83 L13 87 M92 76 L110 72 M90 83 L107 87", "ink", 3.2) + dot(60, 77, 7, "var(--blush)", "px-i") + line("M52 89 Q60 95 68 89", "ink", 3.6)],
+    hedgehog: [120, 110, cut(["M34 99 L16 98 L20 84 L4 78 L15 65 L4 51 L19 45 L16 28 L33 30 L38 12 L53 22 L66 7 L75 22 L92 18 L90 40 L80 99 Z", "var(--fur-far)"], ["M66 50 C78 38 94 46 100 60 L113 70 C114 78 106 82 98 82 C94 94 86 101 72 101 H34 C52 92 56 64 66 50 Z", "var(--cream)"])
+      + dot(112, 71, 5.4, "var(--ink)") + eye(88, 62, 5) + dot(78, 74, 5, ROSY) + line("M102 79 Q97 84 92 80", "ink", 3.4) + line("M34 46 L42 52 M50 36 L56 44 M28 66 L38 69 M44 64 L52 68 M34 82 L43 82", "antler", 4.4)],
+    cat: [120, 110, cut(["M16 62 C14 40 16 20 22 6 L48 24 Q60 21 72 24 L98 6 C104 20 106 40 104 62 C102 86 84 101 60 101 C36 101 18 86 16 62 Z", CARROT]) + flat("M26 17 L40 27 L27 38 Z M94 17 L80 27 L93 38 Z", "var(--blush)") + line("M60 26 V39 M49 28 L51 37 M71 28 L69 37", "ink", 4.4)
+      + `<ellipse cx="60" cy="77" rx="19" ry="14" fill="var(--cream)"/>` + eye(41, 56, 5.8) + eye(79, 56, 5.8) + ink("M55 68 H65 L60 74 Z", "var(--blush)") + line("M60 75 V79 M50 81 Q56 86 60 80 Q64 86 70 81", "ink", 3.6) + line("M28 72 L8 68 M28 80 L10 84 M92 72 L112 68 M92 80 L110 84", "ink", 3.2)],
+    granny: [120, 110, cut([round(60, 14, 13), HAIR], ["M14 60 C8 32 32 17 60 17 C88 17 112 32 106 60 C104 74 90 80 84 74 H36 C30 80 16 74 14 60 Z", HAIR], ["M27 58 C27 40 42 34 60 32 C78 34 93 40 93 58 C93 84 78 101 60 101 C42 101 27 84 27 58 Z", "var(--cream)"])
+      + ink("M60 25 C44 27 28 38 26 58 C40 54 54 44 60 34 C66 44 80 54 94 58 C92 38 76 27 60 25 Z", HAIR) + dot(44, 64, 11, "var(--paper)", "px-i") + dot(76, 64, 11, "var(--paper)", "px-i") + line("M55 63 Q60 59 65 63", "ink", 4) + eye(44, 64, 4.4) + eye(76, 64, 4.4) + dot(37, 81, 5, ROSY) + dot(83, 81, 5, ROSY) + line("M49 83 Q60 94 71 83", "ink", 4)],
+    owl: [120, 110, cut(["M16 60 C14 38 14 18 20 5 C32 15 44 18 60 18 C76 18 88 15 100 5 C106 18 106 38 104 60 C104 86 86 102 60 102 C34 102 16 86 16 60 Z", "var(--fur)"]) + flat("M36 74 C44 66 76 66 84 74 C82 90 74 98 60 98 C46 98 38 90 36 74 Z", "var(--cream)") + line("M48 80 L52 85 L56 80 M64 80 L68 85 L72 80 M56 90 L60 95 L64 90", "fur-far", 3.6)
+      + ink("M18 58 C30 64 34 80 28 90 C18 82 14 70 18 58 Z M102 58 C90 64 86 80 92 90 C102 82 106 70 102 58 Z", "var(--fur-far)") + dot(41, 46, 17, "var(--paper)", "px-i") + dot(79, 46, 17, "var(--paper)", "px-i") + eye(43, 46, 8) + eye(77, 46, 8) + ink("M53 56 H67 L60 70 Z", "var(--gold)")],
     hatSanta: [100, 80, edge(HSANTA, HFUR, round(94, 36, 10)) + ink(HSANTA, "var(--candy)") + ink(HFUR, "var(--paper)") + dot(94, 36, 10, "var(--paper)", "px-i")],
     hatBobble: [100, 86, edge(HBOB, HRIB, round(50, 16, 13)) + ink(HBOB, "var(--hat, var(--c))") + ink(HRIB, "var(--paper)") + dot(50, 16, 13, "var(--paper)", "px-i")],
     hatCrown: [100, 64, edge(HCROWN) + ink(HCROWN, "var(--hat, var(--c))") + flat("M9 44 H91 V51 H9 Z", "var(--paper)")],
@@ -107,7 +196,11 @@
   };
   // emoji that have a drawing. Games keep the emoji as data (messages, state); only the picture changes.
   const MAP = { __proto__: null, "🐦": "robin", "🦌": "rudolph", "🎁": "present", "🏠": "house", "🌲": "tree", "🎄": "xmasTree", "⛄": "snowman", "🎅": "santa", "👴": "baldSanta", "🩲": "pants",
-                "🔔": "bell", "🥁": "drum", "🐤": "chick", "⚪": "snowball" };
+                "🔔": "bell", "🥁": "drum", "🐤": "chick", "⚪": "snowball",
+                "🧸": "teddy", "🪀": "yoyo", "🚂": "train", "🦆": "duck", "🎲": "dice", "🦖": "trex", "🦕": "dino", "🐙": "octopus", "🪁": "kite", "🎈": "balloon", "🧩": "puzzle", "🐸": "frog",
+                "🚀": "rocket", "🦄": "unicorn", "🐳": "whale", "🪇": "maracas", "🚗": "car", "⚽": "football", "💥": "bang", "🪱": "worm", "🐌": "snail",
+                "🍪": "cookie", "🍭": "lolly", "🍬": "sweet", "🏆": "trophy", "🥕": "carrot", "🧦": "sock", "🧣": "scarf", "🐟": "fish", "🍯": "honey", "🧀": "cheese", "🍎": "apple", "🧶": "yarn",
+                "🐧": "penguin", "🐻": "bear", "🐰": "bunny", "🐭": "mouse", "🦔": "hedgehog", "🐱": "cat", "👵": "granny", "🦉": "owl" };
 
   const SPLIT = new RegExp(`(${Object.keys(MAP).join("|")})`, "u");
 
@@ -160,7 +253,7 @@
 .px-l { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .toyface > .px-seat { position: absolute; left: 50%; bottom: -.17em; width: 1.36em; height: .3em; margin-left: -.68em; }
 .toyface:not([data-pose="head"]) > .px-seat { width: 1.6em; margin-left: -.8em; }   /* arms up is wider */
-/* a sticker disc behind the few prizes that are still emoji */
+/* a sticker disc behind a prize that has no drawing */
 .px-disc { display: inline-flex; align-items: center; justify-content: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 .05em var(--ink), 0 0 0 .1em var(--paper); line-height: 1; }`;
   document.head.appendChild(css);
   window.PROPS = { art, put, hat, flip, sticker };

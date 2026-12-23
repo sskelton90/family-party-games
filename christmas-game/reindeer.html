@@ -109,7 +109,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .rider .santa { transition: opacity .2s; }
 .rider .santa.off { opacity: 0; }
 .shadow { position: absolute; left: 3vh; right: 3vh; bottom: -.3vh; height: 1.3vh; border-radius: 50%; background: var(--ink); opacity: .28; }
-.snaily { position: absolute; left: 4.5vh; bottom: 0; font-size: 8vh; line-height: 1; transform: scaleX(-1); }
+.snaily { position: absolute; left: 4.5vh; bottom: 0; font-size: 8vh; line-height: 1; }
 .body.hop { animation: bodyhop .28s ease-out; }
 @keyframes bodyhop { 0% { transform: none; } 45% { transform: translateY(-4vh) rotate(-10deg); } 100% { transform: none; } }
 .lane.done .body { animation: party .5s ease-in-out infinite; }
@@ -201,7 +201,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=cc338109">
+<link rel="stylesheet" href="theme.css?v=8fa9c166">
 <style>
 /* this game only */
 :root { --hill: 13vh; }
@@ -267,7 +267,7 @@ html body.on-screen .lane .badge .nm { font-size: .88em; padding: .1em .4em; }  
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/props.js?v=bd40432d"></script>
+<script src="../shared/props.js?v=3236e6b6"></script>
 <script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
@@ -388,7 +388,7 @@ html body.on-screen .lane .badge .nm { font-size: .88em; padding: .1em .4em; }  
       if (!r.runner) return;
       r.runner.style.setProperty("--pos", r.pos.toFixed(4));
       r.lane.classList.toggle("done", r.place > 0);
-      r.lane.querySelector(".place").textContent = r.place ? prizeFor(r.place).icon : "";
+      PROPS.put(r.lane.querySelector(".place"), r.place ? prizeFor(r.place).icon : "");
       if (r.hat) r.hat.classList.toggle("off", !r.hatOn);
       if (r.face) CAST.pose(r.face, !r.hatOn ? "surprised" : r.place ? "cheer" : "head");
     }
