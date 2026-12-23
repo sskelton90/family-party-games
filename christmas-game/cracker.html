@@ -67,8 +67,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .pair { --p: 0; --ck: var(--candy); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr); align-items: center; }
 .end { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .3vh; }
 .end .lean { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 100%; transition: transform .25s ease-out; }
-.end.l .lean { transform: translateX(calc(var(--p) * -2.4vw)) rotate(calc(var(--p) * -10deg)); }
-.end.r .lean { transform: translateX(calc(var(--p) * 2.4vw)) rotate(calc(var(--p) * 10deg)); }
+.end.l .lean { transform: translateX(calc(var(--p) * -2.4vw)) rotate(calc(var(--p) * -6deg)); }
+.end.r .lean { transform: translateX(calc(var(--p) * 2.4vw)) rotate(calc(var(--p) * 6deg)); }
 .end .face { font-size: calc(var(--s) * 19vh); line-height: 1.05; }
 .end .bob { display: flex; flex-direction: column; align-items: center; }   /* the crown and face move as one */
 .end .bob.bounce { animation: bounce .3s ease-out; }
@@ -81,7 +81,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .shelf span.got { opacity: 1; animation: popin .4s cubic-bezier(.3, 1.6, .5, 1); }
 .end.robin .shelf { visibility: hidden; }
 /* paper hats: a crown in the wearer's colour */
-.end .name { margin-top: calc(var(--s) * 1.6vh); }   /* clear of the snow */
+.end .name { margin-top: calc(var(--s) * 4.8vh); }   /* clear of the snow, also when the toy leans back */
 .end .bob { padding-top: calc(var(--s) * 3.4vh); }
 .end .crown { opacity: 0; transform: translateY(-1vh) scale(.4); transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
 .end.robin .face { position: relative; }
@@ -104,8 +104,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .half.l { transform: translateX(calc(var(--p) * -1.8vw)); }
 .half.r { margin-left: -2%; transform: translateX(calc(var(--p) * 1.8vw)); }
 .pair.bang .half { opacity: 0; transition: transform .5s cubic-bezier(.2, 1.3, .4, 1), opacity .5s 1.4s; }
-.pair.bang .half.l { transform: translate(-9vw, 3vh) rotate(-30deg); }
-.pair.bang .half.r { transform: translate(9vw, 3vh) rotate(30deg); }
+.pair.bang .half.l { transform: translate(-6.5vw, 4vh) rotate(-30deg); }
+.pair.bang .half.r { transform: translate(6.5vw, 4vh) rotate(30deg); }
+.stage.two .pair.bang .half.l { transform: translate(-4.5vw, 5vh) rotate(-30deg); }   /* clear of the toy shelves and the joke */
+.stage.two .pair.bang .half.r { transform: translate(4.5vw, 5vh) rotate(30deg); }
 .ck-body, .ck-end { fill: var(--ck); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
 .ck-neck { fill: var(--gold); stroke: var(--ink); stroke-width: 4; }
 .ck-band { fill: var(--paper); opacity: .85; }
@@ -135,16 +137,16 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .pop.out.pants { animation: pantsfly 4s ease-in-out forwards; }
 @keyframes popout {
   0% { opacity: 0; transform: translate(0, 0) scale(.2); }
-  20%, 78% { opacity: 1; transform: translate(calc(var(--dir) * 10vw), -6vh) scale(1.2); }
+  20%, 78% { opacity: 1; transform: translate(calc(var(--dir) * 10vw), 0) scale(1.2); }   /* below the joke */
   100% { opacity: 0; transform: translate(calc(var(--dir) * 18vw), 8vh) scale(.5); } }
 @keyframes pantsfly {
   0% { opacity: 0; transform: translate(0, 0) scale(.2); }
-  10%, 28% { opacity: 1; transform: translate(calc(var(--dir) * 10vw), -6vh) scale(1.2) rotate(0); }
+  10%, 28% { opacity: 1; transform: translate(calc(var(--dir) * 10vw), 0) scale(1.2) rotate(0); }
   50% { opacity: 1; transform: translate(calc(var(--dir) * -24vw), -50vh) scale(.8) rotate(560deg); }
   55%, 62% { opacity: 0; transform: translate(calc(var(--dir) * 8vw), -60vh) scale(1) rotate(-20deg); }
   66% { opacity: 1; }
   76% { transform: translate(calc(var(--dir) * 13vw), -30vh) rotate(18deg); }
-  86% { opacity: 1; transform: translate(calc(var(--dir) * 8vw), -10vh) scale(1.2) rotate(-14deg); }
+  86% { opacity: 1; transform: translate(calc(var(--dir) * 8vw), 0) scale(1.2) rotate(-14deg); }
   100% { opacity: 0; transform: translate(calc(var(--dir) * 18vw), 8vh) scale(.5); } }
 /* the joke, read out by the TV */
 .joke { position: absolute; left: 50%; bottom: calc(50% + var(--s) * 10vh); width: max-content; max-width: 100%; box-sizing: border-box;
