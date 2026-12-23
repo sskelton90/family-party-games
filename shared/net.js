@@ -93,7 +93,19 @@ window.Net = (() => {
     return api;
   }
 
+  // Keep a phone's screen on while it's a controller (shaking doesn't count as touching, so it would fall asleep).
+  // Browsers want a tap first, and let go whenever the page is hidden, so ask again on every tap. Never waited on.
+  let awake = null, asking = false;
+  function keepAwake() {
+    if (awake || asking || document.hidden || !navigator.wakeLock) return;
+    asking = true;
+    try {
+      navigator.wakeLock.request("screen").then((l) => { awake = l; asking = false; l.addEventListener("release", () => { awake = null; }); }, () => { asking = false; });
+    } catch (e) { asking = false; }
+  }
+
   function join(game, code, { onMessage, onStatus } = {}) {
+    addEventListener("pointerdown", keepAwake, true);
     const peer = new Peer({ config: ICE });
     let conn = null, open = false, timer = 0, linkTimer = 0, stuck = 0, notFound = 0;
     const status = (s) => onStatus && onStatus(s);
@@ -178,13 +190,29 @@ window.Net = (() => {
     b.onclick = () => { if (current) current.goto("menu"); else location.href = "index.html"; };
     bar.insertBefore(b, bar.firstChild);
   }
-  // Same thing from a phone: asks the TV to go back to the games.
+  // Same thing from a phone: asks the TV to go back to the games. SEASON.menuHold (ms) makes it a press-and-hold,
+  // so a toddler's stray tap doesn't take everyone out of the game.
   function padMenuButton(link) {
     const bar = document.querySelector(".pad-top");
     if (!bar || document.getElementById("gamesBtn")) return;
     const b = document.createElement("button");
     b.id = "gamesBtn"; b.className = "games-btn"; b.textContent = "🎮"; b.setAttribute("aria-label", "Change game");
-    b.onclick = () => link.menu();
+    const ms = Number(SEASON.menuHold) || 0;
+    if (!ms) b.onclick = () => link.menu();
+    else {
+      let timer = 0;
+      const tip = document.createElement("span"); tip.className = "hold-tip"; tip.textContent = "Hold to change game"; tip.hidden = true;
+      b.style.setProperty("--hold", `${ms}ms`); b.appendChild(tip);
+      const stop = () => { clearTimeout(timer); b.classList.remove("holding"); setTimeout(() => { if (!b.classList.contains("holding")) tip.hidden = true; }, 1200); };
+      b.addEventListener("pointerdown", (e) => {
+        try { b.setPointerCapture(e.pointerId); } catch (err) {}
+        clearTimeout(timer); b.classList.add("holding"); tip.hidden = false;
+        timer = setTimeout(() => { stop(); link.menu(); }, ms);
+      });
+      ["pointerup", "pointercancel", "lostpointercapture"].forEach((t) => b.addEventListener(t, stop));
+      b.addEventListener("contextmenu", (e) => e.preventDefault());
+      b.addEventListener("click", (e) => { if (e.detail === 0) link.menu(); });   // a keyboard or screen reader can't hold
+    }
     bar.appendChild(b);
   }
 
@@ -228,6 +256,10 @@ window.Net = (() => {
   padding: .3rem 1.1rem; border-radius: 999px; border: 2px solid rgba(255, 246, 230, .4); background: rgba(27, 15, 51, .6); }
 .menu-btn:focus-visible, .games-btn:focus-visible { outline: 4px solid #fff3b8; outline-offset: 3px; }
 .games-btn { flex: none; font-size: 1.3rem; line-height: 1; padding: .35rem .6rem; border-radius: 999px; border: 1px solid rgba(255, 246, 230, .32); background: rgba(255, 246, 230, .12); cursor: pointer; }
+.games-btn { position: relative; touch-action: none; -webkit-touch-callout: none; }
+.games-btn::after { content: ""; position: absolute; inset: -5px; border-radius: 999px; border: 4px solid #ffd23f; opacity: 0; transform: scale(.7); pointer-events: none; }
+.games-btn.holding::after { opacity: 1; transform: scale(1.15); transition: transform var(--hold, 0s) linear, opacity .1s; }
+.hold-tip { position: absolute; z-index: 6; top: calc(100% + 10px); right: 0; white-space: nowrap; padding: .4rem .9rem; border-radius: 999px; background: #fff6e6; color: #1b0f33; font: 800 1rem "Baloo 2", system-ui, sans-serif; pointer-events: none; }
 .codebox { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: #1b0f33; color: #fff6e6; font-family: "Baloo 2", system-ui, sans-serif; text-align: center; }

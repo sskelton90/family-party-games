@@ -77,11 +77,15 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .space { --h: 12vh; position: relative; flex: 1 1 0; min-width: 0; max-width: 27vw; display: flex; flex-direction: column; align-items: center; gap: .4vh;
   padding: 1.4vh .8vw 1.4vh; border-radius: 3vh; background: var(--glass); border: .5vh solid var(--c); }
 .stage.n4 .space { --h: 10.5vh; }
+/* somebody put their phone down? the Robin helps, so nobody waits for them */
+.space .helper { position: absolute; z-index: 3; right: 3%; top: 1vh; font-size: 7vh; line-height: 1; animation: helping .5s ease-in-out infinite; }
+@keyframes helping { 0%, 100% { transform: none; } 50% { transform: translateY(-1vh) rotate(-8deg); } }
 .hero { position: relative; display: flex; flex-direction: column; align-items: center; font-size: var(--h); line-height: 1.05; margin-top: 2vh; }
 .hero .face { display: inline-block; }
 .hero .santa { position: absolute; left: 50%; top: -.2em; width: .62em; height: .5em; margin-left: -.36em; transform: rotate(-12deg); }
 .hero .santa.off, .hero .pants.off { visibility: hidden; }
 .pants { display: block; width: .62em; height: .38em; margin-top: -.06em; overflow: visible; }
+.space.done .helper { display: none; }
 .space.done .hero { animation: party .6s ease-in-out infinite; }   /* finished: the face, hat and pants cheer together */
 @keyframes party { 0%, 100% { transform: rotate(-8deg); } 50% { transform: translateY(-2vh) rotate(8deg); } }
 .sh-red { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
@@ -214,7 +218,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .prize, .ripple { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -227,7 +231,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <!-- the Santa hat and the candy-striped pants, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -291,9 +295,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -307,8 +311,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const RATE = 8, BURST = 4;                    // most stomps a player gets per second, the same for everyone
   // tests set window.__testSpeed (party.mjs) to fast-forward the game's own waits; real play is 1
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHOW_MS = 5000;                         // prizes stay up at least this long, however fast little fingers tap
+  const HELP_IDLE = 10000, HELP_EVERY = 500;    // ms without a tap before the Robin helps (never fast-forwarded), and how often he taps
   const thief = (name, face) => (SEASON.gags.thieves || []).find((t) => t.name === name) || { name, face };
-  const RUDOLPH = thief("Rudolph", "🦌");
+  const RUDOLPH = thief("Rudolph", "🦌"), ROBIN = thief("Robin", "🐦");
   const CRUNCH = ["Crunch!", "Smash!", "Crush!", "Crackle!"];
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -396,9 +402,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    let doneAt = 0;
     // stage: idle → crush (stomping canes) → done (cheering until everyone's finished)
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, stage: "idle", n: 0, hits: 0, hat: true, pants: true,
-                                         move: 0, tokens: BURST, at: 0, ui: null }));
+                                         move: 0, tokens: BURST, at: 0, tappedAt: 0, helped: false, ui: null }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "", plan = null, turn = 0, team = 0, total = 0, lit = 0;
     const timers = [];
 
@@ -441,9 +448,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const shelf = el("div", "shelf");
       for (let k = 0; k < CANES; k++) shelf.appendChild(cane(null, true));
       const shout = el("div", "shout");
-      d.append(shout, hero, wrap, el("div", "name", x.pl.name), shelf);
+      const helper = el("div", "helper", ROBIN.face); helper.hidden = true;
+      d.append(shout, hero, wrap, el("div", "name", x.pl.name), shelf, helper);
       const chunk = el("div", "chunk"); chunk.hidden = true; document.body.appendChild(chunk);
-      return { el: d, hero, face, hat, pants: pt, cane: c, wrap, shards, shelf, shout, chunk };
+      return { el: d, helper, hero, face, hat, pants: pt, cane: c, wrap, shards, shelf, shout, chunk };
     }
     function layout() {
       const list = present(), key = list.map((x) => x.i).join(",");
@@ -454,7 +462,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       P.forEach((x) => { if (!list.includes(x) && x.ui) { x.ui.chunk.remove(); x.ui = null; } });
       const left = Math.ceil(list.length / 2);
       list.forEach((x, k) => {
-        if (phase === "play" && x.stage === "idle") { x.stage = "crush"; x.n = 0; x.hits = 0; }   // joined mid-round: their own canes
+        if (phase === "play" && x.stage === "idle") { x.stage = "crush"; x.n = 0; x.hits = 0; x.tappedAt = performance.now(); }   // joined mid-round: their own canes
         if (!x.ui) x.ui = makeSpace(x);
         if (k === left) stage.appendChild(giant);
         stage.appendChild(x.ui.el); draw(x);
@@ -469,6 +477,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       [...u.shelf.children].forEach((s, k) => s.classList.toggle("got", k < x.n));
       u.el.classList.toggle("done", x.stage === "done");
       u.hat.classList.toggle("off", !x.hat);
+      u.helper.hidden = !x.helped;
       u.pants.classList.toggle("off", !x.pants);
       CAST.pose(u.face, !x.hat || !x.pants ? "surprised" : x.stage === "done" || phase !== "play" && phase !== "lobby" ? "cheer" : "head");
     }
@@ -486,7 +495,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     });
     function share() {
       const players = {};
-      present().forEach((x) => { players[x.i] = { stage: x.stage, n: x.n, hits: x.hits, hat: x.hat, pants: x.pants }; });
+      present().forEach((x) => { players[x.i] = { stage: x.stage, n: x.n, hits: x.hits, hat: x.hat, pants: x.pants, helped: x.helped }; });
       link.share({ phase, canes: CANES, stomps: STOMPS, players, team, total, lit,
                    hat: plan ? plan.hat : "", pants: plan ? plan.pants : "" });
     }
@@ -500,11 +509,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // ----- rounds -----
     function begin() {
       if (!started || phase === "play" || phase === "built") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / FAST) return;   // taps still landing: let the prizes show first
       timers.forEach(clearTimeout); timers.length = 0;
       thiefEl.hidden = true; flyP.hidden = true;
       const list = present();
       P.forEach((x) => { x.stage = "idle"; x.n = 0; x.hits = 0; x.hat = true; x.pants = true; if (x.ui) x.ui.shout.classList.remove("on"); });
-      list.forEach((x) => { x.stage = "crush"; });
+      list.forEach((x) => { x.stage = "crush"; x.tappedAt = performance.now(); x.helped = false; });
       // fair rotation: whose pants fly off and whose hat Rudolph takes move round the players each round
       const n = list.length;
       plan = { pantsP: list[turn % n], hatP: list[(turn + (n > 1 ? 1 : 0)) % n], pants: "", hat: "", busy: false };
@@ -551,6 +561,18 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       if (x.hits >= STOMPS) shatter(x);
       share();
     }
+    // nobody waits for a phone that's been put down: the Robin taps for a player who has stopped, while they're behind
+    function touched(x) { x.tappedAt = performance.now(); if (x.helped) { x.helped = false; draw(x); share(); } }
+    setInterval(() => {
+      if (phase !== "play") return;
+      const list = present(), now = performance.now();
+      for (const x of list) {
+        if (x.stage !== "crush" || !list.some((o) => o !== x && progress(o) > progress(x))) continue;
+        if (!x.helped && now - x.tappedAt > HELP_IDLE) { x.helped = true; draw(x); share(); speak(`The ${ROBIN.name} will help ${x.pl.name}!`, true); }
+        if (x.helped) stomp(x);
+      }
+    }, HELP_EVERY / FAST);
+
     function shatter(x) {
       x.n++; x.hits = 0; team++;
       const target = segsFor(team), u = x.ui;
@@ -701,7 +723,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function prizeTime() {
       if (phase !== "built") return;
-      phase = "done";
+      phase = "done"; doneAt = performance.now();
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a candy cane in their own colour
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
@@ -733,14 +755,14 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // Phones' messages: check every field against fixed lists before using it.
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
-      if (a.a === "tap") stomp(x);
-      else if (a.a === "start") begin();
+      if (a.a === "tap") { touched(x); stomp(x); }
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)
     window.addEventListener("keydown", (e) => {
       if (!started) return;
-      if (["1", "2", "3", "4"].includes(e.key)) { const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); share(); } stomp(x); }
+      if (["1", "2", "3", "4"].includes(e.key)) { const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); share(); } touched(x); stomp(x); }
       else if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
     });
     // The TV start must never wait on fullscreen or wake lock: some TV browsers leave them hanging.

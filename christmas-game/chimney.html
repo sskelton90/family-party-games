@@ -62,14 +62,15 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .screen { display: flex; flex-direction: column; pointer-events: none; gap: 1.2vh; }
 .topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
   padding-right: min(22vmin, 200px); min-height: 8vh; }
+.topbar .brand { font-size: clamp(1.4rem, 2.9vw, 2.6rem); white-space: nowrap; }
 .brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
 .hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
-.street { display: flex; align-items: center; gap: 1vw; background: var(--glass); border-radius: 999px; padding: .2vh 1.6vw;
-  font-weight: 800; font-size: clamp(1rem, 3.6vh, 2.2rem); }
+.street { display: flex; align-items: center; gap: 1vw; background: var(--glass); border-radius: 999px; padding: .2vh 1.2vw; white-space: nowrap;
+  font-weight: 800; font-size: clamp(.9rem, 2.9vh, 1.9rem); }
 .street .dots { display: flex; gap: .3vw; }
 .street .dots span { opacity: .3; } .street .dots span.on { opacity: 1; }
 .team { display: flex; align-items: center; gap: .8vw; background: var(--glass); border: .4vh solid var(--gold); border-radius: 999px;
-  padding: .2vh 2vw .2vh 1.2vw; font-weight: 800; font-size: 4.6vh; line-height: 1.1; }
+  padding: .2vh 1.2vw .2vh .8vw; font-weight: 800; font-size: 4vh; line-height: 1.1; }
 .team .count { min-width: 2ch; color: var(--gold); display: inline-block; }
 .team .count.bump { animation: bump .4s ease-out; }
 @keyframes bump { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.35) rotate(-6deg); } }
@@ -79,7 +80,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .lane { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 2.4vh; border: .45vh solid var(--c);
   background: linear-gradient(to bottom, transparent 55%, var(--glass)); --u: 1px; --hu: 1px; }
 .lane > * { position: absolute; left: 0; top: 0; }
-.lane > .head { left: 1vw; top: .5vh; z-index: 4; display: flex; align-items: center; gap: 1vw; }
+.lane > .head { left: 1vw; top: auto; bottom: 1.2vh;   /* below the sleigh's flight, left of the first house */ z-index: 4; display: flex; align-items: center; gap: 1vw; }
 .lane .tag { font-weight: 800; font-size: clamp(1rem, 2.2vh, 1.6rem); color: var(--c); background: var(--glass); border-radius: 999px; padding: 0 .8vw; }
 .lane .got { display: flex; gap: .15vw; font-size: clamp(.8rem, 2.6vh, 2rem); line-height: 1.2; }
 .lane .got span { opacity: .22; }
@@ -240,7 +241,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .sleigh .rider.bounce, .prize, .ripple, .lane .got span.on, .banner { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -253,7 +254,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -315,9 +316,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -333,6 +334,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const GRANDPA = ["👴", "🩲"];                 // "Where are my pants?!"
   // tests set window.__testSpeed (party.mjs) to fast-forward the game; real play is 1
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHOW_MS = 5000;                         // prizes stay up at least this long, however fast little fingers tap
   const ROBIN = (SEASON.gags.thieves || []).find((t) => t.name === "Robin") || { name: "Robin", face: "🐦" };
   const SVG = "http://www.w3.org/2000/svg";
 
@@ -376,6 +378,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    let doneAt = 0;
 
     // The world, in lane units: x runs 0 (left) to 1 (right) of a street.
     const HX = [.33, .58, .83];   // where the chimneys are
@@ -455,8 +458,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       for (const x of present()) {
         const e = x.el; if (!e) continue;
         e.W = e.lane.clientWidth || 1; e.H = e.lane.clientHeight || 1;
-        e.u = Math.min(e.H * 1.4, e.W * .3) / 100;      // short streets (4 players) still get big sleighs
-        e.hu = e.u * .9;                                 // houses are a little smaller
+        e.u = Math.min(e.H * 1.7, e.W * .3) / 100;      // short streets (4 players) still get big sleighs
+        e.hu = e.u * .85;                                // houses are a little smaller
         e.lane.style.setProperty("--u", `${e.u}px`); e.lane.style.setProperty("--hu", `${e.hu}px`);
         e.houses.forEach((h) => { h.el.style.transform = `translateX(${h.x * e.W}px)`; });
       }
@@ -696,7 +699,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function prizeTime() {
       if (phase !== "count") return;
-      phase = "done";
+      phase = "done"; doneAt = performance.now();
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a present from Santa
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
@@ -709,6 +712,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function begin() {
       if (!started || phase === "play" || phase === "street" || phase === "count") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / FAST) return;   // taps still landing: let the prizes show first
       timers.forEach(clearTimeout); timers.length = 0; endTimer = 0;
       if (phase === "done") round++;
       team = 0; $("teamCount").textContent = "0";
@@ -723,7 +727,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object" || !ACTS.includes(a.a)) return;
       if (a.a === "drop") drop(x);
-      else if (a.a === "start") begin();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)

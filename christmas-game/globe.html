@@ -226,7 +226,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .prize, .ripple, .hat.plonk, .hat.blow, .hpants.on { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -239,7 +239,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <section class="view home" id="home">
   <div class="cast" aria-hidden="true" id="cast"></div>
@@ -289,9 +289,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -376,7 +376,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // stage: idle (covered, waiting) → shake → blizzard → settle → shown
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, stage: "idle", fill: 0, bucket: BURST, lastIn: 0,
       kick: 0, energy: 0, activeUntil: 0, shaking: false, swishAt: 0, sparkAt: 0, hat: "on", busy: false, timers: [], g: null, circle: null, flakes: [] }));
-    let phase = "lobby", started = false, playersKey = "", layoutKey = "", scene = 0, sceneIdx = 0, plan = null, cheering = false, gTimers = [], doneAt = 0;
+    let phase = "lobby", started = false, playersKey = "", layoutKey = "", scene = 0, sceneIdx = 0, plan = null, cheering = false, sceneSaid = false, gTimers = [], doneAt = 0;
 
     const present = () => { const h = P.filter((x) => x.here || x.local); return h.length ? h : [P[0]]; };
     const later = (x, fn, ms) => { const t = setTimeout(fn, ms / FAST); (x ? x.timers : gTimers).push(t); return t; };
@@ -537,7 +537,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function reveal(x) {
       x.stage = "shown"; drawGlobe(x);
       KIT.bell(523 * (PITCH[x.i] || 1), .18); KIT.ding(1047, .1);
-      speak(SCENES[sceneIdx].say(x.pl.name), true);
+      if (sceneSaid) KIT.say(`And ${x.pl.name}!`, { queue: true, keep: true });   // the same scene: just add the name, so the voice keeps up
+      else { sceneSaid = true; speak(SCENES[sceneIdx].say(x.pl.name), true); }
       if (plan && !plan.hatDone && plan.hatP === x.i && scene === plan.hatAt) hatBack(x);
       else if (plan && !plan.pantsDone && plan.pantsP === x.i && scene === plan.pantsAt) pantsGag(x);
       share(); checkCheer();
@@ -591,7 +592,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       }, 900);
     }
     function startScene() {
-      sceneIdx = nextScene();
+      sceneIdx = nextScene(); sceneSaid = false;
       present().forEach(resetGlobe);
       P.forEach((x) => { if (!present().includes(x)) x.stage = "idle"; });
       KIT.jingle(.14, 3);
@@ -635,7 +636,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
       if (a.a === "shake") { const s = Number(a.s); if (s >= .1 && s <= 1) input(x, SHAKE * s); }
       else if (a.a === "tap") input(x, TAP);
-      else if (a.a === "start") begin();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // ----- the Robin: helps the lone player, and the slowest globe once one is showing -----

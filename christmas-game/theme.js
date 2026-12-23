@@ -17,6 +17,7 @@ window.SEASON = {
     { name: "Phil",      toy: "phil",      face: "🧑‍🌾", color: "#57d07a", glow: "#3fc463" },
     { name: "Fluffhorn", toy: "fluffhorn", face: "🦄", color: "#ff8fc8", glow: "#ff5fae" },
   ],
+  menuHold: 700,   // ms a phone's 🎮 button must be held to leave a game (a stray tap does nothing)
   // alliterative place names for streets, rooms and scenes
   places: ["Tinsel Terrace", "Candy Cane Close", "Snowball Street", "Jingle Junction",
            "Gingerbread Grove", "Frosty Fields", "Mistletoe Meadow", "Pudding Parade"],

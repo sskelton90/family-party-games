@@ -231,6 +231,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    const SHOW_MS = 5000;                      // prizes stay up at least this long, however fast little fingers tap
+    let doneAt = 0;
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, stars: 0, el: null }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "";
 
@@ -292,7 +294,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function prizeTime() {
       if (phase !== "play") return;
-      phase = "done";
+      phase = "done"; doneAt = performance.now();
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone gets a prize
         const d = document.createElement("div"); d.className = "prize"; d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
@@ -308,6 +310,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
     function begin() {
       if (!started || phase === "play") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / (Number(window.__testSpeed) || 1)) return;   // let the prizes show first
       P.forEach((x) => { x.stars = 0; draw(x); });
       $("prizes").hidden = true;
       phase = "play"; lobbyMessage(); share();
@@ -318,7 +321,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
       if (a.a === "tap") tap(x);
-      else if (a.a === "start") begin();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)

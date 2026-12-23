@@ -103,6 +103,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .topbar { width: 100%; box-sizing: border-box; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; padding-right: min(22vmin, 200px); }
 .brand { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.8rem); color: var(--candy); }
 .hint { font-size: clamp(.9rem, 1.6vw, 1.2rem); background: var(--glass); border-radius: 999px; padding: .4rem 1rem; max-width: 100%; }
+/* somebody put their phone down? the Robin helps, so nobody waits for them */
+.space .helper { position: absolute; z-index: 3; right: 3%; top: 1vh; font-size: 7vh; line-height: 1; animation: helping .5s ease-in-out infinite; }
+@keyframes helping { 0%, 100% { transform: none; } 50% { transform: translateY(-1vh) rotate(-8deg); } }
 /* every player gets their own space, the same size */
 .stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; gap: 2vw;
   padding: 0 2vw calc(var(--hill) - 2vh); }
@@ -130,7 +133,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   background: var(--paper); color: var(--ink); border: .4vh solid var(--ink); border-radius: 2vh; padding: .3vh 1vw;
   font-weight: 800; font-size: 3.4vh; text-align: center; opacity: 0; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
 .shout.on { opacity: 1; transform: translate(-50%, 0); }
-.gift { position: relative; width: var(--g); height: var(--g); margin-top: calc(var(--g) * .12); }
+.gift { position: relative; width: var(--g); height: var(--g); margin-top: calc(var(--g) * .24); }   /* room for the bow, clear of the name */
 /* the surprise jumps out of the box, shows off, then drops onto the shelf */
 .pop { position: absolute; z-index: 4; left: 50%; top: 22%; width: 1em; margin-left: -.5em; text-align: center; font-size: calc(var(--g) * .5); line-height: 1; opacity: 0; pointer-events: none; }
 .pop.out { animation: popout 2.6s cubic-bezier(.3, 1.4, .5, 1) forwards; }
@@ -260,7 +263,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   .shelf span.got, .haul span.new, .prize, .ripple, .gift.jig, .gift.fresh, .room span { animation-duration: .01s; }
 }
 </style>
-<link rel="stylesheet" href="../shared/kit.css?v=2422a671">
+<link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
 <link rel="stylesheet" href="theme.css?v=b56f45ab">
 <style>
 /* this game only */
@@ -273,7 +276,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <div class="kit-land" aria-hidden="true"></div>
 <div class="kit-snow" aria-hidden="true"><i></i><i></i></div>
 <div class="moon" aria-hidden="true"><i></i></div>
-<script src="../shared/kit.js?v=ee270cd0"></script>
+<script src="../shared/kit.js?v=ac6956ae"></script>
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
@@ -338,9 +341,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=246a86ac"></script>
+<script src="theme.js?v=30fb7b2f"></script>
 <script src="../shared/cast.js?v=ce6a852e"></script>
-<script src="../shared/net.js?v=73903b29"></script>
+<script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -353,6 +356,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const TOTAL = LAYERS * STRIPS;                // taps to open a present (catch-up halves it for anyone behind)
   // tests set window.__testSpeed (party.mjs) to fast-forward the game's own waits; real play is 1
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
+  const SHOW_MS = 5000;                         // prizes stay up at least this long, however fast little fingers tap
+  const HELP_IDLE = 10000, HELP_EVERY = 500;    // ms without a tap before the Robin helps (never fast-forwarded), and how often he taps
   const OPEN_MS = 2600, PANTS_MS = 4400;        // a surprise shows off, then drops onto the shelf
   const HOVER_MS = 3200;                        // the Robin teases with the hat before giving it back
   const GIFT = "🎁", PANTS = "🩲", SOCK = "🧦", SOCKS = "🧦🧦";
@@ -456,9 +461,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     document.body.classList.add("on-screen");
     Net.tvMenuButton();
     $("screen").hidden = false; $("start").hidden = false;
+    let doneAt = 0;
     // stage: idle → wrap (ripping) → open (surprise showing) → wrap … → done (playing with toys)
     const P = PLAYERS.map((pl, i) => ({ i, pl, here: false, local: false, stage: "idle", n: 0, torn: 0, haul: [], contents: null,
-                                         pop: "", hat: true, play: 0, ui: null, timers: [] }));
+                                         pop: "", hat: true, play: 0, tappedAt: 0, helped: false, ui: null, timers: [] }));
     let phase = "lobby", started = false, playersKey = "", layoutKey = "", plan = null, prizeTimer = 0, turn = 0;
     const robinTimers = [];
 
@@ -476,8 +482,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       gift.append(box, lid, room, w.paper, bow, ...rips, pop);
       const shelf = el("div", "shelf");
       for (let k = 0; k < PRESENTS; k++) shelf.appendChild(el("span", "", GIFT));
-      d.append(shout, head, el("div", "name", x.pl.name), gift, shelf);
-      return { el: d, face, hat, shout, gift, w, bow, pop, room, shelf, rips, ripAt: 0, roomKey: "" };
+      const helper = el("div", "helper", ROBIN.face); helper.hidden = true;
+      d.append(shout, head, el("div", "name", x.pl.name), gift, shelf, helper);
+      return { el: d, helper, face, hat, shout, gift, w, bow, pop, room, shelf, rips, ripAt: 0, roomKey: "" };
     }
     function layout() {
       const list = present(), key = list.map((x) => x.i).join(",");
@@ -500,6 +507,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       u.gift.classList.toggle("open", x.stage === "open");
       u.el.classList.toggle("done", x.stage === "done");
       u.hat.classList.toggle("off", !x.hat);
+      u.helper.hidden = !x.helped || x.stage === "done";
       CAST.pose(u.face, !x.hat ? "surprised" : x.stage === "done" ? "cheer" : "head");
       [...u.shelf.children].forEach((s, k) => {
         const t = x.haul[k], got = t != null;
@@ -525,7 +533,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     });
     function share() {
       const players = {};
-      present().forEach((x) => { players[x.i] = { stage: x.stage, n: x.n, torn: x.torn, pop: x.pop, haul: x.haul.slice(), hat: x.hat }; });
+      present().forEach((x) => { players[x.i] = { stage: x.stage, n: x.n, torn: x.torn, pop: x.pop, haul: x.haul.slice(), hat: x.hat, helped: x.helped }; });
       link.share({ phase, presents: PRESENTS, layers: LAYERS, strips: STRIPS, players, robin: plan ? plan.robin : "" });
     }
     function lobbyMessage() {
@@ -537,13 +545,14 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     // ----- what's inside: toys for everyone, with the pants for one player and a lone sock for another -----
     function deal(x, extras) {
-      x.stage = "wrap"; x.n = 0; x.torn = 0; x.haul = []; x.pop = ""; x.play = 0; x.hat = true;
+      x.stage = "wrap"; x.n = 0; x.torn = 0; x.haul = []; x.pop = ""; x.play = 0; x.hat = true; x.tappedAt = performance.now(); x.helped = false;
       x.contents = [];
       for (let k = 0; k < PRESENTS; k++) x.contents.push(nextToy());
       for (const [item, at] of extras) x.contents[at] = item;
     }
     function begin() {
       if (!started || phase === "play") return;
+      if (phase === "done" && performance.now() - doneAt < SHOW_MS / FAST) return;   // taps still landing: let the prizes show first
       clearTimeout(prizeTimer);
       robinTimers.forEach(clearTimeout); robinTimers.length = 0; robin.hidden = true;
       P.forEach((x) => { x.timers.forEach(clearTimeout); x.timers = []; x.stage = "idle"; x.contents = null; x.haul = []; x.n = 0; x.torn = 0; x.pop = ""; x.hat = true; });
@@ -721,7 +730,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // ----- prizes and rounds -----
     function prizeTime() {
       if (phase !== "play") return;
-      phase = "done";
+      phase = "done"; doneAt = performance.now();
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone shows off their presents
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
@@ -752,8 +761,21 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       requestAnimationFrame(count);
     })();
 
+    // nobody waits for a phone that's been put down: the Robin taps for a player who has stopped, while they're behind
+    function touched(x) { x.tappedAt = performance.now(); if (x.helped) { x.helped = false; draw(x); share(); } }
+    setInterval(() => {
+      if (phase !== "play") return;
+      const list = present(), now = performance.now();
+      for (const x of list) {
+        if (x.stage !== "wrap" || !list.some((o) => o !== x && progress(o) > progress(x))) continue;
+        if (!x.helped && now - x.tappedAt > HELP_IDLE) { x.helped = true; draw(x); share(); speak(`The ${ROBIN.name} will help ${x.pl.name}!`, true); }
+        if (x.helped) tear(x);
+      }
+    }, HELP_EVERY / FAST);
+
     function tap(x) {
       if (phase !== "play") return;
+      touched(x);
       if (x.stage === "wrap") tear(x);
       else if (x.stage === "done") playToy(x);
     }
@@ -761,7 +783,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function handleAct(p, a) {
       const x = P[p]; if (!x || !a || typeof a !== "object") return;
       if (a.a === "tap") tap(x);
-      else if (a.a === "start") begin();
+      else if (a.a === "start") { if (!started) { $("startBtn").onclick(); KIT.soundCheck(); } begin(); }   // a phone may press Start for the TV
     }
 
     // local play (no phones)

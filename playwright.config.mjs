@@ -8,9 +8,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  // Each game test runs a TV and 2–3 phones, all drawing without a GPU. Half the cores, but at most 6:
-  // more than that was no faster on a 20-core machine and made tests time out. CI runners have 4 cores.
-  workers: process.env.CI ? 2 : Math.min(6, Math.max(3, Math.floor(cpus().length / 2))),
+  // Each game test runs a TV and 2–3 phones, all drawing without a GPU. At most 3,
+  // so the computer stays usable while they run (6 maxed out a 20-core machine). WORKERS=6 npm test is quicker. CI has 4 cores.
+  workers: process.env.CI ? 2 : Number(process.env.WORKERS) || Math.min(3, Math.max(1, Math.floor(cpus().length / 4))),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   outputDir: "test-results",

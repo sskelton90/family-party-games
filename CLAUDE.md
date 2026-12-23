@@ -40,7 +40,14 @@ and gets `{ pants, hat }`. At most one joke a round, each about one round in thr
 - Canvas games: draw pictures once into a sprite cache, drop quality automatically when fps falls, and cap the frame step (see Bubble Pop).
 - When the TV struggles, add `body.kit-calm`; the backdrop then holds still.
 - **The TV start never waits on fullscreen or wake-lock promises**, because some TV browsers never settle them. Fire and forget: `navigator.wakeLock.request("screen").catch(() => {})`.
-- Phones can start rounds (they send `{a:"start"}`). The TV's one Start tap is only there to turn the sound on.
+- Phones can start rounds (they send `{a:"start"}`), even while the TV's Start overlay is up: the game presses Start itself and calls
+  `KIT.soundCheck()`, which shows a small "Press OK on the TV for sound" note if the browser kept the sound locked.
+
+**Toddlers mash, and wander off** (`tests/games/christmas/toddlers.spec.mjs`)
+- Prizes stay up at least 5 seconds: `begin()` ignores taps until `SHOW_MS` after the round ended.
+- A phone that's been put down never holds up a round: a timer, auto-play or the Robin finishes for it.
+- Queues of taps have a limit (Snowman Builder keeps one waiting change per part).
+- The phone's 🎮 button needs a hold (`SEASON.menuHold`), and phones keep their screens awake (both in `net.js`).
 
 **Safe messages**
 - Validate everything from a phone against fixed lists (player number, action name, item keys) before using it.
@@ -131,6 +138,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 - **The announcer:** `say(text, { queue, minor, pitch, rate })`. Christmas games and the template speak only through it.
   - It picks the most natural voice the device has: the one picked on `<season>/voices.html` (localStorage `kit-voice`), then `SEASON.voice.prefer`, then Edge's "Natural" voices, Chrome's "Google UK English", Apple's Premium/Enhanced voices, then any en-GB voice.
   - If an online voice fails (no internet), the line is said again with a voice on the device.
+  - Queued lines that would come out over 5.5 seconds late are skipped, except the in-jokes, which cut in; `keep: true` says a line anyway.
   - Keep the pitch near 1 (`SEASON.voice.pitch`): a high pitch makes synthetic voices sound robotic.
   - Halloween games still have their own `speak()`.
 
@@ -197,6 +205,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 npm ci && npx playwright install --with-deps chromium     # once
 npm test                  # every game (TV + 2 phones each) and site test
 npm test -- cracker       # one game
+WORKERS=6 npm test        # quicker, but maxes out the computer (the default is at most 3 at once)
 npm run test:speed        # TV frame rate at 5x CPU throttle (report-only; fails below 15 fps)
 npm run test:speed -- -g cracker   # one game (all speed checks share one file, so use -g)
 npm run test:speed:changed         # only the pages changed since main (what pull requests run)
@@ -225,7 +234,7 @@ SCREENSHOTS=docs/screenshots npm test -- cracker   # save tv.png / phone0.png / 
     `glow: i` taps only while player i's target glows (timed taps, as in Special Delivery).
   - `until(what, done, step)` repeats `step` until `done`, pausing 80 ms between steps. Tap the phones in parallel (`Promise.all`), not one after another.
   - `lastState(phone)` returns the TV's latest broadcast.
-- **Keep tests quick** (under 30 s on their own, and well under the 90 s limit when 6 run at once): put every wait in the game through `FAST`, then use the highest `speed` the test still passes reliably at (8 for most Christmas games).
+- **Keep tests quick** (under 30 s on their own, and well under the 90 s limit when several run at once): put every wait in the game through `FAST`, then use the highest `speed` the test still passes reliably at (8 for most Christmas games).
 - **What to check:** what the TV did, from its state broadcasts and what's on screen, not just that the phone sent something.
 
 **Speed check:** add one `speedTest({ season, game, before, drive })` line in `tests/speed/tv-speed.spec.mjs`. `drive` should recreate the game's busiest moment.
