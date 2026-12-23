@@ -137,14 +137,14 @@ Every player picture goes through `CAST`, never `textContent = pl.face`, so a to
 
 ### `PROPS` (shared/props.js, Christmas games only)
 Drawn props with the same edge as the toys' pictures: a dark ink line, then a white sticker edge. Emoji look soft next to the toys, and differ on every TV.
-- `PROPS.put(el, text)` writes text, with each emoji in its `MAP` shown as its drawing (🐦 Robin, 🦌 Rudolph, 🎁 🩲 🎅 🏠 🌲 🎄 ⛄ 🔔 🥁 🐤…).
+- `PROPS.put(el, text)` writes text, with each emoji in its `MAP` shown as its drawing (🐦 Robin, 🦌 Rudolph, 🎁 🩲 🎅 🏠 🎄 ⛄ 🔔…, every toy and prize, and Special Delivery's neighbours and their wishes).
   Use it instead of `textContent` for anything that may hold one; the games' `el(tag, cls, text)` does. In the page itself, write `<span data-px>🎁</span>`.
   The emoji is still the data (messages, state, tests): only the picture changes. Size it with `font-size`, like an emoji.
 - `PROPS.sticker(el, text)` is for prizes: the drawing, or the emoji on a white sticker disc.
 - `PROPS.art(name, cls)` makes one drawing as an `<svg>`. The sled and the reindeer come in a back and a front (`sledBack`, `sledFront`, `deerBack`, `deerBlanket`, `deerFront`), with the toy between them.
 - `PROPS.hat(kind, cls, color)` is a hat on its own (what a thief carries). `PROPS.flip(el)` turns something round: everything is drawn facing right.
-- Colours are tokens; `var(--c)` is the player's. The animals also need `--fur --fur-far --cream --antler` in the season's `theme.css`.
-- Halloween doesn't load it. Adding a drawing: one line in `ART` (an `edge(…)` of its outlines, then the shapes), and its emoji in `MAP`.
+- Colours are tokens; `var(--c)` is the player's. The drawings also need `--fur --fur-far --cream --antler --sky --plum --blush` in the season's `theme.css`.
+- Halloween doesn't load it. Adding a drawing: one line in `ART` (`cut([outline, colour], …)` draws the main shapes with their white edge; add the details after it), and its emoji in `MAP`.
 
 ### `KIT` (shared/kit.js)
 Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ctx()` from a tap to unlock sound.

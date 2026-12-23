@@ -23,6 +23,7 @@
   --safe-x: max(2.5vw, 16px);            /* TVs can crop the edges (overscan): keep words and buttons inside */
   --safe-y: max(2.5vh, 14px);
   --fur: #b8744a; --fur-far: #8f5636; --cream: #f3d9b8; --antler: #e2b979;   /* reindeer */
+  --sky: #62bdf2; --plum: #b48af0; --blush: #ff9db5;   /* toys and prizes */
   --display: "Mountains of Christmas", "Baloo 2", "Comic Sans MS", cursive;
 }
 
@@ -41,7 +42,7 @@ body.on-screen :is(.space > .name, .end .name, .lane .tag, .lane .badge .nm) {
   background: var(--plate); border-radius: .7em; padding: .1em .65em; box-shadow: 0 0 0 .1em var(--ink); position: relative; z-index: 1; }   /* in front of the snow the toys sit in */
 body.on-screen .prize { background: var(--plate); }   /* the whole card: a sticker round the name would widen it, and four must fit in a row */
 /* the toy on a prize card: its arms-up picture fits inside the card (".who" is also the phone's "Who are you?" screen, which stretches) */
-body.on-screen .prize .who { flex: none; flex-direction: row; gap: 0; width: 1.15em; font-size: 13vh; margin-bottom: 1.2vh; }
+body.on-screen .prize .who { flex: none; flex-direction: row; gap: 0; width: 1.15em; font-size: 13vh; margin-bottom: 2.8vh; }   /* the gap keeps the prize clear of the snow */
 /* "Tap a phone…" stays readable in front of the prizes */
 body.on-screen .lobby-msg { z-index: 6; background: var(--plate); }
 body.on-screen .stage .badge:not(.toyface) { background: var(--plate); }
