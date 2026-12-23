@@ -81,7 +81,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 /* a ripped strip flies off (transform and opacity only).
    A few strips per present are reused, and played with element.animate(): restarting a CSS animation
    needs a forced layout on every tap, which cost the throttled TV about 8 fps. */
-.rip { z-index: 3; pointer-events: none; transform-origin: 50% 100%; opacity: 0; }
+/* The flying strips live in their own layer, cut off at the edge of the player's card. (Clipping the card itself would
+   also cut off the hat, the "I want my hat back!" bubble and the flying pants.) .scraps i sits exactly over the present:
+   above the card's padding, the shelf and the gap between them. */
+.scraps { position: absolute; z-index: 3; inset: 0; overflow: hidden; border-radius: 2.5vh; pointer-events: none; }
+.scraps i { position: absolute; left: 50%; bottom: calc(1.6vh + var(--shelf-h) + .8vh); width: var(--g); height: var(--g); margin-left: calc(var(--g) / -2); }
+.rip { pointer-events: none; transform-origin: 50% 100%; opacity: 0; }
 /* the box under the paper, with a lid that pops off */
 .box { position: absolute; left: 6%; right: 6%; top: 16%; bottom: 0; border-radius: calc(var(--g) * .05);
   background: linear-gradient(90deg, transparent 43%, var(--candy) 43% 57%, transparent 57%), var(--paper);
@@ -109,18 +114,17 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 /* every player gets their own space, the same size */
 .stage { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; gap: 2vw;
   padding: 0 2vw calc(var(--hill) - 2vh); }
-.space { --g: min(24vw, 34vh); position: relative; flex: 1 1 0; min-width: 0; max-width: 34vw; display: flex; flex-direction: column; align-items: center; gap: .8vh;
+.space { --g: min(24vw, 34vh); --shelf-h: 7.6vh; position: relative; flex: 1 1 0; min-width: 0; max-width: 34vw; display: flex; flex-direction: column; align-items: center; gap: .8vh;
   padding: 1.4vh 1vw 1.6vh; border-radius: 3vh; background: var(--glass); border: .5vh solid var(--c); }
 .stage.n3 .space { --g: min(22vw, 34vh); }
 .stage.n4 .space { --g: min(17vw, 32vh); }
 .head { position: relative; font-size: 12vh; line-height: 1.1; }
 .head .face { display: inline-block; }
+.space .name { margin-top: .8vh; }   /* clear of the snow the toy sits in */
 .space.done .head { animation: party .6s ease-in-out infinite; }   /* the face and its hat wiggle together */
 .santa { display: block; overflow: visible; }
-.head .santa { position: absolute; left: 50%; top: -.2em; width: .62em; height: .5em; margin-left: -.36em; transform: rotate(-12deg); transition: opacity .2s; }
+.head .santa { transition: opacity .2s; }
 .head .santa.off { opacity: 0; }
-.sh-red { fill: var(--candy); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.sh-fur { fill: var(--paper); stroke: var(--ink); stroke-width: 5; }
 .sock { display: inline-flex; justify-content: center; align-items: flex-end; width: 1em; height: 1em; vertical-align: bottom; }
 .sock svg { width: .75em; height: 1.05em; overflow: visible; }
 .sock.two svg { width: .6em; height: .86em; }
@@ -171,7 +175,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 @keyframes t-yoyo { 25% { transform: translateY(60%); } 50% { transform: none; } 75% { transform: translateY(60%); } }
 @keyframes t-stomp { 25% { transform: translateY(-40%) rotate(-8deg); } 45% { transform: scale(1.25, .8); } 70% { transform: translateY(-30%) rotate(8deg); } 90% { transform: scale(1.2, .85); } }
 @keyframes t-spin { to { transform: rotate(360deg); } }
-.shelf { display: flex; gap: .6vw; padding: .3vh .8vw; border-radius: 2vh; background: var(--glass); border: .4vh solid var(--c);
+.shelf { box-sizing: border-box; height: var(--shelf-h); display: flex; gap: .6vw; padding: .3vh .8vw; border-radius: 2vh; background: var(--glass); border: .4vh solid var(--c);
   font-size: 5.4vh; line-height: 1.15; }
 .shelf span { display: inline-block; min-width: 1.1em; text-align: center; opacity: .25; }
 .shelf span.got { opacity: 1; animation: popin .4s cubic-bezier(.3, 1.6, .5, 1); }
@@ -180,7 +184,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   transform: translate(var(--x, -20vw), var(--y, 10vh)); transition: transform 1.1s ease-in-out; }
 .robin.jump { transition: none; }
 .robin .rb { display: inline-block; animation: flap .35s ease-in-out infinite; }
-.robin .santa { position: absolute; left: 30%; top: -30%; width: .62em; height: .5em; opacity: 0; transform: rotate(14deg); }
+.robin .santa { position: absolute; left: .4em; top: -.24em; width: .56em; height: .45em; opacity: 0; transform: rotate(8deg); }
 .robin .santa.on { opacity: 1; }
 @keyframes flap { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-1.5vh) rotate(6deg) scaleY(.9); } }
 /* the second sock flies over to its partner */
@@ -199,7 +203,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .prize { display: flex; flex-direction: column; align-items: center; gap: .6vh; padding: 2vh 2vw; border-radius: 3vh; background: var(--glass); border: .5vh solid var(--c);
   min-width: 14vw; animation: popin .5s cubic-bezier(.3, 1.6, .5, 1) backwards; }
 .prize .head { font-size: 12vh; }
-.prize .gifts { font-size: 6vh; line-height: 1; display: flex; gap: .6vw; }
+.prize .gifts { margin-top: 1.4vh; font-size: 6vh; line-height: 1; display: flex; gap: .6vw; }
 .prize .what { font-weight: 800; font-size: clamp(1rem, 2.2vw, 2rem); text-align: center; color: var(--c); }
 .start { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
   text-align: center; pointer-events: auto; padding-inline: 16px; }
@@ -264,7 +268,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>
 /* this game only */
 :root { --hill: 11vh; }
@@ -280,11 +284,6 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <!-- the Santa hat, drawn once and reused -->
 <svg class="defs" aria-hidden="true">
-  <symbol id="santaSym" viewBox="0 0 100 80">
-    <path class="sh-red" d="M10 64 C16 34 36 8 64 6 C82 5 94 18 95 34 C86 26 76 28 72 38 C69 48 74 58 82 64 Z"/>
-    <rect class="sh-fur" x="2" y="56" width="88" height="20" rx="10"/>
-    <circle class="sh-fur" cx="94" cy="36" r="10"/>
-  </symbol>
   <!-- one sock (the emoji is a pair, and the joke needs a lone one) -->
   <symbol id="sockSym" viewBox="0 0 70 100">
     <path class="sk" d="M14 4 H44 V56 L58 66 C70 74 66 96 50 96 H22 C8 96 6 82 12 74 L14 70 Z"/>
@@ -342,7 +341,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/cast.js?v=ce6a852e"></script>
+<script src="../shared/props.js?v=bd40432d"></script>
+<script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
@@ -383,16 +383,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   }
   const nextToy = bag(TOYS.map((t) => t[0]));
   const SVG = "http://www.w3.org/2000/svg";
-  function santa(cls = "santa") {
-    const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", cls); s.setAttribute("viewBox", "0 0 100 80");
-    const u = document.createElementNS(SVG, "use"); u.setAttribute("href", "#santaSym"); u.setAttribute("width", "100"); u.setAttribute("height", "80");
-    s.appendChild(u); return s;
-  }
-  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  const santa = () => PROPS.hat("santa");      // the Santa hat on its own; CAST.wear puts one on a toy
+  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) PROPS.put(d, text); return d; }
   // a present's contents as a picture: emoji, except socks, which are drawn (one or a pair)
   function picture(node, item) {
     node.textContent = "";
-    if (item !== SOCK && item !== SOCKS) { node.textContent = item; return node; }
+    if (item !== SOCK && item !== SOCKS) { return PROPS.put(node, item); }
     const s = el("span", item === SOCKS ? "sock two" : "sock");
     for (let k = item === SOCKS ? 2 : 1; k > 0; k--) {
       const v = document.createElementNS(SVG, "svg"); v.setAttribute("viewBox", "0 0 70 100");
@@ -474,16 +470,17 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // ----- each player's own space. Built with DOM calls: names are data, never HTML. -----
     function makeSpace(x) {
       const d = el("div", "space"); d.style.setProperty("--c", x.pl.color);
-      const head = el("div", "head"), face = CAST.face(x.pl), hat = santa(), shout = el("div", "shout", SEASON.gags.hat);
-      head.append(face, hat);
+      const head = el("div", "head"), face = CAST.face(x.pl, "face seat"), hat = CAST.wear(face, "santa"), shout = el("div", "shout", SEASON.gags.hat);
+      head.append(face);
       const gift = el("div", "gift"), box = el("div", "box"), lid = el("div", "lid"), w = makePaper();
       const bow = el("div", "bow", "🎀"), pop = el("div", "pop"), room = el("div", "room");
       const rips = [0, 1, 2, 3, 4, 5].map(() => el("div", "rip"));
-      gift.append(box, lid, room, w.paper, bow, ...rips, pop);
+      gift.append(box, lid, room, w.paper, bow, pop);
+      const scraps = el("div", "scraps"), over = el("i"); over.append(...rips); scraps.appendChild(over);
       const shelf = el("div", "shelf");
       for (let k = 0; k < PRESENTS; k++) shelf.appendChild(el("span", "", GIFT));
       const helper = el("div", "helper", ROBIN.face); helper.hidden = true;
-      d.append(shout, head, el("div", "name", x.pl.name), gift, shelf, helper);
+      d.append(shout, head, el("div", "name", x.pl.name), gift, shelf, scraps, helper);
       return { el: d, helper, face, hat, shout, gift, w, bow, pop, room, shelf, rips, ripAt: 0, roomKey: "" };
     }
     function layout() {
@@ -734,9 +731,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const row = $("prizeRow"); row.textContent = "";
       present().forEach((x, k) => {                      // everyone shows off their presents
         const d = el("div", "prize"); d.style.setProperty("--c", x.pl.color); d.style.animationDelay = `${k * .25}s`;
-        const head = el("div", "head"); head.append(CAST.face(x.pl, "face", "cheer"), santa());
+        const head = el("div", "head"); const face = CAST.face(x.pl, "face seat", "cheer"); CAST.wear(face, "santa"); head.append(face);
         const gifts = el("div", "gifts");
-        for (let j = 0; j < PRESENTS; j++) gifts.appendChild(pictureEl("", x.haul[j] || nextToy()));
+        for (let j = 0; j < PRESENTS; j++) { const t = x.haul[j] || nextToy(); gifts.appendChild(t === SOCK || t === SOCKS ? pictureEl("", t) : PROPS.sticker(el("span"), t)); }
         d.append(head, gifts, el("div", "what", x.pl.name));
         row.appendChild(d);
       });
@@ -864,7 +861,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     function render() {
       if (me < 0) return;
       const m = mode();
-      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      PROPS.put($("padTitle"), m.title); $("btnLabel").textContent = m.label;
       const face = $("bigface"), items = m.items || [m.face || ""];
       face.textContent = ""; items.forEach((t) => face.appendChild(pictureEl("", t)));
       face.classList.toggle("many", items.length > 1);

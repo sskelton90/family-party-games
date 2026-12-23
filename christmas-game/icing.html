@@ -117,7 +117,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .robin .rb { position: relative; display: block; font-size: 9vh; line-height: 1; }
 .robin.fly .rb { animation: flutter .3s ease-in-out infinite; }
 .robin.help .rb { animation: peck .25s ease-in-out 3; }
-.robin .hat { left: 22%; top: -32%; width: 70%; visibility: hidden; }
+.robin .hat { left: .36em; top: -.32em; width: .6em; visibility: hidden; }
 .robin.carry .hat { visibility: visible; }
 @keyframes flutter { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-14%) rotate(6deg); } }
 @keyframes peck { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-16deg) translateY(8%); } }
@@ -127,15 +127,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 .thief .th-body { position: relative; font-size: 15vh; line-height: 1; }
 .thief.trot .th-body { animation: trot .32s ease-in-out infinite; }
 .thief.munch .th-body { animation: munch .2s ease-in-out 5; }
-.thief .nose { position: absolute; left: 13%; top: 13%; width: .16em; height: .16em; border-radius: 50%; border: .02em solid var(--ink);
-  background: radial-gradient(circle at 35% 35%, var(--paper), var(--candy) 40%); }
-.thief .nose::after { content: ""; position: absolute; inset: -60%; border-radius: 50%; background: radial-gradient(var(--candy), transparent 65%); opacity: .55; }
 .thief .tag { margin-top: -.6vh; background: var(--paper); color: var(--ink); border: .3vh solid var(--ink); border-radius: 1vh; padding: 0 .7vw;
   font-weight: 800; font-size: 3vh; transform: rotate(-4deg); }
 @keyframes trot { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-2vh) rotate(4deg); } }
 @keyframes munch { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(10deg) translateY(4%); } }
 
-.banner { position: fixed; z-index: 3; left: 50%; top: calc(2vh + env(safe-area-inset-top, 0px)); transform: translateX(-50%); margin: 0; pointer-events: none;
+.banner { position: fixed; z-index: 3; left: 50%; top: calc(13vh + env(safe-area-inset-top, 0px)); transform: translateX(-50%); margin: 0; pointer-events: none;
   font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 5rem); color: var(--candy); text-align: center; white-space: nowrap;
   animation: popin .5s cubic-bezier(.3, 1.6, .5, 1); }
 .lobby-msg { position: fixed; z-index: 3; left: 50%; bottom: calc(3vh + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 92vw;
@@ -217,7 +214,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=b56f45ab">
+<link rel="stylesheet" href="theme.css?v=cc338109">
 <style>
 /* this game only */
 :root { --hill: 13vh; }
@@ -290,7 +287,8 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
 <script src="theme.js?v=30fb7b2f"></script>
-<script src="../shared/cast.js?v=ce6a852e"></script>
+<script src="../shared/props.js?v=bd40432d"></script>
+<script src="../shared/cast.js?v=37c00734"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
@@ -320,7 +318,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const ROBIN = thief("Robin", "🐦"), RUDOLPH = thief("Rudolph", "🦌");
   const PRAISE = ["scrumptious", "delicious", "dazzling", "marvellous"];
   const SVG = "http://www.w3.org/2000/svg";
-  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
+  function el(tag, cls, text) { const d = document.createElement(tag); if (cls) d.className = cls; if (text != null) PROPS.put(d, text); return d; }
   function svg(cls, viewBox, parts) {
     const s = document.createElementNS(SVG, "svg"); s.setAttribute("class", cls); s.setAttribute("viewBox", viewBox);
     for (const [tag, attrs, fill] of parts) {
@@ -331,10 +329,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     return s;
   }
   // a sugar bobble hat in the player's colour (the hat in "I want my hat back!")
-  const hatSvg = (color) => svg("hat", "0 0 100 86", [
-    ["path", { d: "M12 70 Q12 24 50 22 Q88 24 88 70 Z" }, color],
-    ["rect", { x: 7, y: 62, width: 86, height: 20, rx: 10 }, "var(--paper)"],
-    ["circle", { cx: 50, cy: 16, r: 13 }, "var(--paper)"]]);
+  const hatSvg = (color) => PROPS.hat("bobble", "hat", color);
   // the gingerbread person's white icing pants (the pants in "Where are my pants?!")
   const pantsSvg = () => svg("ipants", "0 0 100 60", [
     ["path", { d: "M6 8 Q50 18 94 8 L90 34 Q74 36 64 54 Q50 46 36 54 Q26 36 10 34 Z" }, "var(--paper)"],
@@ -492,7 +487,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       const col = el("div", "col"); col.dataset.p = x.i;
       col.style.setProperty("--c", x.pl.color);
       const head = el("div", "head"), tube = el("div", "tube"), fill = el("i");
-      tube.appendChild(fill); head.append(CAST.face(x.pl), tube);
+      tube.appendChild(fill); head.append(CAST.face(x.pl, "face seat"), tube);
       const slot = el("div", "slot"), plate = el("div", "plate"), pslots = [];
       for (let k = 0; k < SHAPES.length; k++) { const s = el("div", "pslot"); pslots.push(s); plate.appendChild(s); }
       const rosette = svg("rosette", "0 0 100 130", [
@@ -735,7 +730,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
     // ----- the Robin: keeps a lone player company, pecking sprinkles onto their biscuit -----
     const robinEl = $("robin"), robinFace = $("robinFace"); let robinHat = hatSvg("var(--paper)");
-    robinFace.textContent = ROBIN.face; robinFace.appendChild(robinHat); robinEl.hidden = false;
+    PROPS.put(robinFace, ROBIN.face); robinFace.appendChild(robinHat); robinEl.hidden = false;
     const robin = { at: -1, task: null, next: 0 };
     const robinSize = () => window.innerHeight * .09;
     let robinFlyT = 0;
@@ -771,7 +766,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // ----- the show: a bow, Rudolph's nibble, rosettes -----
     const thiefEl = $("thief");
     (() => {
-      const body = el("div", "th-body", RUDOLPH.face); body.appendChild(el("i", "nose"));
+      const body = PROPS.flip(el("div", "th-body", RUDOLPH.face));      // he trots from right to left
       thiefEl.append(body, el("div", "tag", RUDOLPH.name));
     })();
     function thiefTo(px, py, secs) {
@@ -795,18 +790,18 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       KIT.jingle(.16, 4);
       speak("Biscuits, take a bow!");
       share(); lobbyMessage();
-      // Rudolph trots along the row and nibbles every star (everyone's, so it's fair)
+      // Rudolph trots along the row, from the right, and nibbles every star (everyone's, so it's fair)
       const step = 1500;
       later(() => {
         thiefEl.hidden = false; thiefEl.classList.add("trot");
-        thiefTo(-window.innerWidth * .2, window.innerHeight * .3, 0);
+        thiefTo(window.innerWidth * 1.1, window.innerHeight * .3, 0);
         speak("Oh no! Here comes Rudolph!", true);
       }, 2600);
-      list.forEach((x, j) => {
+      list.slice().reverse().forEach((x, j) => {
         later(() => {
           const r = x.b[1].el.getBoundingClientRect(), th = thiefEl.getBoundingClientRect();
           thiefEl.classList.add("trot");
-          thiefTo(r.right - th.width * .35, r.top - th.height * .55, 1);
+          thiefTo(r.left + r.width * BITE.x - th.width * .08, r.top + r.height * BITE.y - th.height * .34, 1);   // nose at the bite
         }, 2900 + j * step);
         later(() => {
           thiefEl.classList.remove("trot"); thiefEl.classList.remove("munch"); void thiefEl.offsetWidth; thiefEl.classList.add("munch");
@@ -821,7 +816,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         KIT.sparkle(.14, 6);
         plan.nibbled = true; share();
       }, after);
-      later(() => { thiefEl.classList.add("trot"); thiefTo(window.innerWidth * 1.1, window.innerHeight * .3, 1.4); }, after + 1200);
+      later(() => { thiefEl.classList.add("trot"); thiefTo(-window.innerWidth * .2, window.innerHeight * .3, 1.4); }, after + 1200);
       later(() => {
         thiefEl.hidden = true; thiefEl.classList.remove("trot");
         list.forEach((x, j) => { x.col.el.style.setProperty("--d", (j * .25).toFixed(2) + "s"); x.col.el.classList.add("won"); });
@@ -951,7 +946,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       try { localStorage.setItem(KEY, String(i)); } catch (e) {}
       link.setMe(i);
       const pl = PLAYERS[i], btn = $("bigbtn");
-      btn.textContent = ""; btn.appendChild(CAST.face(pl, "")); btn.style.setProperty("--c", pl.color);
+      btn.textContent = ""; btn.appendChild(CAST.face(pl, "seat")); btn.style.setProperty("--c", pl.color);
 
       $("pad").style.setProperty("--c", pl.color);
       $("who").hidden = true; $("swap").hidden = false;
@@ -990,7 +985,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       $("play").hidden = drawing;
       if (drawing) { drawTools(); return; }
       endStroke();
-      $("padTitle").textContent = m.title; $("btnLabel").textContent = m.label;
+      PROPS.put($("padTitle"), m.title); $("btnLabel").textContent = m.label;
       btn.classList.toggle("wait", m.kind === "wait");
       btn.classList.toggle("go", m.kind === "start");
     }
