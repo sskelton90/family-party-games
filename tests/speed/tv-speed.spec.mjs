@@ -85,3 +85,6 @@ speedTest({ season: "christmas", game: "reindeer", phones: 4,
 // Candy Cane Crush: four toys stomping at once, canes shattering and pieces flying to the giant cane
 speedTest({ season: "christmas", game: "crush", phones: 4, before: async ({ phones }) => { await tryTap(phones[0].locator("#bigbtn")); },
   drive: async ({ phones }) => { for (const p of phones) await tryTap(p.locator("#bigbtn"), { times: 2, phase: "play" }); } });
+// Hot Chocolate: four toys going silly at once (spinning, bouncing, glowing) in a shower of stars and sweets
+speedTest({ season: "christmas", game: "cocoa", phones: 4,
+  drive: async ({ phones }) => { for (const p of phones) { await tryTap(p.locator("#ing-star")); await tryTap(p.locator("#ing-sweet")); } } });

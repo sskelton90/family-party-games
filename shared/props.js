@@ -82,6 +82,9 @@
   const WORM = "M16 88 C30 96 40 86 42 70 C44 50 62 50 66 66 C70 86 94 80 97 58 V30", HANDLES = "M30 18 H14 C12 38 20 48 34 50 M90 18 H106 C108 38 100 48 86 50";
   const SOCK = "M14 4 H44 V56 L58 66 C70 74 66 96 50 96 H22 C8 96 6 82 12 74 L14 70 Z";
 
+  const MUG = "M14 30 V84 C14 104 28 113 55 113 C82 113 96 104 96 84 V30 Z", MUGTOP = "M14 30 a41 13 0 1 0 82 0 a41 13 0 1 0 -82 0 Z", MUGHANDLE = "M95 48 C124 42 124 86 92 86";
+  const STAR = "M60 4 L76 36 L112 41 L86 66 L92 102 L60 85 L28 102 L34 66 L8 41 L44 36 Z", FLAKE = "M60 12 V98 M23 33 L97 77 M97 33 L23 77 M49 18 L60 28 L71 18 M49 92 L60 82 L71 92";
+
   // name: [viewBox width, height, drawing]
   const ART = {
     robin: [120, 110, edge(RBODY, RTAIL, RBEAK) + line("M50 96 V106 M68 95 V105", "ink", 4.5) + ink(RTAIL, "var(--fur-far)") + ink(RBEAK, "var(--gold)") + ink(RBODY, "var(--fur)")
@@ -189,6 +192,24 @@
       + ink("M60 25 C44 27 28 38 26 58 C40 54 54 44 60 34 C66 44 80 54 94 58 C92 38 76 27 60 25 Z", HAIR) + dot(44, 64, 11, "var(--paper)", "px-i") + dot(76, 64, 11, "var(--paper)", "px-i") + line("M55 63 Q60 59 65 63", "ink", 4) + eye(44, 64, 4.4) + eye(76, 64, 4.4) + dot(37, 81, 5, ROSY) + dot(83, 81, 5, ROSY) + line("M49 83 Q60 94 71 83", "ink", 4)],
     owl: [120, 110, cut(["M16 60 C14 38 14 18 20 5 C32 15 44 18 60 18 C76 18 88 15 100 5 C106 18 106 38 104 60 C104 86 86 102 60 102 C34 102 16 86 16 60 Z", "var(--fur)"]) + flat("M36 74 C44 66 76 66 84 74 C82 90 74 98 60 98 C46 98 38 90 36 74 Z", "var(--cream)") + line("M48 80 L52 85 L56 80 M64 80 L68 85 L72 80 M56 90 L60 95 L64 90", "fur-far", 3.6)
       + ink("M18 58 C30 64 34 80 28 90 C18 82 14 70 18 58 Z M102 58 C90 64 86 80 92 90 C102 82 106 70 102 58 Z", "var(--fur-far)") + dot(41, 46, 17, "var(--paper)", "px-i") + dot(79, 46, 17, "var(--paper)", "px-i") + eye(43, 46, 8) + eye(77, 46, 8) + ink("M53 56 H67 L60 70 Z", "var(--gold)")],
+    // ----- Hot Chocolate: the mug (var(--c); what's in it is var(--liquid)), what goes in, and what comes out -----
+    mug: [130, 120, line(MUGHANDLE, "paper", 30) + edge(MUG, MUGTOP) + line(MUGHANDLE, "ink", 21) + line(MUGHANDLE, "c", 12) + ink(MUG, "var(--c)") + flat("M17 80 C36 90 74 90 93 80 V86 C92 90 91 93 89 96 C72 104 38 104 21 96 C19 93 18 90 17 86 Z", "var(--paper)")
+      + flat("M55 75 C28 59 38 43 55 55 C72 43 82 59 55 75 Z", "var(--paper)") + ink(MUGTOP, "color-mix(in srgb, var(--c) 60%, var(--ink))") + `<ellipse class="px-t" cx="55" cy="31" rx="34" ry="8.5" fill="var(--liquid, var(--fur))"/>` + line("M34 30 Q42 25 54 26", "cream", 3.6)],
+    star: [120, 110, cut([STAR, "var(--gold)"]) + line("M44 47 L52 45 L56 36", "paper", 5) + eye(51, 58, 4.4) + eye(71, 58, 4.4) + line("M54 68 Q61 75 68 68", "ink", 3.6)],
+    snowflake: [120, 110, line(FLAKE, "paper", 24) + line(FLAKE, "ink", 15) + line(FLAKE, "sky", 7)],
+    steam: [120, 110, cut(["M28 88 C6 88 4 60 24 56 C20 32 48 20 60 36 C76 18 104 32 96 56 C116 60 114 88 92 88 Z", "var(--paper)"]) + line("M30 76 C44 82 60 80 72 74", "hill-back", 5)],
+    chilli: [120, 110, line("M46 26 C44 14 34 12 28 6", "paper", 20) + cut(["M30 36 C40 18 74 18 88 40 C104 66 92 92 60 106 C66 92 66 78 56 68 C44 58 26 56 30 36 Z", "var(--candy)"]) + line("M46 26 C44 14 34 12 28 6", "ink", 13) + line("M46 26 C44 14 34 12 28 6", "slime", 5) + ink("M28 38 C32 22 58 18 70 28 C62 32 58 40 50 34 C44 44 36 36 28 38 Z", "var(--slime)")
+      + line("M84 54 C88 66 86 76 80 84", "paper", 5)],
+    rainbow: [120, 110, line("M19.5 86 A40.5 40.5 0 0 1 100.5 86", "paper", 54) + line("M19.5 86 A40.5 40.5 0 0 1 100.5 86", "ink", 45).replace('px-l"', 'px-l" style="stroke-linecap:butt"') + [[54, "candy"], [45, "gold"], [36, "slime"], [27, "sky"]].map(([r, c]) => `<path d="M${60 - r} 86 A${r} ${r} 0 0 1 ${60 + r} 86" fill="none" stroke="var(--${c})" stroke-width="9.4"/>`).join("")
+      + cut(["M6 104 C-8 102 -6 84 6 84 C8 72 26 70 32 80 C44 78 48 102 34 104 Z", "var(--paper)"], ["M86 104 C72 102 76 78 88 80 C94 70 112 72 114 84 C126 84 128 102 114 104 Z", "var(--paper)"])],
+    marshmallow: [120, 110, cut(["M20 32 C20 12 100 12 100 32 V80 C100 102 20 102 20 80 Z", "var(--paper)"]) + `<ellipse cx="60" cy="30" rx="35" ry="10" fill="var(--blush)" opacity=".55"/>` + eye(44, 60, 5.4) + eye(76, 60, 5.4) + line("M52 70 Q60 79 68 70", "ink", 4) + dot(33, 70, 6, "var(--blush)") + dot(87, 70, 6, "var(--blush)")],
+    butterfly: [120, 110, line("M58 32 C54 18 46 12 40 12 M62 32 C66 18 74 12 80 12", "paper", 13) + cut(["M57 52 C44 18 6 16 8 42 C10 62 34 66 57 58 Z", "var(--plum)"], ["M63 52 C76 18 114 16 112 42 C110 62 86 66 63 58 Z", "var(--plum)"], ["M57 58 C34 58 16 74 28 92 C42 106 56 84 57 66 Z", "var(--blush)"], ["M63 58 C86 58 104 74 92 92 C78 106 64 84 63 66 Z", "var(--blush)"], ["M52 38 C52 26 68 26 68 38 V84 C68 98 52 98 52 84 Z", "var(--gold)"])
+      + dot(30, 42, 7, "var(--gold)", "px-t") + dot(90, 42, 7, "var(--gold)", "px-t") + dot(40, 82, 5, "var(--paper)") + dot(80, 82, 5, "var(--paper)") + line("M58 30 C54 18 46 12 40 12 M62 30 C66 18 74 12 80 12", "ink", 4) + dot(56, 40, 2.6, "var(--ink)") + dot(64, 40, 2.6, "var(--ink)") + line("M53 60 H67 M53 73 H67", "ink", 4)],
+    iceCream: [120, 110, cut(["M34 56 H86 L60 110 Z", "var(--antler)"], ["M26 50 C22 18 42 8 60 8 C78 8 98 18 94 50 C96 62 82 66 77 57 C71 68 60 66 58 57 C52 68 41 66 40 57 C33 66 24 60 26 50 Z", "var(--blush)"], [round(62, 4, 9), "var(--candy)"]) + line("M47 74 L58 96 M73 74 L62 96", "fur", 3.6) + line("M38 34 C40 26 46 21 53 20", "paper", 5) + line("M70 24 L76 28 M80 40 L74 44 M56 38 L62 42", "gold", 5)],
+    discoBall: [120, 110, line("M60 -8 V16", "paper", 15) + line("M60 -8 V16", "ink", 5) + cut(["M50 8 H70 V20 H50 Z", "var(--gold)"], [round(60, 62, 44), "var(--sky)"]) + flat("M32 32 L48 26 V44 H26 Z", "var(--paper)") + flat("M62 45 H82 V62 H62 Z", "var(--blush)") + flat("M34 63 H48 V82 H36 Z", "var(--gold)") + flat("M84 63 H102 C102 70 100 76 96 81 H82 Z", "var(--paper)")
+      + line("M20 44 H100 M16 62 H104 M21 81 H99 M60 18 V106 M44 21 C30 44 30 80 44 103 M76 21 C90 44 90 80 76 103", "ink", 3)],
+    basket: [120, 110, cut(["M20 50 C24 24 44 18 54 32 C64 14 98 20 100 50 Z", "var(--candy)"], ["M8 46 H112 L100 101 H20 Z", "var(--antler)"]) + ink("M58 48 C58 30 66 24 78 26 V48 Z", "var(--sky)") + dot(36, 38, 5, "var(--paper)") + ink("M4 44 H116 V56 H4 Z", "var(--antler)") + line("M17 72 H103 M20 87 H100 M38 60 L42 98 M60 60 V98 M82 60 L78 98", "fur-far", 3.6)],
+    bulb: [120, 110, cut(["M46 78 H74 V94 Q74 104 60 104 Q46 104 46 94 Z", GREY], ["M60 4 C86 4 98 22 96 40 C94 58 78 64 76 80 H44 C42 64 26 58 24 40 C22 22 34 4 60 4 Z", "var(--gold)"]) + line("M40 34 C41 26 46 21 53 19", "paper", 6) + line("M52 78 L50 52 L60 60 L70 52 L68 78 M47 91 H73", "ink", 3.6)],
     hatSanta: [100, 80, edge(HSANTA, HFUR, round(94, 36, 10)) + ink(HSANTA, "var(--candy)") + ink(HFUR, "var(--paper)") + dot(94, 36, 10, "var(--paper)", "px-i")],
     hatBobble: [100, 86, edge(HBOB, HRIB, round(50, 16, 13)) + ink(HBOB, "var(--hat, var(--c))") + ink(HRIB, "var(--paper)") + dot(50, 16, 13, "var(--paper)", "px-i")],
     hatCrown: [100, 64, edge(HCROWN) + ink(HCROWN, "var(--hat, var(--c))") + flat("M9 44 H91 V51 H9 Z", "var(--paper)")],
@@ -200,7 +221,9 @@
                 "🧸": "teddy", "🪀": "yoyo", "🚂": "train", "🦆": "duck", "🎲": "dice", "🦖": "trex", "🦕": "dino", "🐙": "octopus", "🪁": "kite", "🎈": "balloon", "🧩": "puzzle", "🐸": "frog",
                 "🚀": "rocket", "🦄": "unicorn", "🐳": "whale", "🪇": "maracas", "🚗": "car", "⚽": "football", "💥": "bang", "🪱": "worm", "🐌": "snail",
                 "🍪": "cookie", "🍭": "lolly", "🍬": "sweet", "🏆": "trophy", "🥕": "carrot", "🧦": "sock", "🧣": "scarf", "🐟": "fish", "🍯": "honey", "🧀": "cheese", "🍎": "apple", "🧶": "yarn",
-                "🐧": "penguin", "🐻": "bear", "🐰": "bunny", "🐭": "mouse", "🦔": "hedgehog", "🐱": "cat", "👵": "granny", "🦉": "owl" };
+                "🐧": "penguin", "🐻": "bear", "🐰": "bunny", "🐭": "mouse", "🦔": "hedgehog", "🐱": "cat", "👵": "granny", "🦉": "owl",
+                "☕": "mug", "🌶️": "chilli", "🌈": "rainbow", "🍡": "marshmallow", "🦋": "butterfly", "🍦": "iceCream", "🪩": "discoBall", "🧺": "basket" };
+  // drawn, but not in the MAP because other games still show the emoji: PROPS.art("star"), "snowflake", "steam", "bulb"
 
   const SPLIT = new RegExp(`(${Object.keys(MAP).join("|")})`, "u");
 

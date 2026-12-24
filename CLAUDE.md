@@ -140,6 +140,7 @@ Drawn props with the same edge as the toys' pictures: a dark ink line, then a wh
 - `PROPS.put(el, text)` writes text, with each emoji in its `MAP` shown as its drawing (🐦 Robin, 🦌 Rudolph, 🎁 🩲 🎅 🏠 🎄 ⛄ 🔔…, every toy and prize, and Special Delivery's neighbours and their wishes).
   Use it instead of `textContent` for anything that may hold one; the games' `el(tag, cls, text)` does. In the page itself, write `<span data-px>🎁</span>`.
   The emoji is still the data (messages, state, tests): only the picture changes. Size it with `font-size`, like an emoji.
+- A few drawings are not in `MAP`, because other games still show the emoji: use `PROPS.art("star")`, `"snowflake"`, `"steam"` or `"bulb"`. The mug's drink colour is `var(--liquid)`.
 - `PROPS.sticker(el, text)` is for prizes: the drawing, or the emoji on a white sticker disc.
 - `PROPS.art(name, cls)` makes one drawing as an `<svg>`. The sled and the reindeer come in a back and a front (`sledBack`, `sledFront`, `deerBack`, `deerBlanket`, `deerFront`), with the toy between them.
 - `PROPS.hat(kind, cls, color)` is a hat on its own (what a thief carries). `PROPS.flip(el)` turns something round: everything is drawn facing right.
@@ -297,6 +298,7 @@ To work on issue #N:
 - Never change `CNAME` or the Pages domain without asking.
 
 ## Known quirks
+- Christmas **Hot Chocolate** (`cocoa`, the Potion Pot reskin) has no rounds or prizes, so it doesn't call `KIT.gags()`: the pants and hat jokes are two of its 20 secret recipes, and only happen when a child mixes them.
 - Halloween **Pumpkin Decorator** has its own cast (Ghost, Owl, Cat, Frog), because you can't decorate a pumpkin while playing one. The other Halloween games use `SEASON.players`.
 - Halloween **Potion Pot** has two old animations that break the motion rule (`t-rainbow` animates a filter, `disco` a background). They're allow-listed in `tools/lint-motion.mjs` and are candidates for a `polish` issue.
 - `shared/menu.css` makes every direct child of `body` `position: relative`, except the backdrop layers. Add any new backdrop layer to that list.
