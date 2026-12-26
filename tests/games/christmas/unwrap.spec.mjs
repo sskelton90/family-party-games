@@ -56,7 +56,8 @@ gameTest({
     expect((await lastState(phones[0])).phase).toBe("play");            // nobody's out: the round waits for player 2
     await expect(tv.locator("#stage .space.done .room span")).toHaveCount(3);   // the toys come out to play
     await tap(phones[0].locator("#bigbtn"));
-    await expect(tv.locator("#stage .space.done .room span[class*='t-']")).toHaveCount(1);
+    // at least one: mashed taps still on their way when the last present opened play with a toy too
+    await expect(tv.locator("#stage .space.done .room span[class*='t-']")).not.toHaveCount(0);
     // player 2 is far behind, so each tap rips two strips
     await until("player 2 is ripping", async () => (await me(phones[0], 1))?.torn >= 2,
       () => tryTap(phones[1].locator("#bigbtn"), { phase: "play" }));

@@ -1,5 +1,5 @@
 // Hot Chocolate: each phone drops two things into its own mug, and that player's toy goes silly on the TV.
-import { test, gameTest, expect, lastState, until, tap, tryTap, newPartyContext, openTv, openPhone, choosePlayer } from "../../support/party.mjs";
+import { test, gameTest, expect, lastState, until, tap, newPartyContext, openTv, openPhone, choosePlayer } from "../../support/party.mjs";
 
 const player = async (phone, i) => (await lastState(phone))?.players?.[i];
 const mix = async (phone, a, b) => { await tap(phone.locator(`#ing-${a}`)); await tap(phone.locator(`#ing-${b}`)); };
@@ -63,8 +63,10 @@ test("christmas cocoa: every one of the 78 mixes works, and a phone may start th
     const pairs = keys.flatMap((a, i) => keys.slice(i).map((b) => [a, b]));
     await Promise.all(phones.map(async (p, i) => {
       for (const [a, b] of pairs.filter((_, k) => k % 4 === i)) {
-        await until(`${a} goes in`, async () => (await player(p, i))?.slots[0] === a, () => tryTap(p.locator(`#ings:not(.busy) #ing-${a}`)), { every: 25 });
-        await tap(p.locator(`#ing-${b}`));
+        // one tap each, then wait for the TV: tapping again before it answers would mix a with itself
+        await tap(p.locator(`#ings:not(.busy) #ing-${a}`));
+        await until(`${a} goes in`, async () => (await player(p, i))?.slots[0] === a, null, { every: 25 });
+        await tap(p.locator(`#ings:not(.busy) #ing-${b}`));
         await until(`${a} + ${b} wears off`, async () => !(await player(p, i)).slots.length, null, { every: 25 });
       }
     }));
