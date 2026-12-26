@@ -302,12 +302,12 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const FAST = Math.min(20, Math.max(1, Number(window.__testSpeed) || 1));
   const SHAPES = ["person", "star", "tree"];   // everyone ices the same three biscuits, in this order
   const SHAPE_NAME = { person: "a gingerbread person", star: "a star", tree: "a Christmas tree" };
-  const TIME = 45000;                          // ms per biscuit, the same for everyone
-  const INK = 7;                               // the icing bag: this many biscuit-widths of line
+  const TIME = 90000;                          // ms per biscuit, the same for everyone
+  const INK = 40;                              // the icing bag: this many biscuit-widths of line (enough to colour a whole biscuit in)
   const DOT = .012;                            // ink for a single dab
   const STEP = .015;                           // phones skip points closer than this (keeps messages small)
-  const MAX_PTS = 600, MAX_SPR = 240;          // per biscuit, so nothing grows without end
-  const DONE_INK = .8, DONE_AFTER = 15000;     // ✅ works once you've used a bit of icing, or after a while
+  const MAX_PTS = 3400, MAX_SPR = 480;         // per biscuit, so nothing grows without end
+  const DONE_INK = .965, DONE_AFTER = 15000;     // ✅ works once you've used a bit of icing, or after a while
   const LINE = .036;                           // icing line width, in biscuit units
   // the icing colours: a fixed list (phones send an index). Tokens first, so a reskin follows the theme.
   const COLOUR_SRC = ["--paper", "--candy", "--slime", "--gold", "#7fd0ff", "#ff9bd2"];

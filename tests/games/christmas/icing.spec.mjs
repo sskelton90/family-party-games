@@ -31,7 +31,7 @@ gameTest({
 
     // drawing on phone 0 uses its icing and ices its own biscuit on the TV, nobody else's
     await scribble(phones[0]);
-    await until("the TV takes phone 0's icing", async () => (await lastState(phones[0]))?.players?.[0]?.bag < 0.9);
+    await until("the TV takes phone 0's icing", async () => (await lastState(phones[0]))?.players?.[0]?.bag < 1);
     const s = await lastState(phones[0]);
     expect(s.players[1].bag).toBe(1);
     await until("player 0's biscuit has icing", async () => (await tvBiscuit(tv, 0)) !== (await tvBiscuit(tv, 1)));
