@@ -25,6 +25,12 @@
     "phil-head": "../shared/art/toys/phil-head.webp?v=410faee9",
     "phil-head-cheer": "../shared/art/toys/phil-head-cheer.webp?v=a82ec38e",
     "phil-head-surprised": "../shared/art/toys/phil-head-surprised.webp?v=6be0c0e8",
+    "capy-head": "../shared/art/toys/capy-head.webp?v=caa885dc",
+    "capy-head-cheer": "../shared/art/toys/capy-head-cheer.webp?v=f48c4e20",
+    "capy-head-surprised": "../shared/art/toys/capy-head-surprised.webp?v=f8239921",
+    "marshall-head": "../shared/art/toys/marshall-head.webp?v=ef64eb16",
+    "marshall-head-cheer": "../shared/art/toys/marshall-head-cheer.webp?v=9a72e1b0",
+    "marshall-head-surprised": "../shared/art/toys/marshall-head-surprised.webp?v=7fa5ee4e",
   };
   const POSES = ["head", "cheer", "surprised"];
   const url = (toy, pose) => ART[pose === "head" ? `${toy}-head` : `${toy}-head-${pose}`] || ART[`${toy}-head`];
@@ -66,6 +72,8 @@
     wendy: { head: [-.02, .28, -10, 1.06] },
     phil: { head: [-.02, .24, -10, 1.02] },
     fluffhorn: { head: [-.27, .33, -24, .84], cheer: [-.27, .36, -24, .84], surprised: [-.27, .36, -24, .84] },   // over one ear, so the horn shows
+    capy: { head: [0, .2, -8, 1] },
+    marshall: { head: [0, .36, -6, 1.1] },   // his own bobble hat is part of his picture: this one goes on top of it
   };
   if (window.PROPS) {
     const css = document.createElement("style");

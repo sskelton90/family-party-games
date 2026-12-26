@@ -5,6 +5,7 @@
 #   cutout.py sheet.jpg out-dir/name a b c d      a character sheet: one sticker per name, read left to right,
 #                                                 top to bottom, saved as out-dir/name-a.webp …
 #   add --head=a,b  to also save name-head.webp (the head and shoulders of pose a) and name-head-b.webp …
+#   add --cut=.52  to cut the head pictures lower down, for a toy with a big head (.44 of the way down if left out)
 #   add --height=480  for the tallest picture's height (smaller sources are never scaled up)
 import sys, numpy as np
 from PIL import Image
@@ -13,6 +14,7 @@ from scipy import ndimage as nd
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--"))
 H = int(opts.get("height", 480))
+CUT = float(opts.get("cut", .44))
 
 def character_mask(a):
     lum = a.mean(2); sat = a.max(2) - a.min(2)
@@ -61,7 +63,7 @@ for name, m in masks.items():
     save(sticker(a, m, round(H * np.ptp(np.nonzero(m)[0]) / tallest)), f"{prefix}-{name}.webp")
 for k, pose in enumerate(opts.get("head", "").split(",") if "head" in opts else []):   # head and shoulders: the top of a pose
     m = masks[pose]; ys = np.nonzero(m)[0]
-    cut = ys.min() + int(.44 * (ys.max() - ys.min()))
+    cut = ys.min() + int(CUT * (ys.max() - ys.min()))
     m = m.copy(); m[cut:] = False
     line = max(2, round(.012 * (ys.max() - ys.min())))   # an outline along the cut, in the outline's own ink
     ink = a[m & (a.mean(2) < 80)].mean(0) if (m & (a.mean(2) < 80)).any() else np.array([12, 18, 48])

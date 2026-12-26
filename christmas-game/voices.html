@@ -39,7 +39,7 @@
   .back:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=8fa9c166">
+<link rel="stylesheet" href="theme.css?v=26e63cd0">
 <style>:root { --hill: 10vh; }</style>
 </head>
 <body>
@@ -58,12 +58,12 @@
   <div id="other"></div>
   <p class="none" id="none" hidden>This browser has no voices to choose from. The games will use its default voice.</p>
 </main>
-<script src="theme.js?v=b7ec79cd"></script>
+<script src="theme.js?v=9cdd9ac8"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const KEY = "kit-voice";
-  const SAMPLE = "Hello Doggy, Wendy, Phil and Fluffhorn! Where are my pants?! Ready, steady, go!";
+  const SAMPLE = "Hello Doggy, Wendy, Phil, Fluffhorn, Capy and Marshall! Where are my pants?! Ready, steady, go!";
   const saved = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
   const store = (name) => { try { name ? localStorage.setItem(KEY, name) : localStorage.removeItem(KEY); } catch (e) {} };
 
