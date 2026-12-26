@@ -265,7 +265,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 }
 </style>
 <link rel="stylesheet" href="../shared/kit.css?v=f43e0fc4">
-<link rel="stylesheet" href="theme.css?v=8fa9c166">
+<link rel="stylesheet" href="theme.css?v=26e63cd0">
 <style>
 /* this game only */
 :root { --hill: 11vh; }
@@ -303,7 +303,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 </div>
 <div class="start" id="start" hidden>
   <button id="startBtn">Start!</button>
-  <p>Starting turns the sound on. Without phones: press 1–4 to unwrap as a player, and Space to start.</p>
+  <p>Starting turns the sound on. Without phones: press 1–6 to unwrap as a player, and Space to start.</p>
 </div>
 
 <section class="view pad" id="pad" hidden>
@@ -327,9 +327,9 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
 <script src="../shared/vendor/peerjs.min.js?v=7e60515a"></script>
 <script src="../shared/vendor/qrcode.js?v=4c79be16"></script>
-<script src="theme.js?v=b7ec79cd"></script>
+<script src="theme.js?v=9cdd9ac8"></script>
 <script src="../shared/props.js?v=f95f7013"></script>
-<script src="../shared/cast.js?v=37c00734"></script>
+<script src="../shared/cast.js?v=3e738a0f"></script>
 <script src="../shared/net.js?v=da552b75"></script>
 <script>
 (() => {
@@ -337,6 +337,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
   const GAME = "unwrap";                       // must match the file name and an entry in SEASON.games
   const PLAYERS = SEASON.players;              // the season's cast, from theme.js
   const okPlayer = (p) => Number.isInteger(p) && p >= 0 && p < PLAYERS.length;
+  const MAX_PLAYERS = 4;                       // characters playing at once, out of the whole cast
   const PRESENTS = 3;                           // everyone opens the same number of presents
   const LAYERS = 5;                             // …each wrapped in the same number of sheets
   const STRIPS = 4;                             // each sheet rips off in this many strips (one per tap)
@@ -410,7 +411,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     if (ac && ac.state === "suspended") ac.resume().catch(() => {});
     return ac;
   }
-  const PITCH = [1, 1.25, 1.5, 0.85];          // each player has their own voice
+  const PITCH = [1, 1.25, 1.5, 0.85, 0.7, 1.75];          // each player has their own voice
   const boing = (p, vol = .22) => KIT.boing(220 * (PITCH[p] || 1.7), vol);
   // paper tearing: a quick rising scratch, then a crinkle, in the player's own pitch
   function rip(p, vol = .16) {
@@ -501,6 +502,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     }
 
     const link = connectScreen({
+      players: P,
       onAct: (p, a) => handleAct(p, a),
       onPlayers: (set) => {
         const key = [...set].sort().join(",");
@@ -768,7 +770,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     // local play (no phones)
     window.addEventListener("keydown", (e) => {
       if (!started) return;
-      if (["1", "2", "3", "4"].includes(e.key)) { const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); share(); } tap(x); }
+      if (keyOk(P, Number(e.key) - 1)) { const x = P[Number(e.key) - 1]; if (!x.local) { x.local = true; layout(); share(); } tap(x); }
       else if (e.key === " " || e.key === "Enter") { e.preventDefault(); begin(); }
     });
     // The TV start must never wait on fullscreen or wake lock: some TV browsers leave them hanging.
@@ -790,7 +792,7 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
     const KEY = `${SEASON.id}-${GAME}-player`;
     let me = -1, last = null, shown = -1;
     try { const s = localStorage.getItem(KEY); if (s !== null && okPlayer(Number(s))) me = Number(s); } catch (e) {}
-    const link = connectPad(code, { onState });
+    const link = connectPad(code, { onState, onFull: () => { me = -1; showWho(); } });
     const act = (a) => { if (me >= 0) link.act({ ...a, p: me }); };
     const btn = $("bigbtn"), w = makePaper(), bow = el("div", "bow", "🎀");
     btn.prepend(w.paper, bow);
@@ -883,10 +885,22 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
 
   // ---------- connection START ----------
   // Same in every game: the TV broadcasts {t:"state", …}; phones send {t:"hello", p} and {t:"act", p, a:…}.
-  function connectScreen({ onAct, onPlayers }) {
+  // At most MAX_PLAYERS characters play at once. More phones than that can share a character.
+  function hasRoom(seats, p) { return !!seats[p] || Object.keys(seats).length < MAX_PLAYERS; }
+  // may the TV's keyboard play this character?
+  function keyOk(players, p) { return okPlayer(p) && hasRoom(Object.fromEntries(players.filter((x) => x.here || x.local).map((x) => [x.i, 1])), p); }
+  function connectScreen({ players, onAct, onPlayers }) {
     let net = null, last = null;
-    const who = new Map();
-    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); };
+    const who = new Map();                     // phone -> its character, or -1 while it's choosing
+    // how many phones play each character; characters played on the TV's keyboard have a place too
+    const seats = () => {
+      const s = {};
+      for (const x of players) if (x.local) s[x.i] = 1;
+      for (const p of who.values()) if (okPlayer(p)) s[p] = (s[p] || 0) + 1;
+      return s;
+    };
+    const send = () => { if (net && last) net.broadcast(last); };
+    const update = () => { Net.setCount(who.size); onPlayers(new Set([...who.values()].filter(okPlayer))); if (last) { last.seats = seats(); send(); } };
     $("hint").textContent = "Getting ready for phones…";
     net = Net.host(GAME, {
       onReady: (code) => { Net.joinCard(code); $("hint").hidden = true; },
@@ -894,14 +908,24 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
       onLeave: (c) => { who.delete(c); update(); },
       onMessage: (m, c) => {
         const p = Number(m.p); if (!okPlayer(p)) return;
-        if (who.get(c) !== p) { who.set(c, p); update(); }
+        if (who.get(c) !== p) {
+          who.set(c, -1);                      // give up the old place first, so changing character always works
+          if (!hasRoom(seats(), p)) { update(); net.send(c, { t: "full" }); return; }
+          who.set(c, p); update();
+        }
         if (m.t === "act") onAct(p, m);
       },
       onProblem: () => { $("hint").hidden = false; $("hint").textContent = "Phones can't connect right now. Check the internet connection and reload."; },
     });
-    return { share(state) { last = { t: "state", ...state }; if (net) net.broadcast(last); } };
+    return { share(state) { last = { t: "state", ...state, seats: seats() }; send(); } };
   }
-  function connectPad(code, { onState }) {
+  function connectPad(code, { onState, onFull }) {
+    // when every place is taken, only the characters already playing can be picked (or swapped to, if this phone gives up its own place)
+    function showRoom(st) {
+      const seats = st && st.seats && typeof st.seats === "object" ? { ...st.seats } : {};
+      if (me >= 0 && seats[me] === 1) delete seats[me];
+      PLAYERS.forEach((_, i) => { const b = $("who-" + i); if (b) b.disabled = i !== me && !hasRoom(seats, i); });
+    }
     let me = -1, link = null;
     link = Net.join(GAME, code, {
       onStatus: (s) => {
@@ -910,7 +934,10 @@ button:focus-visible { outline: 4px solid var(--moon); outline-offset: 3px; }
         $("statusText").textContent = ok ? "Connected" : s === "notfound" ? `Looking for game ${code}…` : "Connecting to the TV…";
         if (ok && me >= 0) link.send({ t: "hello", p: me });
       },
-      onMessage: (m) => { if (m.t === "state") onState(m); },
+      onMessage: (m) => {
+        if (m.t === "state") { showRoom(m); onState(m); }
+        else if (m.t === "full") { me = -1; onFull(); }      // someone else got the last place: choose again
+      },
     });
     Net.padMenuButton(link);
     return {

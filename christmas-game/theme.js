@@ -9,13 +9,15 @@ window.SEASON = {
   // every page phones may be sent to, besides "menu" (index.html). Add a game here when it's ready,
   // in the same pull request that adds its card to index.html.
   games: ["cracker", "band", "snowman", "globe", "icing", "unwrap", "sleigh", "lights", "chimney", "reindeer", "crush", "cocoa"],
-  // up to four players, each with a character and a colour. The cast is the children's own toys
+  // six characters to pick from, each with a colour; up to four play at once. The cast is the children's own toys
   // (pictures in shared/art/toys/, drawn by shared/cast.js); face is the emoji stand-in for text-only places.
   players: [
     { name: "Doggy",     toy: "doggy",     face: "🐶", color: "#bfe9ff", glow: "#7fd0ff" },
     { name: "Wendy",     toy: "wendy",     face: "⛑️", color: "#ffd23f", glow: "#ffc400" },
     { name: "Phil",      toy: "phil",      face: "🧑‍🌾", color: "#57d07a", glow: "#3fc463" },
     { name: "Fluffhorn", toy: "fluffhorn", face: "🦄", color: "#ff8fc8", glow: "#ff5fae" },
+    { name: "Capy",      toy: "capy",      face: "🦫", color: "#bda6ff", glow: "#9b7bff" },
+    { name: "Marshall",  toy: "marshall",  face: "🐾", color: "#ff7466", glow: "#ff4d3d" },
   ],
   menuHold: 700,   // ms a phone's 🎮 button must be held to leave a game (a stray tap does nothing)
   // alliterative place names for streets, rooms and scenes

@@ -33,7 +33,9 @@ and gets `{ pants, hat }`. At most one joke a round, each about one round in thr
 
 **Names and players**
 - Place names use alliteration (`SEASON.places`).
-- Up to 4 players, each with a character and a colour (`SEASON.players`).
+- Up to 4 players, each with a character and a colour (`SEASON.players`). Christmas has 6 characters to pick from, but still at most 4 play at once (`MAX_PLAYERS`).
+  The TV gives out the places and sends them as `seats` in every state. When all 4 are taken, the picker greys out the characters nobody is playing;
+  an extra phone shares a character. A phone that asks for one anyway gets `{t:"full"}` and chooses again (`tests/games/christmas/players.spec.mjs`).
 
 **The TV may be weak** (a Chromecast with Google TV running TV Bro, or an iPad over HDMI)
 - Animate only `transform` and `opacity`, and use no filters on moving things. `npm run check` enforces this for `@keyframes`.
@@ -176,8 +178,8 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
 
 ### Seasons (`<season>/theme.js` → `window.SEASON`)
 - **Fields:** `id`, `name`, `prefix` (unique per season), `games` (ids allowed for `goto`), `players` (`name, toy, face, color, glow`), `places`, `gags`, `voice` (`lang, pitch, rate, prefer`).
-- **Christmas cast: the children's own toys.** Doggy (light blue) and Fluffhorn (pink) belong to the 5-year-old; Wendy (yellow) and Phil (green) to the 2-year-old.
-  - Their pictures were made from photos in an image tool (one 2×2 character sheet per toy: stand, wave, cheer, surprised; no clothes or hats), then cut out with `tools/art/cutout.py sheet.jpg shared/art/toys/<toy> stand wave cheer surprised --head=stand,cheer,surprised`. **Never commit the photos.**
+- **Christmas cast: the children's own toys.** Doggy (light blue) and Fluffhorn (pink) belong to the 5-year-old; Wendy (yellow) and Phil (green) to the 2-year-old. Capy (lilac) and Marshall (red) joined later.
+  - Their pictures were made from photos in an image tool (one 2×2 character sheet per toy: stand, wave, cheer, surprised; no clothes or hats; Capy's scarf and Marshall's bobble hat are part of their pictures, so game hats go on top), then cut out with `tools/art/cutout.py sheet.jpg shared/art/toys/<toy> stand wave cheer surprised --head=stand,cheer,surprised` (`--cut=.5` for Capy's big head). **Never commit the photos.**
   - The thieves are a 🐦 Robin and Rudolph (a red nose and a name tag), both drawn in `shared/props.js`.
 
 - **Christmas places:** Tinsel Terrace, Candy Cane Close, Snowball Street, Jingle Junction, Gingerbread Grove, Frosty Fields, Mistletoe Meadow, Pudding Parade.
@@ -197,7 +199,7 @@ Web Audio with layered tones, a small echo room and filtered noise. Call `KIT.ct
    - the "Who are you?" picker (remembered in localStorage as `{season}-{game}-player`)
    - the 🎮 and ← Games buttons
    - the connection block
-   - keyboard play on the TV (1–4 for players, Space to start)
+   - keyboard play on the TV (1–6 for players, up to 4 at once, Space to start)
 3. Write the test (below), then run `npm test -- cracker`, `npm run test:speed:changed` and `npm run check`.
 4. Try it locally: `npm run serve -- --fake-peer`, then open `http://localhost:8123/christmas-game/cracker.html?tv=1` in one tab, and `…?join=CODE` in two more.
 
